@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { startNavigationProgress } from "@/components/layout/navigation-progress";
 import {
   Search,
   ArrowUpDown,
@@ -296,6 +297,7 @@ export function EndpointsTableSection({
                   tabIndex={0}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
+                      startNavigationProgress();
                       router.push(targetUrl);
                     }
                   }}

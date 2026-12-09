@@ -224,9 +224,11 @@ function VerifyEmailContent() {
               type="button"
               onClick={handleResend}
               disabled={isResending}
-              className="font-medium text-primary hover:underline focus:outline-none"
+              aria-busy={isResending}
+              className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline focus:outline-none disabled:opacity-50 disabled:pointer-events-none"
             >
-              Resend code
+              {isResending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              <span>{isResending ? "Sending…" : "Resend code"}</span>
             </button>
           )}
         </div>

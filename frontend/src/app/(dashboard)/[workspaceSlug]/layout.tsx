@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { ProjectFlowHeader } from "@/components/layout/project-flow-header";
+import { startNavigationProgress } from "@/components/layout/navigation-progress";
 import { useCurrentUser } from "@/features/auth/hooks";
 import { useListProjects } from "@/features/projects/hooks";
 import DashboardLoading from "./loading";
@@ -25,6 +26,7 @@ export default function DashboardLayout({
   const pendingDestination = isNavigating ? pendingHref : null;
 
   function navigateFromSidebar(href: string) {
+    startNavigationProgress();
     setPendingHref(href);
     startNavigation(() => router.push(href));
   }
@@ -99,6 +101,7 @@ export default function DashboardLayout({
           workspaceSlug={workspaceSlug}
           workspaceName={workspaceName}
           onMobileMenuToggle={() => setMobileMenuOpen(!mobileMenuOpen)}
+          onNavigate={navigateFromSidebar}
         />
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {pendingDestination && <DashboardLoading />}

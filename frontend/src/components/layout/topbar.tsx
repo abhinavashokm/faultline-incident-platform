@@ -18,6 +18,7 @@ import {
   Moon,
   Sun,
   ShieldCheck,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,6 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { startNavigationProgress } from "@/components/layout/navigation-progress";
 import { useListProjects } from "@/features/projects/hooks";
 import { useCurrentUser } from "@/features/auth/hooks";
 import { useAuth } from "@/features/auth/auth-context";
@@ -36,9 +38,10 @@ interface TopbarProps {
   workspaceSlug: string;
   workspaceName: string;
   onMobileMenuToggle: () => void;
+  onNavigate?: (href: string) => void;
 }
 
-export function Topbar({ workspaceSlug, workspaceName, onMobileMenuToggle }: TopbarProps) {
+export function Topbar({ workspaceSlug, workspaceName, onMobileMenuToggle, onNavigate }: TopbarProps) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useParams();
@@ -50,6 +53,7 @@ export function Topbar({ workspaceSlug, workspaceName, onMobileMenuToggle }: Top
   const [selectedProject, setSelectedProject] = useState<string>(urlProjectSlug || "");
   const [projectSelectOpen, setProjectSelectOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isDark, setIsDark] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
@@ -67,6 +71,14 @@ export function Topbar({ workspaceSlug, workspaceName, onMobileMenuToggle }: Top
     }
   }, [projects, selectedProject, urlProjectSlug]);
 
+  const navigateTo = (href: string) => {
+    if (onNavigate) {
+      onNavigate(href);
+    } else {
+      router.push(href);
+    }
+  };
+
   const handleProjectChange = (newSlug: string) => {
     setSelectedProject(newSlug);
     if (!workspaceSlug) return;
@@ -77,12 +89,12 @@ export function Topbar({ workspaceSlug, workspaceName, onMobileMenuToggle }: Top
       const newPrefix = `/${workspaceSlug}/${newSlug}`;
       if (pathname.startsWith(currentPrefix)) {
         const remainingPath = pathname.slice(currentPrefix.length);
-        router.push(`${newPrefix}${remainingPath}`);
+        navigateTo(`${newPrefix}${remainingPath}`);
         return;
       }
     }
     // Default fallback to overview of the selected project
-    router.push(`/${workspaceSlug}/${newSlug}/overview`);
+    navigateTo(`/${workspaceSlug}/${newSlug}/overview`);
   };
 
   useEffect(() => {
@@ -117,7 +129,13 @@ export function Topbar({ workspaceSlug, workspaceName, onMobileMenuToggle }: Top
   };
 
   const handleLogout = async () => {
-    await logout();
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   const getInitials = (name?: string) => {
@@ -129,11 +147,13 @@ export function Topbar({ workspaceSlug, workspaceName, onMobileMenuToggle }: Top
 
   const onNewProject = () => {
     setProjectSelectOpen(false);
+    startNavigationProgress();
     router.push(`/${workspaceSlug}/projects/new`);
   };
 
   const onManageProjects = () => {
     setProjectSelectOpen(false);
+    startNavigationProgress();
     router.push(`/${workspaceSlug}/projects`);
   };
 
@@ -310,11 +330,19 @@ export function Topbar({ workspaceSlug, workspaceName, onMobileMenuToggle }: Top
               <div className="p-1 border-t border-border">
                 <button
                   type="button"
-                  onClick={handleLogout}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-body-sm text-error hover:bg-error-container/40"
+                  disabled={isLoggingOut}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void handleLogout();
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded text-body-sm text-error hover:bg-error-container/40 disabled:opacity-50 disabled:pointer-events-none"
                 >
-                  <LogOut className="h-4 w-4" />
-                  <span>Log out</span>
+                  {isLoggingOut ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <LogOut className="h-4 w-4" />
+                  )}
+                  <span>{isLoggingOut ? "Logging out…" : "Log out"}</span>
                 </button>
               </div>
             </div>

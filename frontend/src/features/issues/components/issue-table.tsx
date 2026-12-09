@@ -3,10 +3,11 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, EyeOff, AlertOctagon } from "lucide-react";
+import { CheckCircle2, EyeOff, AlertOctagon, Loader2 } from "lucide-react";
 import { IssueListItem, IssueStatus } from "../types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { startNavigationProgress } from "@/components/layout/navigation-progress";
 import { cn } from "@/lib/utils";
 
 interface IssueTableProps {
@@ -18,6 +19,8 @@ interface IssueTableProps {
   onToggleSelectAll: () => void;
   onBulkAction: (status: IssueStatus) => void;
   isBulkLoading?: boolean;
+  pendingBulkStatus?: IssueStatus;
+  isRefetching?: boolean;
 }
 
 export function IssueTable({
@@ -29,6 +32,8 @@ export function IssueTable({
   onToggleSelectAll,
   onBulkAction,
   isBulkLoading,
+  pendingBulkStatus,
+  isRefetching,
 }: IssueTableProps) {
   const router = useRouter();
 
@@ -41,7 +46,13 @@ export function IssueTable({
   const allSelected = issues.length > 0 && selectedIds.length === issues.length;
 
   return (
-    <div className="rounded-lg border border-border bg-card shadow-level-1 overflow-hidden">
+    <div
+      aria-busy={isRefetching || undefined}
+      className={cn(
+        "rounded-lg border border-border bg-card shadow-level-1 overflow-hidden transition-opacity",
+        isRefetching && "opacity-60 pointer-events-none"
+      )}
+    >
       {/* Bulk Action Header Bar (visible when items selected) */}
       {selectedIds.length > 0 && (
         <div className="bg-primary-tint px-4 py-2.5 border-b border-primary-subdued flex items-center justify-between animate-in fade-in-50">
@@ -57,10 +68,19 @@ export function IssueTable({
               variant="secondary"
               onClick={() => onBulkAction("resolved")}
               disabled={isBulkLoading}
+              aria-busy={isBulkLoading && pendingBulkStatus === "resolved"}
               className="h-7 text-label-sm gap-1 bg-card hover:bg-canvas text-success-foreground border-success/30"
             >
-              <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-              <span>Mark Resolved</span>
+              {isBulkLoading && pendingBulkStatus === "resolved" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-success" />
+              ) : (
+                <CheckCircle2 className="h-3.5 w-3.5 text-success" />
+              )}
+              <span>
+                {isBulkLoading && pendingBulkStatus === "resolved"
+                  ? "Updating…"
+                  : "Mark Resolved"}
+              </span>
             </Button>
 
             <Button
@@ -68,10 +88,19 @@ export function IssueTable({
               variant="secondary"
               onClick={() => onBulkAction("ignored")}
               disabled={isBulkLoading}
+              aria-busy={isBulkLoading && pendingBulkStatus === "ignored"}
               className="h-7 text-label-sm gap-1 bg-card hover:bg-canvas text-text-secondary"
             >
-              <EyeOff className="h-3.5 w-3.5" />
-              <span>Ignore</span>
+              {isBulkLoading && pendingBulkStatus === "ignored" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <EyeOff className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {isBulkLoading && pendingBulkStatus === "ignored"
+                  ? "Updating…"
+                  : "Ignore"}
+              </span>
             </Button>
           </div>
         </div>
@@ -107,7 +136,10 @@ export function IssueTable({
               return (
                 <tr
                   key={issue.id}
-                  onClick={() => router.push(getIssueDetailUrl(issue.id))}
+                  onClick={() => {
+                    startNavigationProgress();
+                    router.push(getIssueDetailUrl(issue.id));
+                  }}
                   className={cn(
                     "h-11 transition-colors cursor-pointer text-body-sm select-none",
                     isSelected

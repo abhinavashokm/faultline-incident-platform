@@ -1,0 +1,129 @@
+"use client";
+
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+
+const NAVIGATION_START_EVENT = "faultline:navigation-start";
+
+export function startNavigationProgress() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(NAVIGATION_START_EVENT));
+  }
+}
+
+export function NavigationProgress() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [visible, setVisible] = useState(false);
+  const [progress, setProgress] = useState(0);
+
+  const trickleTimerRef = useRef<number | null>(null);
+  const finishTimerRef = useRef<number | null>(null);
+  const safetyTimerRef = useRef<number | null>(null);
+
+  const clearTimers = useCallback(() => {
+    if (trickleTimerRef.current !== null) {
+      window.clearInterval(trickleTimerRef.current);
+      trickleTimerRef.current = null;
+    }
+    if (finishTimerRef.current !== null) {
+      window.clearTimeout(finishTimerRef.current);
+      finishTimerRef.current = null;
+    }
+    if (safetyTimerRef.current !== null) {
+      window.clearTimeout(safetyTimerRef.current);
+      safetyTimerRef.current = null;
+    }
+  }, []);
+
+  const complete = useCallback(() => {
+    clearTimers();
+    setProgress(100);
+    finishTimerRef.current = window.setTimeout(() => {
+      setVisible(false);
+      setProgress(0);
+    }, 180);
+  }, [clearTimers]);
+
+  const start = useCallback(() => {
+    clearTimers();
+    setVisible(true);
+    setProgress(18);
+
+    trickleTimerRef.current = window.setInterval(() => {
+      setProgress((prev) => {
+        if (prev >= 85) return prev;
+        const step = prev < 50 ? 12 : prev < 75 ? 6 : 2;
+        return Math.min(85, prev + step);
+      });
+    }, 180);
+
+    safetyTimerRef.current = window.setTimeout(() => {
+      complete();
+    }, 8000);
+  }, [clearTimers, complete]);
+
+  useEffect(() => {
+    complete();
+    return clearTimers;
+  }, [pathname, searchParams, complete, clearTimers]);
+
+  useEffect(() => {
+    const handleCustomStart = () => start();
+
+    const handleLinkClick = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      const target = event.target as HTMLElement | null;
+      const anchor = target?.closest("a[href]") as HTMLAnchorElement | null;
+      if (!anchor) return;
+      if (anchor.target && anchor.target !== "_self") return;
+      if (anchor.hasAttribute("download")) return;
+
+      const rawHref = anchor.getAttribute("href");
+      if (!rawHref || rawHref.startsWith("#")) return;
+
+      try {
+        const nextUrl = new URL(anchor.href, window.location.href);
+        if (nextUrl.origin !== window.location.origin) return;
+        const current = `${window.location.pathname}${window.location.search}`;
+        const next = `${nextUrl.pathname}${nextUrl.search}`;
+        if (current === next) return;
+        start();
+      } catch {
+        // Ignore malformed URLs
+      }
+    };
+
+    window.addEventListener(NAVIGATION_START_EVENT, handleCustomStart);
+    document.addEventListener("click", handleLinkClick, true);
+
+    return () => {
+      window.removeEventListener(NAVIGATION_START_EVENT, handleCustomStart);
+      document.removeEventListener("click", handleLinkClick, true);
+    };
+  }, [start]);
+
+  if (!visible) return null;
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-0.5 bg-transparent"
+    >
+      <div
+        className="h-full bg-primary transition-[width] duration-150 ease-out shadow-[0_0_8px_hsl(var(--primary)/0.5)]"
+        style={{ width: `${progress}%` }}
+      />
+    </div>
+  );
+}

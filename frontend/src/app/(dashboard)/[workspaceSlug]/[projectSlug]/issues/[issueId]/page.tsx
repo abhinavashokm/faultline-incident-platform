@@ -17,6 +17,7 @@ import {
   Calendar,
   Users,
   Clock,
+  Loader2,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -48,7 +49,11 @@ export default function IssueDetailPage() {
     issueId
   );
 
-  const { mutate: updateStatus, isPending: isUpdating } = useUpdateIssueStatus();
+  const {
+    mutate: updateStatus,
+    isPending: isUpdating,
+    variables: updatingVars,
+  } = useUpdateIssueStatus();
 
   const handleCopyFingerprint = (fingerprint: string) => {
     navigator.clipboard.writeText(fingerprint);
@@ -211,29 +216,62 @@ export default function IssueDetailPage() {
 
           {/* Action Buttons: Resolve & Ignore */}
           <div className="flex items-center gap-2 shrink-0">
-            <Button
-              variant={issue.status === "resolved" ? "secondary" : "primary"}
-              onClick={handleResolve}
-              disabled={isUpdating}
-              className="gap-1.5 text-body-sm h-9"
-            >
-              <CheckCircle2 className="h-4 w-4" />
-              <span>
-                {issue.status === "resolved" ? "Reopen Issue" : "Resolve"}
-              </span>
-            </Button>
+            {(() => {
+              const targetResolveStatus =
+                issue.status === "resolved" ? "unresolved" : "resolved";
+              const targetIgnoreStatus =
+                issue.status === "ignored" ? "unresolved" : "ignored";
+              const isResolvePending =
+                isUpdating && updatingVars?.status === targetResolveStatus;
+              const isIgnorePending =
+                isUpdating && updatingVars?.status === targetIgnoreStatus;
 
-            <Button
-              variant="secondary"
-              onClick={handleIgnore}
-              disabled={isUpdating}
-              className="gap-1.5 text-body-sm h-9"
-            >
-              <EyeOff className="h-4 w-4" />
-              <span>
-                {issue.status === "ignored" ? "Unignore" : "Ignore"}
-              </span>
-            </Button>
+              return (
+                <>
+                  <Button
+                    variant={issue.status === "resolved" ? "secondary" : "primary"}
+                    onClick={handleResolve}
+                    disabled={isUpdating}
+                    aria-busy={isResolvePending}
+                    className="gap-1.5 text-body-sm h-9"
+                  >
+                    {isResolvePending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4" />
+                    )}
+                    <span>
+                      {isResolvePending
+                        ? "Updating…"
+                        : issue.status === "resolved"
+                        ? "Reopen Issue"
+                        : "Resolve"}
+                    </span>
+                  </Button>
+
+                  <Button
+                    variant="secondary"
+                    onClick={handleIgnore}
+                    disabled={isUpdating}
+                    aria-busy={isIgnorePending}
+                    className="gap-1.5 text-body-sm h-9"
+                  >
+                    {isIgnorePending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <EyeOff className="h-4 w-4" />
+                    )}
+                    <span>
+                      {isIgnorePending
+                        ? "Updating…"
+                        : issue.status === "ignored"
+                        ? "Unignore"
+                        : "Ignore"}
+                    </span>
+                  </Button>
+                </>
+              );
+            })()}
           </div>
         </div>
 

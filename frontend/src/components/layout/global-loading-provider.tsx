@@ -1,8 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { Suspense } from "react";
 import { useAuth } from "@/features/auth/auth-context";
 import { GlobalLoadingScreen } from "@/components/layout/global-loading-screen";
+import { NavigationProgress } from "@/components/layout/navigation-progress";
 
 export function GlobalLoadingProvider({
   children,
@@ -13,6 +14,9 @@ export function GlobalLoadingProvider({
 
   return (
     <>
+      <Suspense fallback={null}>
+        <NavigationProgress />
+      </Suspense>
       {!isReady && <GlobalLoadingScreen />}
       {children}
     </>

@@ -8,6 +8,7 @@ import {
   AlertCircle,
   ChevronLeft,
   ChevronRight,
+  Loader2,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -58,8 +59,11 @@ export default function IssuesListPage() {
     cursor: currentCursor,
   });
 
-  const { mutate: bulkUpdateStatus, isPending: isBulkUpdating } =
-    useBulkUpdateIssueStatus(project?.id);
+  const {
+    mutate: bulkUpdateStatus,
+    isPending: isBulkUpdating,
+    variables: bulkUpdateVars,
+  } = useBulkUpdateIssueStatus(project?.id);
 
   const handleFilterChange = (newFilters: Partial<IssueFilterParams>) => {
     setFilters((prev) => ({ ...prev, ...newFilters }));
@@ -221,13 +225,21 @@ export default function IssuesListPage() {
                 onToggleSelectAll={handleToggleSelectAll}
                 onBulkAction={handleBulkAction}
                 isBulkLoading={isBulkUpdating}
+                pendingBulkStatus={isBulkUpdating ? bulkUpdateVars?.status : undefined}
+                isRefetching={isFetching && !isLoading}
               />
 
               {/* Pagination Footer */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-label-sm text-text-secondary px-1">
-                <span>
+                <span className="inline-flex items-center gap-2">
                   Showing {data.items.length} {data.items.length === 1 ? "issue" : "issues"}
                   {cursorStack.length > 0 && ` (Page ${cursorStack.length + 1})`}
+                  {isFetching && !isLoading && (
+                    <span className="inline-flex items-center gap-1 text-text-muted">
+                      <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                      <span>Updating…</span>
+                    </span>
+                  )}
                 </span>
 
                 <div className="flex items-center gap-1.5">
