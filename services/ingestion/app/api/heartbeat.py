@@ -39,6 +39,7 @@ async def ingest_heartbeat(
     key_resolver: Annotated[ProjectKeyResolver, Depends(get_key_resolver)],
     heartbeat_store: Annotated[HeartbeatStore, Depends(get_heartbeat_store)],
 ) -> SdkHeartbeatResponse:
+    """Authenticate an SDK heartbeat with a project API key and record it in Redis."""
     if not project_api_key:
         raise AuthenticationError("Missing project key")
 
@@ -75,6 +76,7 @@ async def get_sdk_health(
     principal: Annotated[Principal, Depends(get_principal)],
     heartbeat_store: Annotated[HeartbeatStore, Depends(get_heartbeat_store)],
 ) -> SdkHealthResponse:
+    """Return active SDK instance health for a project in the authenticated workspace."""
     try:
         return await heartbeat_store.get_sdk_health(
             workspace_id=principal.workspace_id,
