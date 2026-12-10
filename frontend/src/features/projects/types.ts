@@ -47,7 +47,24 @@ export interface LiveStatusEvent {
 }
 
 export interface TelemetryStatusResponse {
-  last_telemetry_at: string | null;
-  last_error_at: string | null;
-  last_perf_at: string | null;
+  lastTelemetryAt: string | null;
+  lastErrorAt: string | null;
+  lastPerfAt: string | null;
+}
+
+export interface SdkInstanceInfo {
+  instanceId: string;
+  environment: string;
+  release: string | null;
+  service: string | null;
+  sdkVersion: string | null;
+  queueDepth: number;
+  lastHeartbeatAt: string;
+}
+
+export interface SdkHealthResponse {
+  status: "connected" | "disconnected";
+  activeInstances: number;
+  lastHeartbeatAt: string | null;
+  instances: SdkInstanceInfo[];
 }

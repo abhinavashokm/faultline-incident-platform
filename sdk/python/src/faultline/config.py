@@ -20,6 +20,8 @@ class Config:
     max_payload_bytes: int = 65536
     max_retry_after: float = 10.0
     performance_flush_interval: float = 10.0
+    heartbeat_interval: float = 60.0
+    enable_heartbeat: bool = True
 
     @classmethod
     def from_options(
@@ -48,5 +50,7 @@ class Config:
             max_payload_bytes=kwargs.get("max_payload_bytes", 65536),
             max_retry_after=kwargs.get("max_retry_after", 10.0),
             performance_flush_interval=kwargs.get("performance_flush_interval", 10.0),
+            heartbeat_interval=kwargs.get("heartbeat_interval", 60.0),
+            enable_heartbeat=kwargs.get("enable_heartbeat", True),
         )
 

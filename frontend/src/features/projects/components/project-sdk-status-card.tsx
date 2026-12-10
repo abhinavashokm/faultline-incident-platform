@@ -4,13 +4,17 @@ import { Activity, Clock } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useProjectBySlug, useProjectTelemetryStatus } from "@/features/projects/hooks";
+import {
+  useProjectBySlug,
+  useProjectSdkHealth,
+  useProjectTelemetryStatus,
+} from "@/features/projects/hooks";
 import { cn } from "@/lib/utils";
 
-type TelemetryState = "connected" | "waiting";
+type SdkConnectionState = "connected" | "disconnected" | "waiting";
 
 const STATUS_STYLES: Record<
-  TelemetryState,
+  SdkConnectionState,
   {
     label: string;
     pillClass: string;
@@ -24,6 +28,12 @@ const STATUS_STYLES: Record<
       "bg-success-container/70 text-success-foreground ring-1 ring-inset ring-success/25",
     dotClass: "bg-success",
     pulse: true,
+  },
+  disconnected: {
+    label: "Disconnected",
+    pillClass: "bg-muted text-text-secondary ring-1 ring-inset ring-border",
+    dotClass: "bg-text-muted",
+    pulse: false,
   },
   waiting: {
     label: "Waiting for telemetry",
@@ -63,11 +73,18 @@ export function ProjectSdkStatusCard({ projectSlug }: ProjectSdkStatusCardProps)
   const { project, isLoading: isProjectLoading } = useProjectBySlug(projectSlug);
   const {
     data: telemetryStatus,
-    isLoading: isStatusLoading,
-    isError,
+    isLoading: isTelemetryLoading,
+    isError: isTelemetryError,
   } = useProjectTelemetryStatus(project?.id);
+  const {
+    data: sdkHealth,
+    isLoading: isHealthLoading,
+    isError: isHealthError,
+  } = useProjectSdkHealth(project?.id);
 
-  const isLoading = isProjectLoading || (Boolean(project?.id) && isStatusLoading);
+  const isLoading =
+    isProjectLoading ||
+    (Boolean(project?.id) && isTelemetryLoading && isHealthLoading);
 
   if (isLoading) {
     return (
@@ -84,8 +101,22 @@ export function ProjectSdkStatusCard({ projectSlug }: ProjectSdkStatusCardProps)
   }
 
   const lastTelemetryAt = telemetryStatus?.lastTelemetryAt ?? null;
-  const state: TelemetryState = lastTelemetryAt ? "connected" : "waiting";
+
+  let state: SdkConnectionState;
+  if (!isHealthError && sdkHealth) {
+    if (sdkHealth.status === "connected" && sdkHealth.activeInstances > 0) {
+      state = "connected";
+    } else if (lastTelemetryAt) {
+      state = "disconnected";
+    } else {
+      state = "waiting";
+    }
+  } else {
+    state = lastTelemetryAt ? "connected" : "waiting";
+  }
+
   const presentation = STATUS_STYLES[state];
+  const activeInstances = sdkHealth?.activeInstances ?? 0;
 
   const utcTooltip = lastTelemetryAt
     ? `${new Intl.DateTimeFormat("en-US", {
@@ -95,7 +126,7 @@ export function ProjectSdkStatusCard({ projectSlug }: ProjectSdkStatusCardProps)
       }).format(new Date(lastTelemetryAt))} UTC`
     : undefined;
 
-  const lastTelemetryLabel = isError
+  const lastTelemetryLabel = isTelemetryError
     ? "Unavailable"
     : lastTelemetryAt
       ? formatRelativeTime(lastTelemetryAt)
@@ -135,7 +166,12 @@ export function ProjectSdkStatusCard({ projectSlug }: ProjectSdkStatusCardProps)
                 className={cn("relative inline-flex h-1.5 w-1.5 rounded-full", presentation.dotClass)}
               />
             </span>
-            <span>{presentation.label}</span>
+            <span>
+              {presentation.label}
+              {state === "connected" && activeInstances > 1
+                ? ` (${activeInstances})`
+                : ""}
+            </span>
           </span>
         </div>
       </div>

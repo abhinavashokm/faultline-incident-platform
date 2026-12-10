@@ -1,6 +1,13 @@
 import { apiClient, delay } from "@/lib/api-client";
 import { CreateProjectFormData } from "./schemas";
-import { Project, ProjectApiKeyResponse, LiveStatusEvent, ProjectUpdate, TelemetryStatusResponse } from "./types";
+import {
+  Project,
+  ProjectApiKeyResponse,
+  LiveStatusEvent,
+  ProjectUpdate,
+  TelemetryStatusResponse,
+  SdkHealthResponse,
+} from "./types";
 
 export async function listProjectsApi(): Promise<Project[]> {
   return apiClient.get<Project[]>("/api/v1/projects");
@@ -73,6 +80,16 @@ export async function getProjectTelemetryStatusApi(
 ): Promise<TelemetryStatusResponse> {
   return apiClient.get<TelemetryStatusResponse>(
     `/api/v1/projects/${projectId}/telemetry/status`,
+    { signal }
+  );
+}
+
+export async function getProjectSdkHealthApi(
+  projectId: string,
+  signal?: AbortSignal
+): Promise<SdkHealthResponse> {
+  return apiClient.get<SdkHealthResponse>(
+    `/api/v1/projects/${projectId}/sdk-health`,
     { signal }
   );
 }

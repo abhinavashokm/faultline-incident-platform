@@ -9,6 +9,7 @@ import {
   rotateProjectApiKeyApi,
   checkFirstEventStatusApi,
   getProjectTelemetryStatusApi,
+  getProjectSdkHealthApi,
 } from "./api";
 import { CreateProjectFormData } from "./schemas";
 import { Project, ProjectApiKeyResponse, ProjectUpdate } from "./types";
@@ -157,6 +158,17 @@ export function useProjectTelemetryStatus(projectId?: string) {
   return useQuery({
     queryKey: ["project-telemetry-status", projectId],
     queryFn: ({ signal }) => getProjectTelemetryStatusApi(projectId!, signal),
+    enabled: isReady && isAuthenticated && Boolean(projectId),
+    refetchInterval: 30_000,
+  });
+}
+
+export function useProjectSdkHealth(projectId?: string) {
+  const { isReady, isAuthenticated } = useAuth();
+
+  return useQuery({
+    queryKey: ["project-sdk-health", projectId],
+    queryFn: ({ signal }) => getProjectSdkHealthApi(projectId!, signal),
     enabled: isReady && isAuthenticated && Boolean(projectId),
     refetchInterval: 30_000,
   });

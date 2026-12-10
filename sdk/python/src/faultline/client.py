@@ -1,5 +1,6 @@
 import threading
 from typing import Any
+import uuid
 
 from faultline._internal import logger, safe_call
 from faultline.config import Config
@@ -16,7 +17,8 @@ class Client:
 
     def __init__(self, config: Config) -> None:
         self.config = config
-        self.transport = Transport(config)
+        self.instance_id = str(uuid.uuid4())
+        self.transport = Transport(config, instance_id=self.instance_id)
 
     def capture_exception(
         self,
