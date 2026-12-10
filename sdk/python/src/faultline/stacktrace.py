@@ -1,4 +1,3 @@
-import sys
 import sysconfig
 import traceback
 from types import TracebackType
@@ -6,10 +5,12 @@ from typing import Any
 
 # Standard library paths to identify non-in-app frames
 _STDLIB_PATHS: tuple[str, ...] = tuple(
-    p for p in {
+    p
+    for p in {
         sysconfig.get_path("stdlib"),
         sysconfig.get_path("platstdlib"),
-    } if p
+    }
+    if p
 )
 
 
@@ -65,16 +66,17 @@ def extract_stack_frames(
         function = frame.name or ""
         line = frame.lineno
 
-        frames.append({
-            "file": filename[-1000:],
-            "function": function[:255],
-            "line": line if (line is not None and line >= 0) else None,
-            "in_app": is_in_app(filename),
-        })
+        frames.append(
+            {
+                "file": filename[-1000:],
+                "function": function[:255],
+                "line": line if (line is not None and line >= 0) else None,
+                "in_app": is_in_app(filename),
+            }
+        )
 
     if len(frames) > max_frames:
         # Keep innermost frames (call site)
         frames = frames[-max_frames:]
 
     return frames
-

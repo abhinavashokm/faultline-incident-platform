@@ -3,7 +3,15 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import AnyUrl, BaseModel, ConfigDict, Field, SecretStr, UrlConstraints, field_validator
+from pydantic import (
+    AnyUrl,
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    UrlConstraints,
+    field_validator,
+)
 
 # Standard RFC 5322 simplified email validation pattern
 EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
@@ -64,7 +72,14 @@ class HeaderWebhookAuth(WebhookAuthValue):
     def validate_name(cls, value: str) -> str:
         if not re.fullmatch(r"[A-Za-z0-9-]+", value):
             raise ValueError("Invalid header name")
-        reserved = {"host", "content-length", "content-type", "authorization", "connection", "transfer-encoding"}
+        reserved = {
+            "host",
+            "content-length",
+            "content-type",
+            "authorization",
+            "connection",
+            "transfer-encoding",
+        }
         if value.lower() in reserved or value.lower().startswith("x-faultline-"):
             raise ValueError("Reserved header name")
         return value
@@ -75,7 +90,9 @@ class WebhookChannelCreate(ChannelCreateFields):
 
     channel_type: Literal["webhook"]
     destination: Annotated[AnyUrl, UrlConstraints(allowed_schemes=["https"], host_required=True)]
-    auth: Annotated[BearerWebhookAuth | HeaderWebhookAuth, Field(discriminator="type")] | None = None
+    auth: Annotated[BearerWebhookAuth | HeaderWebhookAuth, Field(discriminator="type")] | None = (
+        None
+    )
 
     @field_validator("destination")
     @classmethod

@@ -23,7 +23,7 @@ def hash_otp(
     """
     if secret is None:
         secret = settings.otp_hmac_secret
-    message = f"{user_id}:{code}".encode("utf-8")
+    message = f"{user_id}:{code}".encode()
     return hmac.new(
         secret.encode("utf-8"),
         message,
@@ -40,4 +40,3 @@ def verify_otp(
     """Verify an OTP code against an expected HMAC-SHA256 hash using constant-time comparison."""
     computed_hash = hash_otp(user_id, code, secret=secret)
     return hmac.compare_digest(computed_hash, expected_hash)
-

@@ -2,9 +2,9 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
+from faultline_auth import Principal, get_principal
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from faultline_auth import Principal, get_principal
 from app.core.db import get_session
 from app.errors.schemas import (
     EventDetail,
@@ -122,4 +122,3 @@ async def update_issue_status(
         body=body,
         user_id=principal.user_id,
     )
-

@@ -1,6 +1,6 @@
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -33,7 +33,7 @@ async def test_upsert_metric_bucket_version_mismatch_raises_permanent_error():
         "route_template": "/checkout",
         "http_method": "POST",
         "release": "1.0.0",
-        "bucket_start": datetime(2026, 11, 12, 10, 0, 0, tzinfo=timezone.utc),
+        "bucket_start": datetime(2026, 11, 12, 10, 0, 0, tzinfo=UTC),
         "request_count": 10,
         "error_count": 0,
         "status_counts": json.dumps({"200": 10}),

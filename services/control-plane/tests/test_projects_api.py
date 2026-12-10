@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from httpx import AsyncClient
@@ -57,9 +57,7 @@ async def setup_test_tenant(
 
 
 @pytest.mark.asyncio
-async def test_create_project_success(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_create_project_success(client: AsyncClient, db_session: AsyncSession) -> None:
     _, ws, user, headers = await setup_test_tenant(db_session, role="owner")
 
     payload = {
@@ -119,9 +117,7 @@ async def test_create_project_validation_errors(
     _, _, _, headers = await setup_test_tenant(db_session, role="owner")
 
     # Missing slug -> 422
-    resp = await client.post(
-        "/api/v1/projects", json={"name": "Valid Name"}, headers=headers
-    )
+    resp = await client.post("/api/v1/projects", json={"name": "Valid Name"}, headers=headers)
     assert resp.status_code == 422
 
     # Invalid slug formats -> 422
@@ -156,9 +152,7 @@ async def test_create_project_validation_errors(
         assert resp.status_code == 422
 
     # Missing name -> 422
-    resp = await client.post(
-        "/api/v1/projects", json={"slug": "valid-slug"}, headers=headers
-    )
+    resp = await client.post("/api/v1/projects", json={"slug": "valid-slug"}, headers=headers)
     assert resp.status_code == 422
 
     # Empty name -> 422
@@ -196,10 +190,7 @@ async def test_create_project_duplicate_slug_conflict(
 
     resp2 = await client.post("/api/v1/projects", json=payload, headers=headers)
     assert resp2.status_code == 409
-    assert (
-        resp2.json()["detail"]
-        == "A project with this slug already exists in the workspace"
-    )
+    assert resp2.json()["detail"] == "A project with this slug already exists in the workspace"
 
 
 @pytest.mark.asyncio
@@ -249,17 +240,13 @@ async def test_list_and_get_projects_tenant_isolation_and_ordering(
     assert get_resp.json()["id"] == p1_id
 
     # Tenant 2 tries to get tenant 1's project -> 404 (never 403)
-    get_resp_foreign = await client.get(
-        f"/api/v1/projects/{p1_id}", headers=headers2
-    )
+    get_resp_foreign = await client.get(f"/api/v1/projects/{p1_id}", headers=headers2)
     assert get_resp_foreign.status_code == 404
     assert get_resp_foreign.json()["detail"] == "Project not found"
 
 
 @pytest.mark.asyncio
-async def test_patch_project(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_patch_project(client: AsyncClient, db_session: AsyncSession) -> None:
     _, _, _, headers = await setup_test_tenant(db_session, role="owner")
 
     create_resp = await client.post(
@@ -314,9 +301,7 @@ async def test_patch_project(
 
 
 @pytest.mark.asyncio
-async def test_delete_project_soft_delete(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_delete_project_soft_delete(client: AsyncClient, db_session: AsyncSession) -> None:
     user, _, _, headers = await setup_test_tenant(db_session, role="owner")
 
     create_resp = await client.post(
@@ -360,9 +345,7 @@ async def test_delete_project_soft_delete(
 
 
 @pytest.mark.asyncio
-async def test_project_settings_lifecycle(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_project_settings_lifecycle(client: AsyncClient, db_session: AsyncSession) -> None:
     _, _, _, headers = await setup_test_tenant(db_session, role="owner")
 
     create_resp = await client.post(
@@ -373,9 +356,7 @@ async def test_project_settings_lifecycle(
     p_id = create_resp.json()["id"]
 
     # GET default settings
-    get_resp = await client.get(
-        f"/api/v1/projects/{p_id}/settings", headers=headers
-    )
+    get_resp = await client.get(f"/api/v1/projects/{p_id}/settings", headers=headers)
     assert get_resp.status_code == 200
     s_data = get_resp.json()
     assert s_data["project_id"] == p_id
@@ -454,9 +435,7 @@ async def test_project_api_key_lifecycle_and_rotation(
     p_id = create_resp.json()["id"]
 
     # GET active api key
-    get_resp = await client.get(
-        f"/api/v1/projects/{p_id}/api-key", headers=headers
-    )
+    get_resp = await client.get(f"/api/v1/projects/{p_id}/api-key", headers=headers)
     assert get_resp.status_code == 200
     k_data = get_resp.json()
     assert k_data["key_type"] == "ingest"
@@ -474,18 +453,14 @@ async def test_project_api_key_lifecycle_and_rotation(
     old_dsn = k_data["dsn"]
 
     # POST rotate api key
-    rot_resp = await client.post(
-        f"/api/v1/projects/{p_id}/api-key/rotate", headers=headers
-    )
+    rot_resp = await client.post(f"/api/v1/projects/{p_id}/api-key/rotate", headers=headers)
     assert rot_resp.status_code == 200
     new_data = rot_resp.json()
     assert new_data["id"] != old_key_id
     assert new_data["dsn"] != old_dsn
 
     # Verify database state after rotation
-    all_keys_stmt = select(ProjectApiKey).where(
-        ProjectApiKey.project_id == uuid.UUID(p_id)
-    )
+    all_keys_stmt = select(ProjectApiKey).where(ProjectApiKey.project_id == uuid.UUID(p_id))
     all_keys = (await db_session.execute(all_keys_stmt)).scalars().all()
     assert len(all_keys) == 2
 
@@ -501,9 +476,7 @@ async def test_project_api_key_lifecycle_and_rotation(
 
 
 @pytest.mark.asyncio
-async def test_auth_and_permissions(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_auth_and_permissions(client: AsyncClient, db_session: AsyncSession) -> None:
     # 1. Unauthenticated -> 401
     resp = await client.get("/api/v1/projects")
     assert resp.status_code == 401
@@ -545,12 +518,8 @@ async def test_auth_and_permissions(
     p_id = create_resp.json()["id"]
 
     # Member can READ:
-    assert (
-        await client.get("/api/v1/projects", headers=member_headers)
-    ).status_code == 200
-    assert (
-        await client.get(f"/api/v1/projects/{p_id}", headers=member_headers)
-    ).status_code == 200
+    assert (await client.get("/api/v1/projects", headers=member_headers)).status_code == 200
+    assert (await client.get(f"/api/v1/projects/{p_id}", headers=member_headers)).status_code == 200
     assert (
         await client.get(f"/api/v1/projects/{p_id}/settings", headers=member_headers)
     ).status_code == 200
@@ -576,9 +545,7 @@ async def test_auth_and_permissions(
     assert resp_patch.status_code == 403
 
     # DELETE project
-    resp_del = await client.delete(
-        f"/api/v1/projects/{p_id}", headers=member_headers
-    )
+    resp_del = await client.delete(f"/api/v1/projects/{p_id}", headers=member_headers)
     assert resp_del.status_code == 403
 
     # PATCH settings
@@ -590,9 +557,7 @@ async def test_auth_and_permissions(
     assert resp_patch_s.status_code == 403
 
     # POST rotate api key
-    resp_rot = await client.post(
-        f"/api/v1/projects/{p_id}/api-key/rotate", headers=member_headers
-    )
+    resp_rot = await client.post(f"/api/v1/projects/{p_id}/api-key/rotate", headers=member_headers)
     assert resp_rot.status_code == 403
 
 
@@ -601,7 +566,7 @@ async def test_db_check_constraints(
     db_session: AsyncSession,
 ) -> None:
     user, ws, _, _ = await setup_test_tenant(db_session, role="owner")
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     # 1. projects_archived_consistency_ck:
     # archived requires archived_at and archived_by NOT NULL
@@ -771,9 +736,7 @@ async def test_all_five_mutating_endpoints_through_app_success(
         "platform": "fastapi",
         "description": "Initial description",
     }
-    create_resp = await client.post(
-        "/api/v1/projects", json=create_payload, headers=headers
-    )
+    create_resp = await client.post("/api/v1/projects", json=create_payload, headers=headers)
     assert create_resp.status_code == 201
     p_data = create_resp.json()
     project_id = p_data["id"]
@@ -812,16 +775,12 @@ async def test_all_five_mutating_endpoints_through_app_success(
     assert "dsn" in rot_data
 
     # 5. DELETE /api/v1/projects/{id} (delete_project)
-    delete_resp = await client.delete(
-        f"/api/v1/projects/{project_id}", headers=headers
-    )
+    delete_resp = await client.delete(f"/api/v1/projects/{project_id}", headers=headers)
     assert delete_resp.status_code == 204
     assert delete_resp.text == ""
 
     # Verify project is now archived (GET returns 404)
-    get_resp = await client.get(
-        f"/api/v1/projects/{project_id}", headers=headers
-    )
+    get_resp = await client.get(f"/api/v1/projects/{project_id}", headers=headers)
     assert get_resp.status_code == 404
 
 
@@ -867,20 +826,24 @@ async def test_failed_mutations_leave_no_writes(
 
     # Count rows before failed create
     projects_before = (
-        await db_session.execute(
-            select(Project).where(Project.workspace_id == ws.id)
-        )
-    ).scalars().all()
+        (await db_session.execute(select(Project).where(Project.workspace_id == ws.id)))
+        .scalars()
+        .all()
+    )
     settings_before = (
-        await db_session.execute(
-            select(ProjectSettings).where(ProjectSettings.workspace_id == ws.id)
+        (
+            await db_session.execute(
+                select(ProjectSettings).where(ProjectSettings.workspace_id == ws.id)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     keys_before = (
-        await db_session.execute(
-            select(ProjectApiKey).where(ProjectApiKey.workspace_id == ws.id)
-        )
-    ).scalars().all()
+        (await db_session.execute(select(ProjectApiKey).where(ProjectApiKey.workspace_id == ws.id)))
+        .scalars()
+        .all()
+    )
 
     assert len(projects_before) == 1
     assert len(settings_before) == 1
@@ -896,27 +859,29 @@ async def test_failed_mutations_leave_no_writes(
 
     # Assert no new project, settings, or key was saved in DB
     ghost_project = (
-        await db_session.execute(
-            select(Project).where(Project.name == "Ghost Project")
-        )
+        await db_session.execute(select(Project).where(Project.name == "Ghost Project"))
     ).scalar_one_or_none()
     assert ghost_project is None
 
     projects_after = (
-        await db_session.execute(
-            select(Project).where(Project.workspace_id == ws.id)
-        )
-    ).scalars().all()
+        (await db_session.execute(select(Project).where(Project.workspace_id == ws.id)))
+        .scalars()
+        .all()
+    )
     settings_after = (
-        await db_session.execute(
-            select(ProjectSettings).where(ProjectSettings.workspace_id == ws.id)
+        (
+            await db_session.execute(
+                select(ProjectSettings).where(ProjectSettings.workspace_id == ws.id)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     keys_after = (
-        await db_session.execute(
-            select(ProjectApiKey).where(ProjectApiKey.workspace_id == ws.id)
-        )
-    ).scalars().all()
+        (await db_session.execute(select(ProjectApiKey).where(ProjectApiKey.workspace_id == ws.id)))
+        .scalars()
+        .all()
+    )
 
     assert len(projects_after) == 1
     assert len(settings_after) == 1
@@ -931,9 +896,7 @@ async def test_failed_mutations_leave_no_writes(
     )
     assert forbidden_create.status_code == 403
     p_check = (
-        await db_session.execute(
-            select(Project).where(Project.slug == "forbidden-slug")
-        )
+        await db_session.execute(select(Project).where(Project.slug == "forbidden-slug"))
     ).scalar_one_or_none()
     assert p_check is None
 
@@ -945,9 +908,7 @@ async def test_failed_mutations_leave_no_writes(
     )
     assert forbidden_update.status_code == 403
     existing_p = (
-        await db_session.execute(
-            select(Project).where(Project.id == existing_id)
-        )
+        await db_session.execute(select(Project).where(Project.id == existing_id))
     ).scalar_one()
     assert existing_p.name == "Existing Project"
 
@@ -973,13 +934,17 @@ async def test_failed_mutations_leave_no_writes(
     )
     assert forbidden_rot.status_code == 403
     active_keys = (
-        await db_session.execute(
-            select(ProjectApiKey).where(
-                ProjectApiKey.project_id == existing_id,
-                ProjectApiKey.revoked_at.is_(None),
+        (
+            await db_session.execute(
+                select(ProjectApiKey).where(
+                    ProjectApiKey.project_id == existing_id,
+                    ProjectApiKey.revoked_at.is_(None),
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert len(active_keys) == 1
 
     # Member attempts delete -> 403
@@ -1002,9 +967,7 @@ async def test_failed_mutations_leave_no_writes(
     ).status_code == 404
 
     assert (
-        await client.delete(
-            f"/api/v1/projects/{random_id}", headers=owner_headers
-        )
+        await client.delete(f"/api/v1/projects/{random_id}", headers=owner_headers)
     ).status_code == 404
 
     assert (
@@ -1021,5 +984,3 @@ async def test_failed_mutations_leave_no_writes(
             headers=owner_headers,
         )
     ).status_code == 404
-
-

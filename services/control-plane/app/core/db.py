@@ -20,4 +20,3 @@ async def get_session() -> AsyncIterator[AsyncSession]:
     """FastAPI dependency: one session per request."""
     async with SessionLocal() as session:
         yield session
-

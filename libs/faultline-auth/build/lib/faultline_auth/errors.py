@@ -8,4 +8,3 @@ class InvalidWorkspaceClaim(InvalidToken):
 
 class KeysUnavailable(Exception):
     """Raised when key provider cannot obtain keys to verify a token."""
-

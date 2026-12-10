@@ -18,7 +18,7 @@ def parse_and_validate_performance_message(raw: bytes) -> EventEnvelope[Normaliz
     try:
         data = json.loads(raw)
     except Exception as exc:
-        # TODO: Route exhausted or bad messages to performance-metrics-dlq once DLQ infrastructure is enabled.
+        # TODO: Route bad messages to performance-metrics-dlq once DLQ is enabled.
         raise PermanentError(f"Invalid JSON: {exc}") from exc
 
     if not isinstance(data, dict):
@@ -55,7 +55,8 @@ def parse_and_validate_performance_message(raw: bytes) -> EventEnvelope[Normaliz
     if str(envelope.event_id) != str(envelope.payload.batch_id):
         # TODO: Route bad messages to performance-metrics-dlq.
         raise PermanentError(
-            f"Envelope event_id ({envelope.event_id}) does not match payload batch_id ({envelope.payload.batch_id})"
+            f"Envelope event_id ({envelope.event_id}) does not match "
+            f"payload batch_id ({envelope.payload.batch_id})"
         )
 
     return envelope
@@ -71,7 +72,8 @@ def build_perf_handler(
         result = await service.process_batch(envelope)
 
         logger.info(
-            "Performance batch processed: batch_id=%s project_id=%s is_duplicate=%s metrics_count=%d topic=%s partition=%d offset=%d",
+            "Performance batch processed: batch_id=%s project_id=%s "
+            "is_duplicate=%s metrics_count=%d topic=%s partition=%d offset=%d",
             result.batch_id,
             result.project_id,
             result.is_duplicate,

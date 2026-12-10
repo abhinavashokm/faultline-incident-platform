@@ -2,7 +2,7 @@ import logging
 import secrets
 import uuid
 from collections.abc import Sequence
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from hashlib import sha256
 from typing import Any
 
@@ -97,7 +97,7 @@ class ProjectService:
     ) -> tuple[Project, str]:
         project_id = uuid.uuid4()
         project_api_key = secrets.token_hex(16)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         try:
             async with self.session.begin():
@@ -188,7 +188,7 @@ class ProjectService:
             if "description" in payload.model_fields_set:
                 project.description = payload.description
 
-            project.updated_at = datetime.now(timezone.utc)
+            project.updated_at = datetime.now(UTC)
             await self.session.flush()
 
         return project
@@ -208,7 +208,7 @@ class ProjectService:
             if project is None or project.status != "active":
                 raise ProjectNotFound("Project not found")
 
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             project.status = "archived"
             project.archived_at = now
             project.archived_by = user_id
@@ -251,7 +251,7 @@ class ProjectService:
 
             update_values: dict[str, Any] = {
                 "updated_by": user_id,
-                "updated_at": datetime.now(timezone.utc),
+                "updated_at": datetime.now(UTC),
             }
             if "retention_days" in payload.model_fields_set:
                 update_values["retention_days"] = payload.retention_days
@@ -292,7 +292,7 @@ class ProjectService:
         workspace_id: uuid.UUID | None,
         project_id: uuid.UUID,
     ) -> tuple[ProjectApiKey, str]:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         new_project_api_key = secrets.token_hex(16)
 
         async with self.session.begin():
@@ -362,7 +362,7 @@ class ProjectService:
                 if prefix is None:
                     raise ApiKeyNotFound("No active release key")
                 await self.repository.revoke_active_release_keys(
-                    workspace_id, project_id, datetime.now(timezone.utc)
+                    workspace_id, project_id, datetime.now(UTC)
                 )
             elif prefix is not None:
                 raise ReleaseKeyAlreadyExists("An active release key already exists")
@@ -403,7 +403,10 @@ class ProjectService:
 
             release = await self.repository.get_release(workspace_id, project_id, payload.version)
             if release is not None:
-                if (release.commit_sha, release.artifact_ref) != (payload.commit_sha, payload.artifact_ref):
+                if (release.commit_sha, release.artifact_ref) != (
+                    payload.commit_sha,
+                    payload.artifact_ref,
+                ):
                     raise ReleaseVersionConflict("Release version already has different metadata")
                 return release, False
 

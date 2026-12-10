@@ -32,9 +32,9 @@ import faultline
 # 1. Initialize the SDK
 faultline.init(
     dsn="https://<project_api_key>@errors.example.com",
-    release="v1.8.0",          # If omitted, reads from os.environ['APP_RELEASE']
+    release="v1.8.0",  # If omitted, reads from os.environ['APP_RELEASE']
     environment="production",  # Defaults to "production"
-    service="order-service",   # Optional service identifier
+    service="order-service",  # Optional service identifier
 )
 
 # 2. Capture caught exceptions
@@ -67,6 +67,7 @@ app = FastAPI()
 
 # Add Faultline middleware (normalizes route templates, captures errors & performance)
 app.add_middleware(FaultlineFastAPIMiddleware)
+
 
 @app.get("/items/{item_id}")
 async def get_item(item_id: int):

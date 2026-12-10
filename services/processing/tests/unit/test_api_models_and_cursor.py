@@ -1,7 +1,9 @@
-from datetime import datetime, timezone
+import base64
 import uuid
+from datetime import UTC, datetime
 
 import pytest
+from fastapi import HTTPException
 from pydantic import ValidationError
 
 from app.errors.cursor import (
@@ -14,7 +16,7 @@ from app.errors.schemas import UpdateIssueStatusRequest
 
 
 def test_cursor_round_trip():
-    dt = datetime(2026, 10, 31, 12, 30, 45, tzinfo=timezone.utc)
+    dt = datetime(2026, 10, 31, 12, 30, 45, tzinfo=UTC)
     item_id = uuid.uuid4()
 
     # Issue cursor
@@ -34,29 +36,33 @@ def test_cursor_round_trip():
 
 def test_malformed_and_tampered_cursor():
     # 1. Non-base64
-    with pytest.raises(Exception):
+    with pytest.raises(HTTPException):
         decode_issue_cursor("!!!not_base64!!!")
 
     # 2. Base64 but invalid JSON
-    import base64
-
     bad_json = base64.urlsafe_b64encode(b"not_json").decode("ascii")
-    with pytest.raises(Exception):
+    with pytest.raises(HTTPException):
         decode_issue_cursor(bad_json)
 
     # 3. Valid JSON but missing required fields
-    missing_fields = base64.urlsafe_b64encode(b'{"last_seen_at": "2026-10-31T00:00:00Z"}').decode("ascii")
-    with pytest.raises(Exception):
+    missing_fields = base64.urlsafe_b64encode(b'{"last_seen_at": "2026-10-31T00:00:00Z"}').decode(
+        "ascii"
+    )
+    with pytest.raises(HTTPException):
         decode_issue_cursor(missing_fields)
 
     # 4. Tampered cursor with invalid UUID
-    tampered_id = base64.urlsafe_b64encode(b'{"last_seen_at": "2026-10-31T00:00:00Z", "id": "not-a-uuid"}').decode("ascii")
-    with pytest.raises(Exception):
+    tampered_id = base64.urlsafe_b64encode(
+        b'{"last_seen_at": "2026-10-31T00:00:00Z", "id": "not-a-uuid"}'
+    ).decode("ascii")
+    with pytest.raises(HTTPException):
         decode_issue_cursor(tampered_id)
 
     # 5. Tampered cursor with invalid date
-    tampered_date = base64.urlsafe_b64encode(f'{{"last_seen_at": "not-a-date", "id": "{uuid.uuid4()}"}}'.encode("ascii")).decode("ascii")
-    with pytest.raises(Exception):
+    tampered_date = base64.urlsafe_b64encode(
+        f'{{"last_seen_at": "not-a-date", "id": "{uuid.uuid4()}"}}'.encode("ascii")
+    ).decode("ascii")
+    with pytest.raises(HTTPException):
         decode_issue_cursor(tampered_date)
 
 
@@ -79,11 +85,15 @@ def test_patch_request_model_validation():
     # 4. resolved_in_release forbidden with status != resolved
     with pytest.raises(ValidationError) as exc_info:
         UpdateIssueStatusRequest(status="ignored", resolved_in_release="v1.0.0")
-    assert "resolved_in_release is allowed only together with status 'resolved'" in str(exc_info.value)
+    assert "resolved_in_release is allowed only together with status 'resolved'" in str(
+        exc_info.value
+    )
 
     with pytest.raises(ValidationError) as exc_info:
         UpdateIssueStatusRequest(status="unresolved", resolved_in_release="v1.0.0")
-    assert "resolved_in_release is allowed only together with status 'resolved'" in str(exc_info.value)
+    assert "resolved_in_release is allowed only together with status 'resolved'" in str(
+        exc_info.value
+    )
 
     # 5. Empty or whitespace-only resolved_in_release rejected
     with pytest.raises(ValidationError) as exc_info:
@@ -94,4 +104,3 @@ def test_patch_request_model_validation():
     with pytest.raises(ValidationError) as exc_info:
         UpdateIssueStatusRequest(status="resolved", resolved_in_release="a" * 151)
     assert "at most 150 characters" in str(exc_info.value)
-

@@ -208,4 +208,3 @@ class AlertRuleService:
         await self.repository.delete(rule)
         await self.session.commit()
         logger.info("Deleted alert rule id=%s project_id=%s", rule_id, project_id)
-

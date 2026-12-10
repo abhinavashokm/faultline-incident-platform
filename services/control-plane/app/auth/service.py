@@ -1,7 +1,7 @@
 import logging
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi import BackgroundTasks
 from sqlalchemy.exc import IntegrityError
@@ -17,16 +17,13 @@ from app.auth.repository import AuthRepository, EmailVerificationRepository
 from app.auth.schemas import (
     CurrentUserResponse,
     LoginRequest,
-    LogoutRequest,
     MembershipResponse,
-    RefreshRequest,
     ResendVerificationRequest,
     ResendVerificationResponse,
     SignupRequest,
     TokenResponse,
     UpdatedCurrentUserResponse,
     VerifyEmailRequest,
-    VerifyEmailResponse,
     WorkspaceSummary,
     WorkspaceWithRole,
 )
@@ -86,7 +83,7 @@ class AuthService:
         background_tasks: BackgroundTasks | None = None,
     ) -> tuple[User, WorkspaceSummary]:
         raw_code = generate_otp()
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         expires_at = now + timedelta(seconds=settings.otp_ttl_seconds)
 
         async with self.session.begin():
@@ -130,9 +127,7 @@ class AuthService:
 
         # Send the email only AFTER the commit via BackgroundTasks
         if background_tasks is not None:
-            background_tasks.add_task(
-                self._send_verification_email_safe, user.email, raw_code
-            )
+            background_tasks.add_task(self._send_verification_email_safe, user.email, raw_code)
 
         summary = WorkspaceSummary(
             id=workspace.id,
@@ -141,9 +136,7 @@ class AuthService:
         )
         return user, summary
 
-    async def _issue_tokens_for_user(
-        self, user: User, now: datetime
-    ) -> TokenResponse:
+    async def _issue_tokens_for_user(self, user: User, now: datetime) -> TokenResponse:
         await self.repository.update_last_login(user.id, now)
 
         # Create RefreshSession
@@ -227,7 +220,7 @@ class AuthService:
                 logger.info("Login failed: email not verified for user_id=%s", user.id)
                 raise EmailNotVerified("email_not_verified")
 
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             tokens = await self._issue_tokens_for_user(user, now)
             logger.info("User logged in successfully: user_id=%s", user.id)
             return tokens
@@ -259,7 +252,7 @@ class AuthService:
             await self.session.commit()
             raise InvalidRefreshToken("Invalid refresh token")
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         # Check session revoked or expired, or token expired
         if refresh_session.revoked_at is not None:
@@ -352,9 +345,7 @@ class AuthService:
                     await self.repository.revoke_session(refresh_session.id, "logout")
                     logger.info("Session %s revoked on logout", refresh_session.id)
 
-    async def update_name(
-        self, user_id: uuid.UUID, full_name: str
-    ) -> UpdatedCurrentUserResponse:
+    async def update_name(self, user_id: uuid.UUID, full_name: str) -> UpdatedCurrentUserResponse:
         async with self.session.begin():
             user = await self.repository.update_active_user_name(user_id, full_name)
             if user is None:
@@ -385,9 +376,7 @@ class AuthService:
 
         workspace_info = None
         if token_workspace_id is not None:
-            matching = next(
-                ((m, w) for m, w in memberships if w.id == token_workspace_id), None
-            )
+            matching = next(((m, w) for m, w in memberships if w.id == token_workspace_id), None)
             if matching is not None:
                 m, w = matching
                 workspace_info = WorkspaceWithRole(
@@ -408,10 +397,8 @@ class AuthService:
             memberships=membership_list,
         )
 
-    async def verify_email(
-        self, payload: VerifyEmailRequest
-    ) -> TokenResponse:
-        now = datetime.now(timezone.utc)
+    async def verify_email(self, payload: VerifyEmailRequest) -> TokenResponse:
+        now = datetime.now(UTC)
         error_to_raise: Exception | None = None
         response: TokenResponse | None = None
 
@@ -434,7 +421,7 @@ class AuthService:
 
             code_expires_at = code_record.expires_at
             if code_expires_at.tzinfo is None:
-                code_expires_at = code_expires_at.replace(tzinfo=timezone.utc)
+                code_expires_at = code_expires_at.replace(tzinfo=UTC)
 
             if code_expires_at <= now:
                 logger.info("Verify email: code expired for user %s", user.id)
@@ -445,31 +432,21 @@ class AuthService:
                     "Verify email: code already reached max attempts for user %s",
                     user.id,
                 )
-                await self.verification_repo.mark_consumed(
-                    code_record.id, consumed_at=now
-                )
+                await self.verification_repo.mark_consumed(code_record.id, consumed_at=now)
                 error_to_raise = TooManyVerificationAttempts(
                     "Too many attempts. Request a new code."
                 )
             elif not verify_otp(user.id, payload.code, code_record.code_hash):
-                new_attempts = await self.verification_repo.increment_attempts(
-                    code_record.id
-                )
+                new_attempts = await self.verification_repo.increment_attempts(code_record.id)
                 if new_attempts >= settings.otp_max_attempts:
-                    await self.verification_repo.mark_consumed(
-                        code_record.id, consumed_at=now
-                    )
+                    await self.verification_repo.mark_consumed(code_record.id, consumed_at=now)
                     error_to_raise = TooManyVerificationAttempts(
                         "Too many attempts. Request a new code."
                     )
                 else:
-                    error_to_raise = InvalidVerificationCode(
-                        "Invalid or expired verification code"
-                    )
+                    error_to_raise = InvalidVerificationCode("Invalid or expired verification code")
             else:
-                await self.verification_repo.mark_consumed(
-                    code_record.id, consumed_at=now
-                )
+                await self.verification_repo.mark_consumed(code_record.id, consumed_at=now)
                 await self.repository.update_email_verified_at(user.id, now)
                 response = await self._issue_tokens_for_user(user, now)
 
@@ -483,7 +460,7 @@ class AuthService:
         payload: ResendVerificationRequest,
         background_tasks: BackgroundTasks | None = None,
     ) -> ResendVerificationResponse:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         raw_code: str | None = None
 
         async with self.session.begin():
@@ -501,7 +478,7 @@ class AuthService:
             if latest_code is not None:
                 created_at = latest_code.created_at
                 if created_at.tzinfo is None:
-                    created_at = created_at.replace(tzinfo=timezone.utc)
+                    created_at = created_at.replace(tzinfo=UTC)
                 elapsed = (now - created_at).total_seconds()
                 if elapsed < settings.otp_resend_cooldown_seconds:
                     retry_after = max(1, int(settings.otp_resend_cooldown_seconds - elapsed))
@@ -517,9 +494,7 @@ class AuthService:
 
             # Check hourly cap
             one_hour_ago = now - timedelta(hours=1)
-            recent_count = await self.verification_repo.count_codes_since(
-                user.id, one_hour_ago
-            )
+            recent_count = await self.verification_repo.count_codes_since(user.id, one_hour_ago)
             if recent_count >= settings.otp_resend_hourly_cap:
                 logger.info(
                     "Resend hourly cap reached for user %s (%s codes in last hour)",
@@ -535,9 +510,7 @@ class AuthService:
                 user.id, for_update=True
             )
             if active_code is not None:
-                await self.verification_repo.mark_consumed(
-                    active_code.id, consumed_at=now
-                )
+                await self.verification_repo.mark_consumed(active_code.id, consumed_at=now)
 
             raw_code = generate_otp()
             code_hash = hash_otp(user.id, raw_code)
@@ -555,10 +528,6 @@ class AuthService:
 
         # Transaction committed! Send email after commit via BackgroundTasks
         if raw_code is not None and background_tasks is not None:
-            background_tasks.add_task(
-                self._send_verification_email_safe, payload.email, raw_code
-            )
+            background_tasks.add_task(self._send_verification_email_safe, payload.email, raw_code)
 
         return ResendVerificationResponse()
-
-

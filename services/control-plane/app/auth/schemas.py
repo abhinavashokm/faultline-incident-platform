@@ -120,7 +120,9 @@ class CurrentUserResponse(BaseModel):
 class UpdateCurrentUserRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    full_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+    full_name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)
+    ]
 
 
 class UpdatedCurrentUserResponse(BaseModel):
@@ -167,6 +169,4 @@ class ResendVerificationRequest(BaseModel):
 
 
 class ResendVerificationResponse(BaseModel):
-    message: str = (
-        "If the account exists and is not yet verified, a new code has been sent."
-    )
+    message: str = "If the account exists and is not yet verified, a new code has been sent."

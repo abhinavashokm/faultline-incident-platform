@@ -2,9 +2,9 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
+from faultline_auth import Principal, get_principal
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from faultline_auth import Principal, get_principal
 from app.core.db import get_session
 from app.telemetry.schemas import TelemetryStatusResponse
 from app.telemetry.service import TelemetryService

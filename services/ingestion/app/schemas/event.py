@@ -1,10 +1,10 @@
 import json
 import re
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.config import settings
 
@@ -27,10 +27,7 @@ def redact_sensitive_data(obj: Any, key_name: str | None = None) -> Any:
         return "[REDACTED]"
 
     if isinstance(obj, dict):
-        return {
-            k: redact_sensitive_data(v, key_name=str(k))
-            for k, v in obj.items()
-        }
+        return {k: redact_sensitive_data(v, key_name=str(k)) for k, v in obj.items()}
     elif isinstance(obj, list):
         return [redact_sensitive_data(item, key_name=key_name) for item in obj]
     elif isinstance(obj, str):
@@ -53,6 +50,7 @@ class ErrorEventIngestRequest(BaseModel):
     """Client request schema for error event ingestion.
     Note: workspace_id and project_id are NOT part of this schema; they are server-derived.
     """
+
     event_id: UUID
     occurred_at: datetime
     exception_type: str = Field(..., max_length=255)
@@ -119,7 +117,7 @@ class ErrorEventIngestRequest(BaseModel):
         """Cap stack_frames count to max_stack_frames."""
         if len(v) > settings.max_stack_frames:
             # Preserve the most recent frames (innermost call site)
-            return v[-settings.max_stack_frames:]
+            return v[-settings.max_stack_frames :]
         return v
 
     @field_validator("context")
@@ -133,12 +131,15 @@ class ErrorEventIngestRequest(BaseModel):
             raise ValueError(f"context is not JSON serializable: {exc}") from exc
 
         if len(serialized.encode("utf-8")) > settings.max_context_bytes:
-            raise ValueError(f"context exceeds maximum allowed size of {settings.max_context_bytes} bytes")
+            raise ValueError(
+                f"context exceeds maximum allowed size of {settings.max_context_bytes} bytes"
+            )
         return redacted
 
 
 class NormalizedErrorEvent(BaseModel):
     """Normalized payload that is packaged inside EventEnvelope for Kafka."""
+
     event_id: UUID
     occurred_at: datetime
     exception_type: str
@@ -161,4 +162,3 @@ class NormalizedErrorEvent(BaseModel):
 class IngestResponse(BaseModel):
     event_id: UUID
     status: Literal["accepted"] = "accepted"
-

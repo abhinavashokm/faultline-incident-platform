@@ -29,7 +29,9 @@ def parse_and_validate_message(raw: bytes) -> EventEnvelope[ErrorEventPayload]:
 
     schema_version = data.get("schema_version")
     if schema_version != 1:
-        raise PermanentError(f"Unsupported schema_version: {schema_version} (only version 1 is supported)")
+        raise PermanentError(
+            f"Unsupported schema_version: {schema_version} (only version 1 is supported)"
+        )
 
     # Required envelope fields
     for field in ("event_id", "workspace_id", "project_id", "received_at", "payload"):
@@ -47,7 +49,8 @@ def parse_and_validate_message(raw: bytes) -> EventEnvelope[ErrorEventPayload]:
     # Enforce envelope event_id matches payload event_id
     if str(envelope.event_id) != str(envelope.payload.event_id):
         raise PermanentError(
-            f"Envelope event_id ({envelope.event_id}) does not match payload event_id ({envelope.payload.event_id})"
+            f"Envelope event_id ({envelope.event_id}) does not match "
+            f"payload event_id ({envelope.payload.event_id})"
         )
 
     return envelope
@@ -63,7 +66,8 @@ def build_handler(
         result = await service.process_event(envelope)
 
         logger.info(
-            "Event processed: event_id=%s project_id=%s issue_id=%s is_new=%s inserted=%s topic=%s partition=%d offset=%d",
+            "Event processed: event_id=%s project_id=%s issue_id=%s "
+            "is_new=%s inserted=%s topic=%s partition=%d offset=%d",
             result.event_id,
             result.project_id,
             result.issue_id,

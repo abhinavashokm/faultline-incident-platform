@@ -1,6 +1,3 @@
-import math
-import pytest
-
 from app.perf.histograms import HISTOGRAM_BUCKETS
 from app.perf.math import calculate_error_rate, compute_percentile, sum_histograms
 

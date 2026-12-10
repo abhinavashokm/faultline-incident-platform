@@ -1,4 +1,5 @@
 from unittest.mock import AsyncMock
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 
@@ -69,4 +70,3 @@ async def test_readyz_redis_unhealthy():
         response = await ac.get("/readyz")
         assert response.status_code == 503
         assert "Redis unavailable" in response.json()["detail"]
-

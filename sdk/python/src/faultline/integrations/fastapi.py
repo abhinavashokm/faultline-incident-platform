@@ -23,7 +23,7 @@ class FaultlineFastAPIMiddleware(FaultlineASGIMiddleware):
         # 1. Starlette router attaches the matched Route to scope['route']
         route = scope.get("route")
         if route is not None and hasattr(route, "path"):
-            return getattr(route, "path")
+            return route.path
 
         # 2. If scope['route'] is not set (e.g., exception in early middleware),
         # query the app's router for matching routes
@@ -41,4 +41,3 @@ class FaultlineFastAPIMiddleware(FaultlineASGIMiddleware):
                     continue
 
         return None
-

@@ -1,10 +1,8 @@
 import time
 from unittest.mock import MagicMock
-import pytest
 
-from faultline.client import Client
 from faultline.config import Config
-from faultline.constants import CURRENT_HISTOGRAM_VERSION, HISTOGRAM_V1
+from faultline.constants import CURRENT_HISTOGRAM_VERSION
 from faultline.performance import PerformanceBatcher, get_histogram_bucket_index
 
 
@@ -180,6 +178,11 @@ def test_performance_buffer_capacity_bounded():
         # But existing routes can still accumulate
         batcher.record("GET", "/route-1", 200, 0.02, client=mock_client)
         assert len(batcher._buffer) == 2
-        assert batcher._buffer[("GET", "/route-1", config.release, config.environment, config.service)]["request_count"] == 2
+        assert (
+            batcher._buffer[
+                ("GET", "/route-1", config.release, config.environment, config.service)
+            ]["request_count"]
+            == 2
+        )
     finally:
         batcher.close(client=mock_client)

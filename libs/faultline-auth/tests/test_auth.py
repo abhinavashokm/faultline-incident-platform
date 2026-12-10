@@ -1,16 +1,13 @@
 import json
 import time
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import jwt
 import pytest
-from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import Depends, FastAPI
-from httpx import ASGITransport, AsyncClient
-
 from faultline_auth import (
     AuthContext,
     AuthDependencies,
@@ -21,6 +18,7 @@ from faultline_auth import (
     StaticKeyProvider,
     TokenVerifier,
 )
+from httpx import ASGITransport, AsyncClient
 
 
 def make_token(
@@ -38,7 +36,7 @@ def make_token(
     alg="RS256",
     omit_claims=None,
 ):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     sub = sub or str(uuid.uuid4())
     jti = jti or str(uuid.uuid4())
     payload = {
@@ -89,14 +87,16 @@ async def test_valid_token(rsa_keypair):
     assert ctx.role == "admin"
     assert ctx.session_id == session_id
     assert ctx.token_id is not None
-    assert ctx.expires_at > datetime.now(timezone.utc)
+    assert ctx.expires_at > datetime.now(UTC)
 
 
 # 2. Expired token
 @pytest.mark.asyncio
 async def test_expired_token(rsa_keypair):
     kp = StaticKeyProvider(rsa_keypair["public_pem"], rsa_keypair["kid"])
-    verifier = TokenVerifier(kp, issuer="faultline-control-plane", audience="faultline", leeway_seconds=0)
+    verifier = TokenVerifier(
+        kp, issuer="faultline-control-plane", audience="faultline", leeway_seconds=0
+    )
 
     token = make_token(
         rsa_keypair["private_key"],
@@ -299,13 +299,16 @@ async def test_jwks_down_no_cache_keys_unavailable(rsa_keypair):
 
         # Test 503 via FastAPI dependency
         deps = AuthDependencies(verifier)
+        current_user_dep = deps.current_user()
         app = FastAPI()
 
         @app.get("/test")
-        async def endpoint(user: AuthContext = Depends(deps.current_user())):
+        async def endpoint(user: AuthContext = Depends(current_user_dep)):
             return {"user_id": str(user.user_id)}
 
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as test_client:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as test_client:
             res = await test_client.get("/test", headers={"Authorization": f"Bearer {token}"})
             assert res.status_code == 503
             assert res.json()["detail"] == "Authentication temporarily unavailable"
@@ -317,10 +320,11 @@ async def test_no_token_returns_401(rsa_keypair):
     kp = StaticKeyProvider(rsa_keypair["public_pem"], rsa_keypair["kid"])
     verifier = TokenVerifier(kp, issuer="faultline-control-plane", audience="faultline")
     deps = AuthDependencies(verifier)
+    current_user_dep = deps.current_user()
     app = FastAPI()
 
     @app.get("/protected")
-    async def protected(user: AuthContext = Depends(deps.current_user())):
+    async def protected(user: AuthContext = Depends(current_user_dep)):
         return {"ok": True}
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -335,16 +339,21 @@ async def test_require_workspace_mismatch_returns_404(rsa_keypair):
     kp = StaticKeyProvider(rsa_keypair["public_pem"], rsa_keypair["kid"])
     verifier = TokenVerifier(kp, issuer="faultline-control-plane", audience="faultline")
     deps = AuthDependencies(verifier)
+    require_ws_dep = deps.require_workspace()
     app = FastAPI()
 
     @app.get("/workspaces/{workspace_id}")
-    async def get_workspace(ctx: AuthContext = Depends(deps.require_workspace())):
+    async def get_workspace(ctx: AuthContext = Depends(require_ws_dep)):
         return {"workspace_id": str(ctx.workspace_id)}
 
     actual_ws = uuid.uuid4()
     different_ws = uuid.uuid4()
-    token_with_ws = make_token(rsa_keypair["private_key"], kid=rsa_keypair["kid"], workspace_id=actual_ws)
-    token_without_ws = make_token(rsa_keypair["private_key"], kid=rsa_keypair["kid"], workspace_id=None)
+    token_with_ws = make_token(
+        rsa_keypair["private_key"], kid=rsa_keypair["kid"], workspace_id=actual_ws
+    )
+    token_without_ws = make_token(
+        rsa_keypair["private_key"], kid=rsa_keypair["kid"], workspace_id=None
+    )
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         # Match -> 200
@@ -377,16 +386,23 @@ async def test_require_role_enforcement(rsa_keypair):
     kp = StaticKeyProvider(rsa_keypair["public_pem"], rsa_keypair["kid"])
     verifier = TokenVerifier(kp, issuer="faultline-control-plane", audience="faultline")
     deps = AuthDependencies(verifier)
+    require_admin_dep = deps.require_role("admin")
     app = FastAPI()
 
     @app.delete("/workspaces/{workspace_id}/danger")
-    async def danger(ctx: AuthContext = Depends(deps.require_role("admin"))):
+    async def danger(ctx: AuthContext = Depends(require_admin_dep)):
         return {"status": "success"}
 
     ws_id = uuid.uuid4()
-    viewer_token = make_token(rsa_keypair["private_key"], kid=rsa_keypair["kid"], workspace_id=ws_id, role="viewer")
-    admin_token = make_token(rsa_keypair["private_key"], kid=rsa_keypair["kid"], workspace_id=ws_id, role="admin")
-    owner_token = make_token(rsa_keypair["private_key"], kid=rsa_keypair["kid"], workspace_id=ws_id, role="owner")
+    viewer_token = make_token(
+        rsa_keypair["private_key"], kid=rsa_keypair["kid"], workspace_id=ws_id, role="viewer"
+    )
+    admin_token = make_token(
+        rsa_keypair["private_key"], kid=rsa_keypair["kid"], workspace_id=ws_id, role="admin"
+    )
+    owner_token = make_token(
+        rsa_keypair["private_key"], kid=rsa_keypair["kid"], workspace_id=ws_id, role="owner"
+    )
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         # viewer is lower than admin -> 403
@@ -442,7 +458,7 @@ async def test_alg_none_rejected(rsa_keypair):
     kp = StaticKeyProvider(rsa_keypair["public_pem"], rsa_keypair["kid"])
     verifier = TokenVerifier(kp, issuer="faultline-control-plane", audience="faultline")
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "iss": "faultline-control-plane",
         "aud": "faultline",
@@ -467,7 +483,7 @@ async def test_hs256_with_public_pem_as_secret(rsa_keypair):
     kp = StaticKeyProvider(rsa_keypair["public_pem"], rsa_keypair["kid"])
     verifier = TokenVerifier(kp, issuer="faultline-control-plane", audience="faultline")
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "iss": "faultline-control-plane",
         "aud": "faultline",
@@ -482,9 +498,13 @@ async def test_hs256_with_public_pem_as_secret(rsa_keypair):
     header_b64 = base64.urlsafe_b64encode(header_json).rstrip(b"=").decode()
     payload_b64 = base64.urlsafe_b64encode(payload_json).rstrip(b"=").decode()
     signing_input = f"{header_b64}.{payload_b64}".encode()
-    sig = base64.urlsafe_b64encode(
-        hmac.new(rsa_keypair["public_pem"].encode(), signing_input, hashlib.sha256).digest()
-    ).rstrip(b"=").decode()
+    sig = (
+        base64.urlsafe_b64encode(
+            hmac.new(rsa_keypair["public_pem"].encode(), signing_input, hashlib.sha256).digest()
+        )
+        .rstrip(b"=")
+        .decode()
+    )
     forged_token = f"{header_b64}.{payload_b64}.{sig}"
 
     with pytest.raises(InvalidToken, match="Unsupported algorithm 'HS256'"):
@@ -508,7 +528,9 @@ async def test_non_uuid_workspace_id(rsa_keypair):
     kp = StaticKeyProvider(rsa_keypair["public_pem"], rsa_keypair["kid"])
     verifier = TokenVerifier(kp, issuer="faultline-control-plane", audience="faultline")
 
-    token = make_token(rsa_keypair["private_key"], kid=rsa_keypair["kid"], workspace_id="not-a-valid-uuid")
+    token = make_token(
+        rsa_keypair["private_key"], kid=rsa_keypair["kid"], workspace_id="not-a-valid-uuid"
+    )
     with pytest.raises(InvalidWorkspaceClaim, match="Invalid workspace_id UUID") as exc_info:
         await verifier.verify(token)
     assert isinstance(exc_info.value, InvalidToken)
@@ -521,7 +543,7 @@ async def test_contract_control_plane_token_shape(rsa_keypair):
     workspace_id = uuid.uuid4()
     session_id = uuid.uuid4()
     token_id = uuid.uuid4()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     exp = now + timedelta(minutes=15)
 
     payload = {
@@ -536,11 +558,15 @@ async def test_contract_control_plane_token_shape(rsa_keypair):
         "role": "owner",
         "sid": str(session_id),
     }
-    token = jwt.encode(payload, rsa_keypair["private_key"], algorithm="RS256", headers={"kid": "dev-1"})
+    token = jwt.encode(
+        payload, rsa_keypair["private_key"], algorithm="RS256", headers={"kid": "dev-1"}
+    )
 
     # 1. Verify with StaticKeyProvider
     static_kp = StaticKeyProvider(rsa_keypair["public_pem"], kid="dev-1")
-    verifier_static = TokenVerifier(static_kp, issuer="faultline-control-plane", audience="faultline")
+    verifier_static = TokenVerifier(
+        static_kp, issuer="faultline-control-plane", audience="faultline"
+    )
     ctx = await verifier_static.verify(token)
 
     assert ctx.user_id == user_id
@@ -548,24 +574,28 @@ async def test_contract_control_plane_token_shape(rsa_keypair):
     assert ctx.role == "owner"
     assert ctx.session_id == session_id
     assert ctx.token_id == str(token_id)
-    assert ctx.expires_at == datetime.fromtimestamp(int(exp.timestamp()), tz=timezone.utc)
+    assert ctx.expires_at == datetime.fromtimestamp(int(exp.timestamp()), tz=UTC)
 
     # 2. Verify with JwksKeyProvider (mocking exact Control Plane JWKS response)
     jwks_data = {
-        "keys": [{
-            "kty": "RSA",
-            "use": "sig",
-            "alg": "RS256",
-            "kid": "dev-1",
-            "n": rsa_keypair["jwk"]["n"],
-            "e": rsa_keypair["jwk"]["e"],
-        }]
+        "keys": [
+            {
+                "kty": "RSA",
+                "use": "sig",
+                "alg": "RS256",
+                "kid": "dev-1",
+                "n": rsa_keypair["jwk"]["n"],
+                "e": rsa_keypair["jwk"]["e"],
+            }
+        ]
     }
 
     transport = httpx.MockTransport(lambda req: httpx.Response(200, json=jwks_data))
     async with httpx.AsyncClient(transport=transport) as client:
         jwks_kp = JwksKeyProvider("http://control-plane:8000/.well-known/jwks.json", client=client)
-        verifier_jwks = TokenVerifier(jwks_kp, issuer="faultline-control-plane", audience="faultline")
+        verifier_jwks = TokenVerifier(
+            jwks_kp, issuer="faultline-control-plane", audience="faultline"
+        )
         ctx_jwks = await verifier_jwks.verify(token)
 
         assert ctx_jwks.user_id == user_id
@@ -616,4 +646,3 @@ def test_clean_import_in_isolated_environment():
     )
     assert res.returncode == 0
     assert "OK" in res.stdout
-

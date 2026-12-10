@@ -1,6 +1,7 @@
 import re
 import uuid
-from typing import Callable
+from collections.abc import Callable
+
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
@@ -36,4 +37,3 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
             return response
         finally:
             request_id_var.reset(token)
-

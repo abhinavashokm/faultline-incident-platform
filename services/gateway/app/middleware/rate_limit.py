@@ -3,7 +3,8 @@ import collections
 import logging
 import math
 import time
-from typing import Callable, Protocol
+from collections.abc import Callable
+from typing import Protocol
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
@@ -142,4 +143,3 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             return rate_limit_exceeded_response(retry_after=retry_after)
 
         return await call_next(request)
-

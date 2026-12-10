@@ -1,6 +1,6 @@
 import logging
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -27,7 +27,7 @@ class AlertEvaluationRepository:
         event_type: str,
     ) -> bool:
         """Insert processed event using ON CONFLICT DO NOTHING.
-        
+
         Returns True if inserted (first time seen), False if duplicate.
         """
         stmt = (
@@ -36,7 +36,7 @@ class AlertEvaluationRepository:
                 event_id=event_id,
                 project_id=project_id,
                 event_type=event_type,
-                processed_at=datetime.now(timezone.utc),
+                processed_at=datetime.now(UTC),
             )
             .on_conflict_do_nothing(index_elements=["event_id"])
         )

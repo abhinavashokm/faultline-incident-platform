@@ -1,5 +1,5 @@
-from dataclasses import dataclass, field
 import os
+from dataclasses import dataclass
 from typing import Any
 
 from faultline.dsn import Dsn, parse_dsn
@@ -9,6 +9,7 @@ from faultline.event import normalize_environment
 @dataclass
 class Config:
     """SDK configuration settings."""
+
     dsn: Dsn
     release: str | None = None
     environment: str = "production"
@@ -53,4 +54,3 @@ class Config:
             heartbeat_interval=kwargs.get("heartbeat_interval", 60.0),
             enable_heartbeat=kwargs.get("enable_heartbeat", True),
         )
-

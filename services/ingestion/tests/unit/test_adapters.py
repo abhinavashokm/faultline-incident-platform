@@ -2,6 +2,7 @@ import asyncio
 import json
 import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import httpx
 import pytest
 from redis.exceptions import ConnectionError as RedisConnectionError
@@ -21,11 +22,13 @@ async def test_cached_resolver_cache_hit():
 
     proj_id = uuid.uuid4()
     ws_id = uuid.uuid4()
-    mock_redis.get.return_value = json.dumps({
-        "status": "valid",
-        "project_id": str(proj_id),
-        "workspace_id": str(ws_id),
-    })
+    mock_redis.get.return_value = json.dumps(
+        {
+            "status": "valid",
+            "project_id": str(proj_id),
+            "workspace_id": str(ws_id),
+        }
+    )
 
     resolver = CachedHttpProjectKeyResolver(
         redis_client=mock_redis,
@@ -270,6 +273,7 @@ async def test_cached_resolver_connection_error_no_cache():
 @pytest.mark.asyncio
 async def test_cached_resolver_does_not_log_secret_or_full_key(caplog):
     import logging
+
     mock_redis = AsyncMock()
     mock_redis.get.return_value = None
     mock_http = AsyncMock()
@@ -298,7 +302,9 @@ async def test_cached_resolver_does_not_log_secret_or_full_key(caplog):
 
 def test_ingestion_settings_fails_without_service_token(monkeypatch):
     from pydantic import ValidationError
+
     from app.core.config import Settings
+
     monkeypatch.delenv("CONTROL_PLANE_SERVICE_TOKEN", raising=False)
     monkeypatch.delenv("CONTROL_PLANE_INTERNAL_SERVICE_SECRET", raising=False)
     monkeypatch.delenv("INTERNAL_SERVICE_SECRET", raising=False)
@@ -338,7 +344,6 @@ async def test_aiokafka_producer_adapter_lazy_start_on_publish():
 
 @pytest.mark.asyncio
 async def test_aiokafka_producer_adapter_failed_start_cooldown_and_recovery():
-    import time
     from app.adapters.kafka import AIOKafkaProducerAdapter, KafkaPublishError, ProducerState
 
     adapter = AIOKafkaProducerAdapter(
@@ -400,7 +405,7 @@ async def test_aiokafka_producer_adapter_concurrent_start():
 
     with patch("app.adapters.kafka.AIOKafkaProducer", return_value=mock_producer):
         # Fire 5 concurrent publishes
-        results = await asyncio.gather(
+        await asyncio.gather(
             adapter.publish("t", b"k1", b"v1"),
             adapter.publish("t", b"k2", b"v2"),
             adapter.publish("t", b"k3", b"v3"),
@@ -448,4 +453,3 @@ async def test_aiokafka_producer_adapter_stop_when_never_started():
     # Should not raise
     await adapter.stop()
     assert adapter._state == ProducerState.STOPPED
-

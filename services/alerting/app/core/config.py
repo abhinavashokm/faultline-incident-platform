@@ -71,7 +71,9 @@ class Settings(BaseSettings):
     )
     backoff_base: float = Field(
         default=0.5,
-        validation_alias=AliasChoices("alerting_backoff_base", "backoff_base", "backoff_base_seconds"),
+        validation_alias=AliasChoices(
+            "alerting_backoff_base", "backoff_base", "backoff_base_seconds"
+        ),
         description="Initial backoff base in seconds",
     )
     backoff_cap: float = Field(
@@ -81,7 +83,9 @@ class Settings(BaseSettings):
     )
     delivery_poll_interval_seconds: float = Field(
         default=1.0,
-        validation_alias=AliasChoices("alerting_delivery_poll_interval_seconds", "delivery_poll_interval"),
+        validation_alias=AliasChoices(
+            "alerting_delivery_poll_interval_seconds", "delivery_poll_interval"
+        ),
         description="Poll interval for delivery outbox worker",
     )
 
@@ -128,9 +132,7 @@ class Settings(BaseSettings):
     )
     frontend_base_url: str = Field(
         default="http://localhost:3000",
-        validation_alias=AliasChoices(
-            "alerting_frontend_base_url", "frontend_base_url", "app_url"
-        ),
+        validation_alias=AliasChoices("alerting_frontend_base_url", "frontend_base_url", "app_url"),
         description="Frontend base URL for generating links to issues/alerts",
     )
 

@@ -1,5 +1,6 @@
-import pytest
 import httpx
+import pytest
+
 from tests.conftest import MockUpstreamState
 
 
@@ -54,4 +55,3 @@ async def test_health_upstreams_degraded(
     assert data["upstreams"]["processing"] == "unavailable"
     # Never leaks internal exception text
     assert "refused" not in resp.text
-

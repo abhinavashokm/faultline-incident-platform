@@ -19,15 +19,15 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.pool import NullPool
 
+from app.api_main import app
+
 # Import all model modules so Base.metadata is complete before create_all runs
 from app.auth import models as _auth_models  # noqa: F401
-from app.projects import models as _projects_models  # noqa: F401
-from app.workspaces import models as _workspaces_models  # noqa: F401
-
-from app.api_main import app
 from app.core.config import _read_key_file, settings
 from app.core.db import Base, get_session
-from app.core.integrations.email import EmailSender, get_email_sender
+from app.core.integrations.email import get_email_sender
+from app.projects import models as _projects_models  # noqa: F401
+from app.workspaces import models as _workspaces_models  # noqa: F401
 
 TEST_DATABASE_URL = os.getenv(
     "CONTROL_PLANE_TEST_DATABASE_URL",
@@ -144,4 +144,3 @@ async def client(
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         yield ac
     app.dependency_overrides.clear()
-

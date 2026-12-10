@@ -1,8 +1,8 @@
 import asyncio
 from typing import Annotated
 
-from fastapi import Depends, Header, Request
 import redis.asyncio as redis
+from fastapi import Depends, Header, Request
 
 from app.adapters.heartbeat_store import HeartbeatStore
 from app.adapters.kafka import KafkaProducerAdapter
@@ -52,7 +52,10 @@ def get_heartbeat_store(request: Request) -> HeartbeatStore:
 
 
 def get_concurrency_semaphore(request: Request) -> asyncio.Semaphore:
-    if hasattr(request.app.state, "concurrency_semaphore") and request.app.state.concurrency_semaphore is not None:
+    if (
+        hasattr(request.app.state, "concurrency_semaphore")
+        and request.app.state.concurrency_semaphore is not None
+    ):
         return request.app.state.concurrency_semaphore
     return asyncio.Semaphore(settings.max_in_flight_publishes)
 

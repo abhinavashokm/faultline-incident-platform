@@ -25,4 +25,3 @@ async def catch_all_proxy(path: str, request: Request) -> Response:
     settings = request.app.state.settings
 
     return await forward_request(request, route, client, settings)
-

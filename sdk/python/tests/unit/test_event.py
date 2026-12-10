@@ -1,6 +1,5 @@
-from datetime import datetime
 import uuid
-import pytest
+from datetime import datetime
 
 from faultline.event import build_error_event, build_message_event, normalize_environment
 from faultline.stacktrace import extract_stack_frames, is_in_app
@@ -97,4 +96,3 @@ def test_normalize_environment():
     assert normalize_environment("Production_US-East") == "production_us-east"
     assert normalize_environment("prod.server#1") == "prod-server-1"
     assert normalize_environment("") is None
-

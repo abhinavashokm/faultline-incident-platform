@@ -1,5 +1,6 @@
-from datetime import datetime, timezone
 import uuid
+from datetime import UTC, datetime
+
 import pytest
 from pydantic import ValidationError
 
@@ -45,7 +46,7 @@ def test_redact_credit_card_numbers():
 def test_redaction_in_pydantic_schema():
     event = ErrorEventIngestRequest(
         event_id=uuid.uuid4(),
-        occurred_at=datetime.now(timezone.utc),
+        occurred_at=datetime.now(UTC),
         exception_type="PaymentError",
         context={
             "headers": {
@@ -69,9 +70,8 @@ def test_context_serialized_size_limit():
     with pytest.raises(ValidationError) as exc_info:
         ErrorEventIngestRequest(
             event_id=uuid.uuid4(),
-            occurred_at=datetime.now(timezone.utc),
+            occurred_at=datetime.now(UTC),
             exception_type="ValueError",
             context=large_context,
         )
     assert "context exceeds maximum allowed size" in str(exc_info.value)
-

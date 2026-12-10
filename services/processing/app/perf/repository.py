@@ -46,7 +46,7 @@ class PerfRepository:
         """Upsert a single metric bucket row into processing.metric_buckets.
 
         Uses ON CONFLICT DO UPDATE with pure SQL array element-wise sum for latency_histogram
-        and jsonb key-by-key sum for status_counts. Enforces WHERE metric_buckets.histogram_version = EXCLUDED.histogram_version.
+        and jsonb key-by-key sum for status_counts. Enforces matching histogram_version.
         Raises PermanentError if histogram_version does not match the existing row.
         """
         table_name = f"{settings.database_schema}.metric_buckets"
@@ -83,7 +83,10 @@ class PerfRepository:
                 :histogram_version,
                 NOW()
             )
-            ON CONFLICT (project_id, environment, service, route_template, http_method, release, bucket_start)
+            ON CONFLICT (
+                project_id, environment, service, route_template,
+                http_method, release, bucket_start
+            )
             DO UPDATE SET
                 request_count = {table_name}.request_count + EXCLUDED.request_count,
                 error_count = {table_name}.error_count + EXCLUDED.error_count,
@@ -104,10 +107,14 @@ class PerfRepository:
                                    MAX(CASE WHEN src = 2 THEN val END) AS new_val
                             FROM (
                                 SELECT key, value::bigint AS val, 1 AS src
-                                FROM jsonb_each_text(COALESCE({table_name}.status_counts, '{{}}'::jsonb))
+                                FROM jsonb_each_text(
+                                    COALESCE({table_name}.status_counts, '{{}}'::jsonb)
+                                )
                                 UNION ALL
                                 SELECT key, value::bigint AS val, 2 AS src
-                                FROM jsonb_each_text(COALESCE(EXCLUDED.status_counts, '{{}}'::jsonb))
+                                FROM jsonb_each_text(
+                                    COALESCE(EXCLUDED.status_counts, '{{}}'::jsonb)
+                                )
                             ) raw_counts
                             GROUP BY key
                         ) aggregated_counts
@@ -121,7 +128,7 @@ class PerfRepository:
         result = await self.session.execute(sql_stmt, item)
 
         if result.rowcount == 0:
-            # Row was not inserted and not updated. Check if row exists with a different histogram_version
+            # Row was not inserted or updated; check for a different histogram_version
             existing_query = select(MetricBucket.histogram_version).where(
                 MetricBucket.project_id == item["project_id"],
                 MetricBucket.environment == item["environment"],
@@ -137,7 +144,8 @@ class PerfRepository:
             if existing_version is not None and existing_version != item["histogram_version"]:
                 raise PermanentError(
                     f"Histogram version mismatch for route={item['route_template']}: "
-                    f"existing row has version {existing_version}, incoming has version {item['histogram_version']}. "
+                    f"existing row has version {existing_version}, "
+                    f"incoming has version {item['histogram_version']}. "
                     "Cannot merge different histogram versions."
                 )
 
@@ -202,20 +210,22 @@ class PerfRepository:
         result = await self.session.execute(sql_stmt, params)
         rows = []
         for r in result.mappings():
-            rows.append({
-                "route": r["route"],
-                "method": r["method"],
-                "request_count": int(r["request_count"]),
-                "error_count": int(r["error_count"]),
-                "histogram": [
-                    int(r["b1"]),
-                    int(r["b2"]),
-                    int(r["b3"]),
-                    int(r["b4"]),
-                    int(r["b5"]),
-                    int(r["b6"]),
-                ],
-            })
+            rows.append(
+                {
+                    "route": r["route"],
+                    "method": r["method"],
+                    "request_count": int(r["request_count"]),
+                    "error_count": int(r["error_count"]),
+                    "histogram": [
+                        int(r["b1"]),
+                        int(r["b2"]),
+                        int(r["b3"]),
+                        int(r["b4"]),
+                        int(r["b5"]),
+                        int(r["b6"]),
+                    ],
+                }
+            )
         return rows
 
     async def get_endpoint_summary_and_distribution(
@@ -230,7 +240,7 @@ class PerfRepository:
         environment: str | None = None,
         release: str | None = None,
     ) -> dict[str, Any] | None:
-        """Aggregate summary metrics and latency histogram distribution for a specific route and method.
+        """Aggregate summary metrics and latency histogram for a specific route and method.
 
         Returns None if no matching rows exist.
         """
@@ -311,7 +321,7 @@ class PerfRepository:
         environment: str | None = None,
         release: str | None = None,
     ) -> dict[str, int]:
-        """Aggregate status code counts for a route and method using jsonb_each_text lateral unnesting.
+        """Aggregate status code counts for a route and method via jsonb_each_text lateral join.
 
         Implicit lateral join drops rows with NULL status_counts.
         """
@@ -349,7 +359,12 @@ class PerfRepository:
         sql_stmt = text(f"""
             SELECT kv.key AS status_code, SUM(kv.value::bigint)::bigint AS cnt
             FROM {table_name} mb,
-                 jsonb_each_text(CASE WHEN jsonb_typeof(mb.status_counts) = 'object' THEN mb.status_counts ELSE '{{}}'::jsonb END) AS kv
+                 jsonb_each_text(
+                     CASE
+                         WHEN jsonb_typeof(mb.status_counts) = 'object' THEN mb.status_counts
+                         ELSE '{{}}'::jsonb
+                     END
+                 ) AS kv
             WHERE {where_sql}
             GROUP BY kv.key
         """)
@@ -422,19 +437,21 @@ class PerfRepository:
         result = await self.session.execute(sql_stmt, params)
         rows = []
         for r in result.mappings():
-            rows.append({
-                "release": r["release"],
-                "request_count": int(r["request_count"]),
-                "error_count": int(r["error_count"]),
-                "histogram": [
-                    int(r["b1"]),
-                    int(r["b2"]),
-                    int(r["b3"]),
-                    int(r["b4"]),
-                    int(r["b5"]),
-                    int(r["b6"]),
-                ],
-            })
+            rows.append(
+                {
+                    "release": r["release"],
+                    "request_count": int(r["request_count"]),
+                    "error_count": int(r["error_count"]),
+                    "histogram": [
+                        int(r["b1"]),
+                        int(r["b2"]),
+                        int(r["b3"]),
+                        int(r["b4"]),
+                        int(r["b5"]),
+                        int(r["b6"]),
+                    ],
+                }
+            )
         return rows
 
     async def get_performance_summary(
@@ -577,16 +594,22 @@ class PerfRepository:
             WHERE workspace_id = :workspace_id AND project_id = :project_id
             LIMIT 1
         """)
-        exists_result = await self.session.execute(check_stmt, {
-            "workspace_id": workspace_id,
-            "project_id": project_id,
-        })
+        exists_result = await self.session.execute(
+            check_stmt,
+            {
+                "workspace_id": workspace_id,
+                "project_id": project_id,
+            },
+        )
         if exists_result.scalar_one_or_none() is None:
             return None
 
         sql_stmt = text(f"""
             SELECT
-                to_timestamp(floor(extract(epoch FROM bucket_start) / :interval_seconds) * :interval_seconds) AT TIME ZONE 'UTC' AS time_bucket,
+                to_timestamp(
+                    floor(extract(epoch FROM bucket_start) / :interval_seconds)
+                    * :interval_seconds
+                ) AT TIME ZONE 'UTC' AS time_bucket,
                 COALESCE(SUM(request_count), 0)::bigint AS request_count,
                 COALESCE(SUM(error_count), 0)::bigint AS error_count,
                 COALESCE(SUM(latency_histogram[1]), 0)::bigint AS b1,
@@ -604,17 +627,19 @@ class PerfRepository:
         result = await self.session.execute(sql_stmt, params)
         rows = []
         for r in result.mappings():
-            rows.append({
-                "time_bucket": r["time_bucket"],
-                "request_count": int(r["request_count"]),
-                "error_count": int(r["error_count"]),
-                "histogram": [
-                    int(r["b1"]),
-                    int(r["b2"]),
-                    int(r["b3"]),
-                    int(r["b4"]),
-                    int(r["b5"]),
-                    int(r["b6"]),
-                ],
-            })
+            rows.append(
+                {
+                    "time_bucket": r["time_bucket"],
+                    "request_count": int(r["request_count"]),
+                    "error_count": int(r["error_count"]),
+                    "histogram": [
+                        int(r["b1"]),
+                        int(r["b2"]),
+                        int(r["b3"]),
+                        int(r["b4"]),
+                        int(r["b5"]),
+                        int(r["b6"]),
+                    ],
+                }
+            )
         return rows

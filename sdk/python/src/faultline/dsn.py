@@ -6,12 +6,14 @@ from faultline.constants import EVENTS_ENDPOINT, HEARTBEAT_ENDPOINT, PERFORMANCE
 
 class DsnError(ValueError):
     """Raised when a Faultline DSN is malformed."""
+
     pass
 
 
 @dataclass(frozen=True)
 class Dsn:
     """Parsed Faultline DSN containing authentication key and endpoint URLs."""
+
     raw_dsn: str
     api_key: str
     ingest_url: str
@@ -37,9 +39,7 @@ def parse_dsn(dsn_str: str) -> Dsn:
         raise DsnError(f"Invalid Faultline DSN format: {exc}") from exc
 
     if parsed.scheme not in ("http", "https"):
-        raise DsnError(
-            f"Invalid DSN scheme '{parsed.scheme}'. Scheme must be 'http' or 'https'."
-        )
+        raise DsnError(f"Invalid DSN scheme '{parsed.scheme}'. Scheme must be 'http' or 'https'.")
 
     if not parsed.netloc:
         raise DsnError("Invalid DSN: missing network location/host")
@@ -60,7 +60,7 @@ def parse_dsn(dsn_str: str) -> Dsn:
     base_path = parsed.path.rstrip("/")
     if base_path.endswith(EVENTS_ENDPOINT):
         ingest_url = f"{parsed.scheme}://{host_part}{base_path}"
-        prefix = base_path[:-len(EVENTS_ENDPOINT)]
+        prefix = base_path[: -len(EVENTS_ENDPOINT)]
         performance_url = f"{parsed.scheme}://{host_part}{prefix}{PERFORMANCE_ENDPOINT}"
         heartbeat_url = f"{parsed.scheme}://{host_part}{prefix}{HEARTBEAT_ENDPOINT}"
     elif base_path:

@@ -1,4 +1,5 @@
-from typing import Mapping
+from collections.abc import Mapping
+
 from fastapi.responses import JSONResponse
 
 from app.core.logging import request_id_var
@@ -44,4 +45,3 @@ def rate_limit_exceeded_response(retry_after: int = 60) -> JSONResponse:
 
 def payload_too_large_response() -> JSONResponse:
     return make_json_error(status_code=413, detail="Request body too large")
-

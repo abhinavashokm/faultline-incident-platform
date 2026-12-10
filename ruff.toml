@@ -5,6 +5,7 @@ exclude = [
     ".venv",
     "venv",
     "__pycache__",
+    "build",
     "**/alembic/versions",
     ".local",
     "node_modules",
@@ -15,6 +16,9 @@ select = ["E", "F", "I", "B", "UP", "ASYNC"]
 
 [lint.isort]
 known-first-party = ["faultline", "app"]
+
+[lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
 
 [lint.per-file-ignores]
 "**/tests/**" = ["E501", "S101"]

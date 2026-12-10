@@ -1,5 +1,6 @@
-import pytest
 import httpx
+import pytest
+
 from tests.conftest import MockUpstreamState
 
 
@@ -20,7 +21,10 @@ async def test_longest_prefix_routing_processing_vs_control_plane(
     resp_perf = await client.get(f"/api/v1/projects/{project_id}/performance/endpoints")
     assert resp_perf.status_code == 200
     last_req = mock_upstream.received_requests[-1]
-    assert str(last_req.url) == f"http://processing-api:8002/api/v1/projects/{project_id}/performance/endpoints"
+    assert (
+        str(last_req.url)
+        == f"http://processing-api:8002/api/v1/projects/{project_id}/performance/endpoints"
+    )
 
     # 3. Control Plane route: /api/v1/projects/{project_id}
     resp_proj = await client.get(f"/api/v1/projects/{project_id}")
@@ -44,17 +48,26 @@ async def test_routing_control_plane_endpoints(
     # Auth route
     resp = await client.post("/api/v1/auth/login", json={"email": "a@b.com", "password": "secret"})
     assert resp.status_code == 200
-    assert str(mock_upstream.received_requests[-1].url) == "http://control-plane:8000/api/v1/auth/login"
+    assert (
+        str(mock_upstream.received_requests[-1].url)
+        == "http://control-plane:8000/api/v1/auth/login"
+    )
 
     # JWKS route
     resp = await client.get("/.well-known/jwks.json")
     assert resp.status_code == 200
-    assert str(mock_upstream.received_requests[-1].url) == "http://control-plane:8000/.well-known/jwks.json"
+    assert (
+        str(mock_upstream.received_requests[-1].url)
+        == "http://control-plane:8000/.well-known/jwks.json"
+    )
 
     # Workspaces route
     resp = await client.get("/api/v1/workspaces")
     assert resp.status_code == 200
-    assert str(mock_upstream.received_requests[-1].url) == "http://control-plane:8000/api/v1/workspaces"
+    assert (
+        str(mock_upstream.received_requests[-1].url)
+        == "http://control-plane:8000/api/v1/workspaces"
+    )
 
 
 @pytest.mark.asyncio
@@ -70,7 +83,9 @@ async def test_routing_ingestion_events(
         headers={"X-Faultline-Key": "fl_key_123"},
     )
     assert resp.status_code == 200
-    assert str(mock_upstream.received_requests[-1].url) == "http://ingestion:8001/api/v1/ingest/errors"
+    assert (
+        str(mock_upstream.received_requests[-1].url) == "http://ingestion:8001/api/v1/ingest/errors"
+    )
 
     # Performance batch intake
     resp_perf = await client.post(
@@ -79,7 +94,10 @@ async def test_routing_ingestion_events(
         headers={"X-Project-Key": "fl_key_123"},
     )
     assert resp_perf.status_code == 200
-    assert str(mock_upstream.received_requests[-1].url) == "http://ingestion:8001/api/v1/ingest/performance"
+    assert (
+        str(mock_upstream.received_requests[-1].url)
+        == "http://ingestion:8001/api/v1/ingest/performance"
+    )
 
 
 @pytest.mark.asyncio
@@ -117,4 +135,3 @@ async def test_query_params_preserved(
     assert resp.status_code == 200
     last_req = mock_upstream.received_requests[-1]
     assert str(last_req.url) == "http://control-plane:8000/api/v1/projects?status=active&limit=10"
-

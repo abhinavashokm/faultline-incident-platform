@@ -1,10 +1,10 @@
 import sys
 import threading
 from unittest.mock import MagicMock
+
 import pytest
 
-from faultline.client import Client, set_client
-from faultline.config import Config
+from faultline.client import set_client
 from faultline.integrations.excepthook import install_excepthooks, uninstall_excepthooks
 
 
@@ -32,7 +32,7 @@ def test_sys_excepthook_chains_and_captures():
 
     try:
         raise ValueError("unhandled error")
-    except ValueError as exc:
+    except ValueError:
         exc_info = sys.exc_info()
         sys.excepthook(exc_info[0], exc_info[1], exc_info[2])
 
@@ -68,4 +68,3 @@ def test_threading_excepthook_chains_and_captures():
         args, kwargs = mock_client.capture_exception.call_args
         assert isinstance(args[0], RuntimeError)
         assert kwargs.get("level") == "fatal"
-

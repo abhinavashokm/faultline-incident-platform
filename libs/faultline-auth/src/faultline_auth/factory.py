@@ -26,7 +26,7 @@ def build_token_verifier(settings: AuthSettings) -> TokenVerifier:
             raise AuthConfigurationError("jwt_key_id is required when provider is 'static'")
 
         try:
-            with open(settings.public_key_path, "r", encoding="utf-8") as f:
+            with open(settings.public_key_path, encoding="utf-8") as f:
                 public_pem = f.read()
         except FileNotFoundError as exc:
             raise AuthConfigurationError(
@@ -38,9 +38,7 @@ def build_token_verifier(settings: AuthSettings) -> TokenVerifier:
             ) from exc
 
         if not public_pem.strip():
-            raise AuthConfigurationError(
-                f"Public key file is empty: {settings.public_key_path}"
-            )
+            raise AuthConfigurationError(f"Public key file is empty: {settings.public_key_path}")
 
         key_provider = StaticKeyProvider(
             public_key_pem=public_pem,
@@ -82,7 +80,7 @@ def configure_auth(settings: AuthSettings | None = None) -> TokenVerifier:
 
 
 def get_token_verifier() -> TokenVerifier:
-    """Retrieve the process-wide cached TokenVerifier, lazily building it from environment on first call."""
+    """Retrieve the cached TokenVerifier, lazily building it from environment on first call."""
     global _token_verifier
     if _token_verifier is None:
         settings = AuthSettings.from_env()
@@ -94,4 +92,3 @@ def reset_auth_cache() -> None:
     """Clear the cached TokenVerifier instance (useful for tests and reloads)."""
     global _token_verifier
     _token_verifier = None
-

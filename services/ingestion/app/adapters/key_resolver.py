@@ -30,12 +30,11 @@ class ResolvedKey:
 
 
 class ProjectKeyResolver(Protocol):
-    async def resolve(self, project_api_key: str) -> ResolvedKey:
-        ...
+    async def resolve(self, project_api_key: str) -> ResolvedKey: ...
 
 
 class CachedHttpProjectKeyResolver:
-    """Resolves project API keys via Redis cache with fallback to Control Plane internal HTTP endpoint."""
+    """Resolves project API keys via Redis cache with fallback to Control Plane internal API."""
 
     def __init__(
         self,
@@ -50,18 +49,18 @@ class CachedHttpProjectKeyResolver:
         self.redis = redis_client
         self.http_client = http_client or httpx.AsyncClient()
         self._owns_http_client = http_client is None
-        self.control_plane_url = (
-            control_plane_url or settings.control_plane_internal_url
-        ).rstrip("/")
+        self.control_plane_url = (control_plane_url or settings.control_plane_internal_url).rstrip(
+            "/"
+        )
         self.service_token = (
             service_token if service_token is not None else settings.control_plane_service_token
         )
         self.cache_ttl = cache_ttl or settings.key_cache_ttl_seconds
-        self.negative_cache_ttl = (
-            negative_cache_ttl or settings.key_negative_cache_ttl_seconds
-        )
+        self.negative_cache_ttl = negative_cache_ttl or settings.key_negative_cache_ttl_seconds
         self.timeout_seconds = (
-            timeout_seconds if timeout_seconds is not None else settings.control_plane_timeout_seconds
+            timeout_seconds
+            if timeout_seconds is not None
+            else settings.control_plane_timeout_seconds
         )
 
     def _cache_key(self, project_api_key: str) -> str:
@@ -86,7 +85,14 @@ class CachedHttpProjectKeyResolver:
                 raise InvalidKeyError("Invalid project key")
         except InvalidKeyError:
             raise
-        except (RedisError, ConnectionError, TimeoutError, json.JSONDecodeError, KeyError, ValueError) as exc:
+        except (
+            RedisError,
+            ConnectionError,
+            TimeoutError,
+            json.JSONDecodeError,
+            KeyError,
+            ValueError,
+        ) as exc:
             logger.warning(
                 "Redis key cache lookup failed for key=%s: %s",
                 mask_key(project_api_key),
@@ -139,9 +145,7 @@ class CachedHttpProjectKeyResolver:
                 key_masked,
                 exc,
             )
-            raise KeyResolverUnavailableError(
-                "Key resolution service unavailable"
-            ) from exc
+            raise KeyResolverUnavailableError("Key resolution service unavailable") from exc
 
         if response.status_code == 200:
             try:
@@ -170,7 +174,9 @@ class CachedHttpProjectKeyResolver:
                 return ResolvedKey(project_id=proj_id, workspace_id=ws_id, revoked=False)
             except (KeyError, ValueError) as exc:
                 logger.error("Control plane response parsing error for key=%s: %s", key_masked, exc)
-                raise KeyResolverUnavailableError("Invalid response from key resolution service") from exc
+                raise KeyResolverUnavailableError(
+                    "Invalid response from key resolution service"
+                ) from exc
 
         elif response.status_code == 404:
             # Unknown, inactive, or revoked key: negative-cache it
@@ -183,13 +189,12 @@ class CachedHttpProjectKeyResolver:
 
         elif response.status_code in (401, 403):
             logger.error(
-                "Control Plane authentication failed with status=%d for key=%s; verify service credential configuration",
+                "Control Plane authentication failed with status=%d for key=%s; "
+                "verify service credential configuration",
                 response.status_code,
                 key_masked,
             )
-            raise KeyResolverUnavailableError(
-                "Key resolution service authentication misconfigured"
-            )
+            raise KeyResolverUnavailableError("Key resolution service authentication misconfigured")
 
         else:
             logger.error(
@@ -207,7 +212,9 @@ class FakeProjectKeyResolver:
         self.keys: dict[str, ResolvedKey] = {}
         self.simulate_unreachable = False
 
-    def add_key(self, project_api_key: str, project_id: UUID, workspace_id: UUID, revoked: bool = False) -> None:
+    def add_key(
+        self, project_api_key: str, project_id: UUID, workspace_id: UUID, revoked: bool = False
+    ) -> None:
         self.keys[project_api_key] = ResolvedKey(
             project_id=project_id,
             workspace_id=workspace_id,
@@ -225,4 +232,3 @@ class FakeProjectKeyResolver:
         if resolved.revoked:
             raise InvalidKeyError("Project key is revoked")
         return resolved
-

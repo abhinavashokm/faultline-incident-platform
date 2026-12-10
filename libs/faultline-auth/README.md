@@ -56,11 +56,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from faultline_auth import configure_auth
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Fails fast at boot if AUTH_* environment variables are invalid or keys missing
     configure_auth()
     yield
+
 
 app = FastAPI(lifespan=lifespan)
 ```
@@ -72,6 +74,7 @@ from fastapi import APIRouter, Depends
 from faultline_auth import Principal, get_principal
 
 router = APIRouter()
+
 
 @router.get("/issues")
 async def list_issues(principal: Principal = Depends(get_principal)):

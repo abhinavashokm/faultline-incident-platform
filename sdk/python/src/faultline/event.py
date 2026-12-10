@@ -1,7 +1,7 @@
-from datetime import datetime, timezone
 import re
-from typing import Any, Literal
 import uuid
+from datetime import UTC, datetime
+from typing import Any, Literal
 
 from faultline._internal import truncate_string
 from faultline.stacktrace import extract_stack_frames
@@ -41,7 +41,7 @@ def build_error_event(
 ) -> dict[str, Any]:
     """Build a structured error event dict matching the Faultline ingestion schema."""
     event_id = str(uuid.uuid4())
-    occurred_at = datetime.now(timezone.utc).isoformat()
+    occurred_at = datetime.now(UTC).isoformat()
     exception_type = truncate_string(type(exc).__name__, 255) or "Exception"
     message = truncate_string(str(exc), 2000)
     stack_frames = extract_stack_frames(exc)
@@ -80,7 +80,7 @@ def build_message_event(
 ) -> dict[str, Any]:
     """Build a custom message event dict matching the Faultline ingestion schema."""
     event_id = str(uuid.uuid4())
-    occurred_at = datetime.now(timezone.utc).isoformat()
+    occurred_at = datetime.now(UTC).isoformat()
     msg_str = truncate_string(message, 2000)
 
     return {
@@ -100,4 +100,3 @@ def build_message_event(
         "user_hash": truncate_string(user_hash, 64) or None,
         "context": context if isinstance(context, dict) else {},
     }
-

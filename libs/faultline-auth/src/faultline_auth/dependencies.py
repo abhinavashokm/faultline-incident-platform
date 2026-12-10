@@ -170,7 +170,7 @@ class AuthDependencies:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="Workspace not found",
-                )
+                ) from None
 
             if ctx.workspace_id != expected_uuid:
                 raise HTTPException(
@@ -183,7 +183,7 @@ class AuthDependencies:
         return _require_workspace
 
     def require_role(self, min_role: str, param_name: str = "workspace_id") -> Callable[..., Any]:
-        """Dependency that requires a minimum workspace role rank (owner > admin > member > viewer)."""
+        """Dependency requiring a minimum workspace role rank (owner > admin > member > viewer)."""
         workspace_dep = self.require_workspace(param_name=param_name)
         min_rank = ROLE_RANK.get(min_role, 0)
 

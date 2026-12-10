@@ -52,7 +52,7 @@ async def run_consumer(
         while not stop_event.is_set():
             try:
                 msg = await asyncio.wait_for(consumer.getone(), timeout=1.0)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 continue
             except asyncio.CancelledError:
                 break
@@ -92,7 +92,8 @@ async def run_consumer(
                         await consumer.commit({tp: msg.offset + 1})
                     except Exception as commit_exc:
                         logger.warning(
-                            "Offset commit failed after PermanentError for topic=%s partition=%d offset=%d: %s",
+                            "Offset commit failed after PermanentError for "
+                            "topic=%s partition=%d offset=%d: %s",
                             msg.topic,
                             msg.partition,
                             msg.offset + 1,
@@ -103,7 +104,8 @@ async def run_consumer(
                     attempt += 1
                     if attempt >= settings.max_retries:
                         logger.error(
-                            "Exhausted %d retries for message on topic=%s partition=%d offset=%d: %s. Stopping consumer.",
+                            "Exhausted %d retries for message on "
+                            "topic=%s partition=%d offset=%d: %s. Stopping consumer.",
                             settings.max_retries,
                             msg.topic,
                             msg.partition,
@@ -118,7 +120,8 @@ async def run_consumer(
                         settings.backoff_cap,
                     )
                     logger.warning(
-                        "Transient error on topic=%s partition=%d offset=%d (attempt %d/%d): %s. Backing off %.2fs",
+                        "Transient error on topic=%s partition=%d offset=%d "
+                        "(attempt %d/%d): %s. Backing off %.2fs",
                         msg.topic,
                         msg.partition,
                         msg.offset,

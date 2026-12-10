@@ -1,7 +1,7 @@
 from typing import Protocol
-from uuid import UUID
 
 from faultline_events import IssueCreatedEvent
+
 from app.alerts.models import AlertRule
 
 
@@ -28,7 +28,8 @@ class NewIssueMatcher:
 
         payload = event.payload
 
-        # Environment filter: check rule.environment first, then rule.conditions["environment"] if present
+        # Environment filter: check rule.environment first,
+        # then rule.conditions["environment"] if present
         target_env = rule.environment
         if not target_env and isinstance(rule.conditions, dict):
             target_env = rule.conditions.get("environment")
@@ -42,7 +43,7 @@ class NewIssueMatcher:
             cond_level = rule.conditions["level"]
             if cond_level:
                 if isinstance(cond_level, list):
-                    if payload.level.lower() not in [l.lower() for l in cond_level]:
+                    if payload.level.lower() not in [lvl.lower() for lvl in cond_level]:
                         return False
                 elif isinstance(cond_level, str):
                     if payload.level.lower() != cond_level.lower():

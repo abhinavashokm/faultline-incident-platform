@@ -1,6 +1,6 @@
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -15,15 +15,13 @@ def test_valid_message_passes():
         "event_id": event_id,
         "workspace_id": str(uuid.uuid4()),
         "project_id": str(uuid.uuid4()),
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "payload": {
             "event_id": event_id,
-            "occurred_at": datetime.now(timezone.utc).isoformat(),
+            "occurred_at": datetime.now(UTC).isoformat(),
             "exception_type": "ValueError",
             "message": "test error",
-            "stack_frames": [
-                {"file": "app.py", "function": "foo", "line": 10, "in_app": True}
-            ],
+            "stack_frames": [{"file": "app.py", "function": "foo", "line": 10, "in_app": True}],
             "event_type": "error",
             "level": "error",
             "context": {"key": "val"},
@@ -58,10 +56,10 @@ def test_unsupported_schema_version_raises_permanent_error():
         "event_id": event_id,
         "workspace_id": str(uuid.uuid4()),
         "project_id": str(uuid.uuid4()),
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "payload": {
             "event_id": event_id,
-            "occurred_at": datetime.now(timezone.utc).isoformat(),
+            "occurred_at": datetime.now(UTC).isoformat(),
             "exception_type": "ValueError",
         },
     }
@@ -79,10 +77,10 @@ def test_envelope_event_id_mismatch_raises_permanent_error():
         "event_id": env_event_id,
         "workspace_id": str(uuid.uuid4()),
         "project_id": str(uuid.uuid4()),
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "payload": {
             "event_id": payload_event_id,
-            "occurred_at": datetime.now(timezone.utc).isoformat(),
+            "occurred_at": datetime.now(UTC).isoformat(),
             "exception_type": "ValueError",
         },
     }
@@ -105,10 +103,10 @@ def test_missing_required_fields_raises_permanent_error():
         "schema_version": 1,
         "event_id": str(uuid.uuid4()),
         "workspace_id": str(uuid.uuid4()),
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "payload": {
             "event_id": str(uuid.uuid4()),
-            "occurred_at": datetime.now(timezone.utc).isoformat(),
+            "occurred_at": datetime.now(UTC).isoformat(),
             "exception_type": "ValueError",
         },
     }
@@ -116,4 +114,3 @@ def test_missing_required_fields_raises_permanent_error():
     with pytest.raises(PermanentError) as exc_info:
         parse_and_validate_message(raw)
     assert "Missing required envelope field" in str(exc_info.value)
-

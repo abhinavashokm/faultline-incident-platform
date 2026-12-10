@@ -1,7 +1,7 @@
 import asyncio
 import re
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -12,28 +12,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.auth.models import EmailVerificationCode, User
 from app.auth.repository import EmailVerificationRepository
-from app.auth.schemas import (
-    ResendVerificationRequest,
-    SignupRequest,
-    VerifyEmailRequest,
-)
-from app.auth.security import (
-    InvalidVerificationCode,
-    TooManyVerificationAttempts,
-    VerificationCooldown,
-    VerificationHourlyCapExceeded,
-)
-from app.core.config import settings
 from app.core.integrations.email import (
     EmailDeliveryError,
-    EmailSender,
     SMTPEmailSender,
     get_email_sender,
 )
 from app.core.security import generate_otp, hash_otp, verify_otp
 from app.core.uuid7 import uuid7
 from tests.conftest import FakeEmailSender
-
 
 # ==============================================================================
 # 1. UNIT TESTS
@@ -91,7 +77,7 @@ def test_verify_otp_comparison() -> None:
 
 def test_expiry_and_attempt_limits_logic() -> None:
     """Unit test expiry check and attempt limit boundary logic."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     future = now + timedelta(minutes=10)
     past = now - timedelta(minutes=1)
 
@@ -110,7 +96,7 @@ def test_expiry_and_attempt_limits_logic() -> None:
 def test_cooldown_and_hourly_cap_logic() -> None:
     """Unit test cooldown and hourly cap threshold decisions."""
     cooldown_seconds = 60
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     # Within cooldown
     created_recent = now - timedelta(seconds=30)
@@ -185,17 +171,13 @@ async def test_signup_creates_code_and_schedules_email(
     user_id = uuid.UUID(resp.json()["id"])
 
     # Verify user email_verified_at is None
-    user = (
-        await db_session.execute(select(User).where(User.id == user_id))
-    ).scalar_one()
+    user = (await db_session.execute(select(User).where(User.id == user_id))).scalar_one()
     assert user.email_verified_at is None
 
     # Verify EmailVerificationCode created in DB
     code_row = (
         await db_session.execute(
-            select(EmailVerificationCode).where(
-                EmailVerificationCode.user_id == user_id
-            )
+            select(EmailVerificationCode).where(EmailVerificationCode.user_id == user_id)
         )
     ).scalar_one()
     assert code_row.consumed_at is None
@@ -240,9 +222,7 @@ async def test_signup_email_failure_does_not_fail_signup(
     assert resp.status_code == 201
     user_id = uuid.UUID(resp.json()["id"])
 
-    user = (
-        await db_session.execute(select(User).where(User.id == user_id))
-    ).scalar_one()
+    user = (await db_session.execute(select(User).where(User.id == user_id))).scalar_one()
     assert user is not None
 
 
@@ -303,17 +283,13 @@ async def test_verify_email_success(
 
     # Check DB state
     user = (
-        await db_session.execute(
-            select(User).where(User.email == "verify_me@example.com")
-        )
+        await db_session.execute(select(User).where(User.email == "verify_me@example.com"))
     ).scalar_one()
     assert user.email_verified_at is not None
 
     code_row = (
         await db_session.execute(
-            select(EmailVerificationCode).where(
-                EmailVerificationCode.user_id == user.id
-            )
+            select(EmailVerificationCode).where(EmailVerificationCode.user_id == user.id)
         )
     ).scalar_one()
     assert code_row.consumed_at is not None
@@ -380,9 +356,7 @@ async def test_verify_email_wrong_code_and_attempts_persist(
 
     code_row = (
         await db_session.execute(
-            select(EmailVerificationCode).where(
-                EmailVerificationCode.user_id == user_id
-            )
+            select(EmailVerificationCode).where(EmailVerificationCode.user_id == user_id)
         )
     ).scalar_one()
     assert code_row.attempts == 1
@@ -415,7 +389,7 @@ async def test_verify_email_expired_code(
     code = str(fake_email_sender.sent_emails[-1]["code"])
 
     # Expire code in DB while respecting CHECK (expires_at > created_at)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     created_at_past = now - timedelta(minutes=20)
     expires_at_past = now - timedelta(minutes=10)
     await db_session.execute(
@@ -465,9 +439,7 @@ async def test_verify_email_too_many_attempts_invalidates_code(
     # Code in DB is consumed/dead
     code_row = (
         await db_session.execute(
-            select(EmailVerificationCode).where(
-                EmailVerificationCode.user_id == user_id
-            )
+            select(EmailVerificationCode).where(EmailVerificationCode.user_id == user_id)
         )
     ).scalar_one()
     assert code_row.attempts >= 5
@@ -571,7 +543,7 @@ async def test_resend_verification_hourly_cap_429(
     user_id = uuid.UUID(signup_resp.json()["id"])
 
     # Create 5 codes in DB within the last hour
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     for i in range(1, 5):
         code_time = now - timedelta(minutes=10 * i)
         await db_session.execute(
@@ -622,7 +594,7 @@ async def test_resend_verification_success_marks_old_consumed(
     user_id = uuid.UUID(signup_resp.json()["id"])
 
     # Fast forward cooldown by setting created_at 70s in the past
-    past = datetime.now(timezone.utc) - timedelta(seconds=70)
+    past = datetime.now(UTC) - timedelta(seconds=70)
     await db_session.execute(
         update(EmailVerificationCode)
         .where(EmailVerificationCode.user_id == user_id)
@@ -639,15 +611,19 @@ async def test_resend_verification_success_marks_old_consumed(
 
     # Verify old code consumed and new code active
     codes = (
-        await db_session.execute(
-            select(EmailVerificationCode)
-            .where(EmailVerificationCode.user_id == user_id)
-            .order_by(EmailVerificationCode.created_at.asc())
+        (
+            await db_session.execute(
+                select(EmailVerificationCode)
+                .where(EmailVerificationCode.user_id == user_id)
+                .order_by(EmailVerificationCode.created_at.asc())
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert len(codes) == 2
     assert codes[0].consumed_at is not None  # old consumed
-    assert codes[1].consumed_at is None      # new active
+    assert codes[1].consumed_at is None  # new active
 
     # Verify new code can verify email
     assert len(fake_email_sender.sent_emails) == 1
@@ -680,7 +656,7 @@ async def test_partial_unique_index_one_active_code_per_user(
     db_session.add(user)
     await db_session.commit()
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     code1 = EmailVerificationCode(
         id=uuid7(),
         user_id=user_id,
@@ -734,7 +710,7 @@ async def test_concurrent_verify_cannot_exceed_attempt_limit(
     """Simulate concurrent verify attempts: FOR UPDATE locks row so attempts count sequentially."""
     session_factory = async_sessionmaker(test_engine, expire_on_commit=False)
     user_id = uuid.uuid4()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     async with session_factory() as s:
         user = User(
@@ -772,7 +748,7 @@ async def test_concurrent_verify_cannot_exceed_attempt_limit(
                 return new_attempts
 
     # Run 7 concurrent failed attempts
-    results = await asyncio.gather(*(attempt_verify(i) for i in range(7)))
+    await asyncio.gather(*(attempt_verify(i) for i in range(7)))
 
     async with session_factory() as session:
         repo = EmailVerificationRepository(session)

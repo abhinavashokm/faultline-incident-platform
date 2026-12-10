@@ -1,6 +1,5 @@
 import json
 import time
-import pytest
 
 from faultline.config import Config
 from faultline.constants import EVENTS_ENDPOINT

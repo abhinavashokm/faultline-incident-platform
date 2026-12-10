@@ -47,16 +47,12 @@ class AuthRepository:
         )
         await self.session.execute(stmt)
 
-    async def create_refresh_session(
-        self, refresh_session: RefreshSession
-    ) -> RefreshSession:
+    async def create_refresh_session(self, refresh_session: RefreshSession) -> RefreshSession:
         self.session.add(refresh_session)
         await self.session.flush()
         return refresh_session
 
-    async def get_session_by_id(
-        self, session_id: uuid.UUID
-    ) -> RefreshSession | None:
+    async def get_session_by_id(self, session_id: uuid.UUID) -> RefreshSession | None:
         stmt = select(RefreshSession).where(RefreshSession.id == session_id)
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
@@ -126,9 +122,7 @@ class EmailVerificationRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def create(
-        self, record: EmailVerificationCode
-    ) -> EmailVerificationCode:
+    async def create(self, record: EmailVerificationCode) -> EmailVerificationCode:
         self.session.add(record)
         await self.session.flush()
         return record
@@ -145,9 +139,7 @@ class EmailVerificationRepository:
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def mark_consumed(
-        self, code_id: uuid.UUID, consumed_at: datetime | None = None
-    ) -> None:
+    async def mark_consumed(self, code_id: uuid.UUID, consumed_at: datetime | None = None) -> None:
         consumed_val = consumed_at if consumed_at is not None else func.now()
         stmt = (
             update(EmailVerificationCode)
@@ -167,9 +159,7 @@ class EmailVerificationRepository:
         new_val = result.scalar_one_or_none()
         return new_val if new_val is not None else 0
 
-    async def get_latest_code_by_user_id(
-        self, user_id: uuid.UUID
-    ) -> EmailVerificationCode | None:
+    async def get_latest_code_by_user_id(self, user_id: uuid.UUID) -> EmailVerificationCode | None:
         stmt = (
             select(EmailVerificationCode)
             .where(EmailVerificationCode.user_id == user_id)
@@ -179,9 +169,7 @@ class EmailVerificationRepository:
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def count_codes_since(
-        self, user_id: uuid.UUID, since: datetime
-    ) -> int:
+    async def count_codes_since(self, user_id: uuid.UUID, since: datetime) -> int:
         stmt = (
             select(func.count())
             .select_from(EmailVerificationCode)
@@ -194,8 +182,6 @@ class EmailVerificationRepository:
         return result.scalar_one()
 
     async def delete_expired(self, before: datetime) -> int:
-        stmt = delete(EmailVerificationCode).where(
-            EmailVerificationCode.expires_at < before
-        )
+        stmt = delete(EmailVerificationCode).where(EmailVerificationCode.expires_at < before)
         result = await self.session.execute(stmt)
         return result.rowcount

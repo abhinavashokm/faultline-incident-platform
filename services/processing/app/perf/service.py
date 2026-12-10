@@ -3,14 +3,13 @@ import logging
 import math
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.messaging.consumer import PermanentError
 from app.perf.histograms import HISTOGRAM_BUCKETS
 from app.perf.math import calculate_error_rate, compute_percentile, determine_interval_seconds
 from app.perf.repository import PerfRepository
@@ -22,7 +21,6 @@ from app.perf.schemas import (
     EventEnvelope,
     LatencyDistributionItem,
     NormalizedPerformanceBatch,
-    PerformanceFiltersResponse,
     PerformanceSummaryResponse,
     PerformanceTimeseriesResponse,
     ReleasePerformanceItem,
@@ -95,7 +93,7 @@ def pre_aggregate_metrics(
 
 
 class PerfService:
-    """Business logic for performance metric processing, query aggregation, and transaction boundaries."""
+    """Business logic for performance metrics, query aggregation, and transactions."""
 
     def __init__(
         self,
@@ -121,18 +119,18 @@ class PerfService:
         # Truncate interval_start down to the nearest minute in UTC
         start = payload.interval_start
         if start.tzinfo is None:
-            start = start.replace(tzinfo=timezone.utc)
+            start = start.replace(tzinfo=UTC)
         else:
-            start = start.astimezone(timezone.utc)
+            start = start.astimezone(UTC)
 
         bucket_start = start.replace(second=0, microsecond=0)
 
         # Check if interval_end crosses into the next minute and log warning
         end = payload.interval_end
         if end.tzinfo is None:
-            end = end.replace(tzinfo=timezone.utc)
+            end = end.replace(tzinfo=UTC)
         else:
-            end = end.astimezone(timezone.utc)
+            end = end.astimezone(UTC)
 
         if end.replace(second=0, microsecond=0) > bucket_start:
             logger.warning(
@@ -202,7 +200,9 @@ class PerfService:
                         "bucket_start": bucket_start,
                         "request_count": metric.request_count,
                         "error_count": metric.error_count,
-                        "status_counts": json.dumps(metric.status_counts) if metric.status_counts else None,
+                        "status_counts": json.dumps(metric.status_counts)
+                        if metric.status_counts
+                        else None,
                         "latency_histogram": metric.latency_histogram,
                         "histogram_version": metric.histogram_version,
                     }
@@ -346,9 +346,7 @@ class PerfService:
         for i, bound in enumerate(boundaries):
             count = hist[i] if i < len(hist) else 0
             le_ms = None if math.isinf(bound) else int(bound)
-            latency_distribution.append(
-                LatencyDistributionItem(le_ms=le_ms, count=count)
-            )
+            latency_distribution.append(LatencyDistributionItem(le_ms=le_ms, count=count))
 
         status_counts = await repo.get_endpoint_status_counts(
             workspace_id=workspace_id,
@@ -486,9 +484,9 @@ class PerfService:
         for r in rows:
             tb = r["time_bucket"]
             if tb.tzinfo is None:
-                tb = tb.replace(tzinfo=timezone.utc)
+                tb = tb.replace(tzinfo=UTC)
             else:
-                tb = tb.astimezone(timezone.utc)
+                tb = tb.astimezone(UTC)
             row_map[tb] = r
 
         # Generate regular clock-aligned grid
@@ -498,7 +496,7 @@ class PerfService:
 
         points: list[TimeseriesPoint] = []
         while current_epoch < to_epoch:
-            point_dt = datetime.fromtimestamp(current_epoch, tz=timezone.utc)
+            point_dt = datetime.fromtimestamp(current_epoch, tz=UTC)
             if point_dt in row_map:
                 data = row_map[point_dt]
                 reqs = data["request_count"]
@@ -528,4 +526,3 @@ class PerfService:
             interval_seconds=interval_seconds,
             points=points,
         )
-

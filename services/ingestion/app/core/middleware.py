@@ -1,5 +1,5 @@
 import uuid
-from typing import Callable
+from collections.abc import Callable
 
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
@@ -40,7 +40,9 @@ class MaxBodySizeMiddleware(BaseHTTPMiddleware):
                 if length > self.max_body_bytes:
                     return JSONResponse(
                         status_code=413,
-                        content={"detail": f"Request body exceeds limit of {self.max_body_bytes} bytes"},
+                        content={
+                            "detail": f"Request body exceeds limit of {self.max_body_bytes} bytes"
+                        },
                     )
             except ValueError:
                 pass
@@ -54,4 +56,3 @@ class MaxBodySizeMiddleware(BaseHTTPMiddleware):
             )
 
         return await call_next(request)
-

@@ -12,9 +12,9 @@ from app.incidents.schemas import (
     CreateIncidentRequest,
     IncidentDetail,
     IncidentListItem,
+    UpdatedIncidentStatus,
     UpdateIncidentDetailsRequest,
     UpdateIncidentStatusRequest,
-    UpdatedIncidentStatus,
 )
 from app.incidents.service import IncidentService
 
@@ -29,9 +29,7 @@ async def list_incidents(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(http_bearer)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> list[IncidentListItem]:
-    service = IncidentService(
-        session, request.app.state.http_client, request.app.state.settings
-    )
+    service = IncidentService(session, request.app.state.http_client, request.app.state.settings)
     return await service.list_for_project(project_id, principal, credentials.credentials)
 
 
@@ -48,9 +46,7 @@ async def create_incident(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(http_bearer)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> CreatedIncident:
-    service = IncidentService(
-        session, request.app.state.http_client, request.app.state.settings
-    )
+    service = IncidentService(session, request.app.state.http_client, request.app.state.settings)
     return await service.create(project_id, payload, principal, credentials.credentials)
 
 
@@ -63,9 +59,7 @@ async def get_incident(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(http_bearer)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> IncidentDetail:
-    service = IncidentService(
-        session, request.app.state.http_client, request.app.state.settings
-    )
+    service = IncidentService(session, request.app.state.http_client, request.app.state.settings)
     return await service.get_detail(project_id, incident_id, principal, credentials.credentials)
 
 
@@ -82,9 +76,7 @@ async def update_incident_details(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(http_bearer)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> CreatedIncident:
-    service = IncidentService(
-        session, request.app.state.http_client, request.app.state.settings
-    )
+    service = IncidentService(session, request.app.state.http_client, request.app.state.settings)
     return await service.update_details(
         project_id, incident_id, payload, principal, credentials.credentials
     )
@@ -102,9 +94,7 @@ async def delete_incident(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(http_bearer)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> Response:
-    service = IncidentService(
-        session, request.app.state.http_client, request.app.state.settings
-    )
+    service = IncidentService(session, request.app.state.http_client, request.app.state.settings)
     await service.delete_incident(project_id, incident_id, principal, credentials.credentials)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -117,7 +107,5 @@ async def update_incident_status(
     principal: Annotated[Principal, Depends(get_principal)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> UpdatedIncidentStatus:
-    service = IncidentService(
-        session, request.app.state.http_client, request.app.state.settings
-    )
+    service = IncidentService(session, request.app.state.http_client, request.app.state.settings)
     return await service.update_status(incident_id, payload, principal)

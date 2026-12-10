@@ -1,6 +1,8 @@
 import uuid
-import pytest
+
 import httpx
+import pytest
+
 from tests.conftest import MockUpstreamState
 
 
@@ -74,4 +76,3 @@ async def test_request_id_present_on_error_responses(
     resp_404 = await client.get("/api/v1/unknown", headers={"X-Request-ID": client_id})
     assert resp_404.status_code == 404
     assert resp_404.headers.get("X-Request-ID") == client_id
-

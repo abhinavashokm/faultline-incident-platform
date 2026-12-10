@@ -1,7 +1,8 @@
-from http.server import BaseHTTPRequestHandler, HTTPServer
-import json
 import threading
-from typing import Any, Callable
+from collections.abc import Callable
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from typing import Any
+
 import pytest
 
 from faultline.constants import EVENTS_ENDPOINT
@@ -11,11 +12,13 @@ class MockRequestHandler(BaseHTTPRequestHandler):
     handler_func: Callable[[BaseHTTPRequestHandler], None]
 
     def do_POST(self):
-        self.server.requests.append({
-            "path": self.path,
-            "headers": dict(self.headers),
-            "body": self.rfile.read(int(self.headers.get("Content-Length", 0))),
-        })
+        self.server.requests.append(
+            {
+                "path": self.path,
+                "headers": dict(self.headers),
+                "body": self.rfile.read(int(self.headers.get("Content-Length", 0))),
+            }
+        )
         self.server.handler_func(self)
 
     def log_message(self, format, *args):
@@ -59,4 +62,3 @@ def make_mock_server():
 
     for s in servers:
         s.shutdown()
-

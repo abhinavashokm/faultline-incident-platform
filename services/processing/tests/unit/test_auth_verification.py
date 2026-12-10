@@ -2,16 +2,14 @@ import base64
 import hashlib
 import hmac
 import json
-import time
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import jwt
 import pytest
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
-
 from faultline_auth import (
     AuthConfigurationError,
     Principal,
@@ -37,7 +35,7 @@ def make_test_token(
     alg="RS256",
     omit_claims=None,
 ):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     sub = sub or str(uuid.uuid4())
     jti = jti or str(uuid.uuid4())
     payload = {
@@ -209,7 +207,7 @@ async def test_wrong_audience_returns_401(rsa_keys):
 # 10. Algorithm none returns 401
 @pytest.mark.asyncio
 async def test_algorithm_none_rejected(rsa_keys):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "iss": "faultline-control-plane",
         "aud": "faultline",
@@ -232,7 +230,7 @@ async def test_algorithm_none_rejected(rsa_keys):
 # 11. HS256 signed with public key PEM as secret returns 401
 @pytest.mark.asyncio
 async def test_hs256_confusion_rejected(rsa_keys):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "iss": "faultline-control-plane",
         "aud": "faultline",
@@ -247,9 +245,15 @@ async def test_hs256_confusion_rejected(rsa_keys):
     payload_json = json.dumps(payload).encode()
     h_b64 = base64.urlsafe_b64encode(header_json).rstrip(b"=").decode()
     p_b64 = base64.urlsafe_b64encode(payload_json).rstrip(b"=").decode()
-    sig = base64.urlsafe_b64encode(
-        hmac.new(rsa_keys["public_pem"].encode(), f"{h_b64}.{p_b64}".encode(), hashlib.sha256).digest()
-    ).rstrip(b"=").decode()
+    sig = (
+        base64.urlsafe_b64encode(
+            hmac.new(
+                rsa_keys["public_pem"].encode(), f"{h_b64}.{p_b64}".encode(), hashlib.sha256
+            ).digest()
+        )
+        .rstrip(b"=")
+        .decode()
+    )
     token = f"{h_b64}.{p_b64}.{sig}"
 
     creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)

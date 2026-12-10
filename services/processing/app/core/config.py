@@ -40,14 +40,20 @@ class Settings(BaseSettings):
     error_events_topic: str = Field(
         default="error-events",
         validation_alias=AliasChoices(
-            "processing_error_events_topic", "error_events_topic", "topic", "kafka_topic_error_events"
+            "processing_error_events_topic",
+            "error_events_topic",
+            "topic",
+            "kafka_topic_error_events",
         ),
         description="Kafka topic for error events",
     )
     errors_consumer_group: str = Field(
         default="processing-errors",
         validation_alias=AliasChoices(
-            "processing_errors_consumer_group", "errors_consumer_group", "consumer_group_id", "consumer_group"
+            "processing_errors_consumer_group",
+            "errors_consumer_group",
+            "consumer_group_id",
+            "consumer_group",
         ),
         description="Kafka consumer group ID for errors module",
     )
@@ -87,12 +93,16 @@ class Settings(BaseSettings):
     )
     backoff_base: float = Field(
         default=0.5,
-        validation_alias=AliasChoices("processing_backoff_base", "backoff_base", "backoff_base_seconds"),
+        validation_alias=AliasChoices(
+            "processing_backoff_base", "backoff_base", "backoff_base_seconds"
+        ),
         description="Initial backoff base in seconds",
     )
     backoff_cap: float = Field(
         default=10.0,
-        validation_alias=AliasChoices("processing_backoff_cap", "backoff_cap", "backoff_cap_seconds"),
+        validation_alias=AliasChoices(
+            "processing_backoff_cap", "backoff_cap", "backoff_cap_seconds"
+        ),
         description="Maximum backoff cap in seconds",
     )
     context_byte_cap: int = Field(

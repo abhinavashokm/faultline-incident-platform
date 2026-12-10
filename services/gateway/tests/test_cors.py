@@ -1,5 +1,6 @@
-import pytest
 import httpx
+import pytest
+
 from tests.conftest import MockUpstreamState
 
 

@@ -14,8 +14,7 @@ logger = logging.getLogger(__name__)
 class KeyProvider(Protocol):
     """Protocol for asynchronous JWT key providers."""
 
-    async def get_key(self, kid: str) -> Any:
-        ...
+    async def get_key(self, kid: str) -> Any: ...
 
 
 class StaticKeyProvider:
@@ -127,7 +126,9 @@ class JwksKeyProvider:
                 await self._fetch_jwks()
             except Exception as exc:
                 if not self._keys:
-                    raise KeysUnavailable(f"Failed to fetch JWKS and no cached keys: {exc}") from exc
+                    raise KeysUnavailable(
+                        f"Failed to fetch JWKS and no cached keys: {exc}"
+                    ) from exc
                 raise KeysUnavailable(
                     f"Key ID {kid} not cached and JWKS fetch failed: {exc}"
                 ) from exc
@@ -135,4 +136,3 @@ class JwksKeyProvider:
             if kid in self._keys:
                 return self._keys[kid]
             raise InvalidToken(f"Key ID {kid} not found in JWKS")
-

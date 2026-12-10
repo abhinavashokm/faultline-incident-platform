@@ -36,4 +36,3 @@ async def resolve_project_key(
             detail="Project key not found",
         )
     return result
-

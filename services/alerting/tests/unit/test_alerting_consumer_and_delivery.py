@@ -1,19 +1,16 @@
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import pytest
-
 from faultline_events import IssueCreatedEvent, IssueCreatedPayload
+
 from app.alerts.consumer_handler import (
     build_alerts_consumer_handler,
-    registry,
 )
 from app.alerts.evaluation_service import AlertEvaluationService
-from app.alerts.matcher import NewIssueMatcher
-from app.alerts.models import AlertRule, ProcessedEvent
-from app.delivery.email import EmailSender
+from app.alerts.models import AlertRule
 from app.delivery.models import Delivery, NotificationChannel
 from app.delivery.outbox_processor import OutboxDeliveryService
 from app.delivery.senders import EmailChannelSender
@@ -28,12 +25,14 @@ class FakeEmailSender:
     async def send(self, to_email: str, subject: str, text_body: str, html_body: str) -> None:
         if self.should_fail:
             raise RuntimeError("SMTP connection timeout")
-        self.sent_messages.append({
-            "to_email": to_email,
-            "subject": subject,
-            "text_body": text_body,
-            "html_body": html_body,
-        })
+        self.sent_messages.append(
+            {
+                "to_email": to_email,
+                "subject": subject,
+                "text_body": text_body,
+                "html_body": html_body,
+            }
+        )
 
 
 class FakeAsyncSession:
@@ -69,7 +68,7 @@ def sample_issue_created_event() -> IssueCreatedEvent:
     workspace_id = uuid4()
     project_id = uuid4()
     issue_id = uuid4()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     payload = IssueCreatedPayload(
         issue_id=issue_id,
@@ -90,8 +89,11 @@ def sample_issue_created_event() -> IssueCreatedEvent:
 
 # 1. Matching rule creates one alert and delivery jobs for its channels
 @pytest.mark.asyncio
-async def test_matching_rule_creates_alert_and_delivery_jobs(sample_issue_created_event, monkeypatch):
+async def test_matching_rule_creates_alert_and_delivery_jobs(
+    sample_issue_created_event, monkeypatch
+):
     fake_session = FakeAsyncSession()
+
     def mock_session_factory():
         return fake_session
 
@@ -129,8 +131,12 @@ async def test_matching_rule_creates_alert_and_delivery_jobs(sample_issue_create
     mock_rule_repo = AsyncMock()
     mock_rule_repo.list_enabled_by_project.return_value = [fake_rule]
 
-    monkeypatch.setattr("app.alerts.evaluation_service.AlertEvaluationRepository", lambda s: mock_eval_repo)
-    monkeypatch.setattr("app.alerts.evaluation_service.AlertRuleRepository", lambda s: mock_rule_repo)
+    monkeypatch.setattr(
+        "app.alerts.evaluation_service.AlertEvaluationRepository", lambda s: mock_eval_repo
+    )
+    monkeypatch.setattr(
+        "app.alerts.evaluation_service.AlertRuleRepository", lambda s: mock_rule_repo
+    )
 
     service = AlertEvaluationService(mock_session_factory)
     processed = await service.handle_issue_created(sample_issue_created_event)
@@ -149,6 +155,7 @@ async def test_matching_rule_creates_alert_and_delivery_jobs(sample_issue_create
 @pytest.mark.asyncio
 async def test_non_matching_rule_creates_nothing(sample_issue_created_event, monkeypatch):
     fake_session = FakeAsyncSession()
+
     def mock_session_factory():
         return fake_session
 
@@ -169,8 +176,12 @@ async def test_non_matching_rule_creates_nothing(sample_issue_created_event, mon
     mock_rule_repo = AsyncMock()
     mock_rule_repo.list_enabled_by_project.return_value = [fake_rule]
 
-    monkeypatch.setattr("app.alerts.evaluation_service.AlertEvaluationRepository", lambda s: mock_eval_repo)
-    monkeypatch.setattr("app.alerts.evaluation_service.AlertRuleRepository", lambda s: mock_rule_repo)
+    monkeypatch.setattr(
+        "app.alerts.evaluation_service.AlertEvaluationRepository", lambda s: mock_eval_repo
+    )
+    monkeypatch.setattr(
+        "app.alerts.evaluation_service.AlertRuleRepository", lambda s: mock_rule_repo
+    )
 
     service = AlertEvaluationService(mock_session_factory)
     processed = await service.handle_issue_created(sample_issue_created_event)
@@ -184,6 +195,7 @@ async def test_non_matching_rule_creates_nothing(sample_issue_created_event, mon
 @pytest.mark.asyncio
 async def test_duplicate_event_id_creates_nothing(sample_issue_created_event, monkeypatch):
     fake_session = FakeAsyncSession()
+
     def mock_session_factory():
         return fake_session
 
@@ -191,8 +203,12 @@ async def test_duplicate_event_id_creates_nothing(sample_issue_created_event, mo
     mock_eval_repo.record_processed_event.return_value = False  # Already processed!
     mock_rule_repo = AsyncMock()
 
-    monkeypatch.setattr("app.alerts.evaluation_service.AlertEvaluationRepository", lambda s: mock_eval_repo)
-    monkeypatch.setattr("app.alerts.evaluation_service.AlertRuleRepository", lambda s: mock_rule_repo)
+    monkeypatch.setattr(
+        "app.alerts.evaluation_service.AlertEvaluationRepository", lambda s: mock_eval_repo
+    )
+    monkeypatch.setattr(
+        "app.alerts.evaluation_service.AlertRuleRepository", lambda s: mock_rule_repo
+    )
 
     service = AlertEvaluationService(mock_session_factory)
     processed = await service.handle_issue_created(sample_issue_created_event)
@@ -208,13 +224,15 @@ async def test_unknown_event_type_is_skipped():
     mock_service = AsyncMock()
     handler = build_alerts_consumer_handler(mock_service)
 
-    raw_event = json.dumps({
-        "event_id": str(uuid4()),
-        "event_type": "unknown.custom_event",
-        "workspace_id": str(uuid4()),
-        "project_id": str(uuid4()),
-        "payload": {},
-    }).encode("utf-8")
+    raw_event = json.dumps(
+        {
+            "event_id": str(uuid4()),
+            "event_type": "unknown.custom_event",
+            "workspace_id": str(uuid4()),
+            "project_id": str(uuid4()),
+            "payload": {},
+        }
+    ).encode("utf-8")
 
     # Should not raise exception
     await handler(raw_event, "issue-events", 0, 100)
@@ -233,16 +251,18 @@ async def test_malformed_message_raises_permanent_error():
 
     # Invalid JSON
     with pytest.raises(PermanentError):
-        await handler(b'not a json', "issue-events", 0, 2)
+        await handler(b"not a json", "issue-events", 0, 2)
 
     # Invalid payload for issue.created
-    bad_payload = json.dumps({
-        "event_id": str(uuid4()),
-        "event_type": "issue.created",
-        "workspace_id": str(uuid4()),
-        "project_id": str(uuid4()),
-        "payload": {"invalid": "missing required fields"},
-    }).encode("utf-8")
+    bad_payload = json.dumps(
+        {
+            "event_id": str(uuid4()),
+            "event_type": "issue.created",
+            "workspace_id": str(uuid4()),
+            "project_id": str(uuid4()),
+            "payload": {"invalid": "missing required fields"},
+        }
+    ).encode("utf-8")
     with pytest.raises(PermanentError):
         await handler(bad_payload, "issue-events", 0, 3)
 
@@ -312,7 +332,9 @@ async def test_email_delivery_and_failure_recording(monkeypatch):
     mock_delivery_repo = AsyncMock()
     mock_delivery_repo.get_pending_deliveries.return_value = [fake_delivery]
 
-    monkeypatch.setattr("app.delivery.outbox_processor.DeliveryRepository", lambda s: mock_delivery_repo)
+    monkeypatch.setattr(
+        "app.delivery.outbox_processor.DeliveryRepository", lambda s: mock_delivery_repo
+    )
 
     processor = OutboxDeliveryService(
         session_factory=mock_session_factory,

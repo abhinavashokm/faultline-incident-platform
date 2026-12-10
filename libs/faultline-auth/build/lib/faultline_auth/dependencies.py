@@ -112,4 +112,3 @@ class AuthDependencies:
             return ctx
 
         return _require_role
-

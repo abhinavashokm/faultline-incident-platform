@@ -41,8 +41,7 @@ class RateLimiter(Protocol):
         """
         ...
 
-    async def is_healthy(self) -> bool:
-        ...
+    async def is_healthy(self) -> bool: ...
 
 
 class RedisRateLimiter:

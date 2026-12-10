@@ -1,6 +1,6 @@
 import logging
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import AsyncIterator
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
@@ -40,7 +40,8 @@ def create_app() -> FastAPI:
     ) -> JSONResponse:
         errors = exc.errors()
         if getattr(request.scope.get("route"), "name", None) in {
-            "create_notification_channel", "update_notification_channel",
+            "create_notification_channel",
+            "update_notification_channel",
         }:
             errors = [{key: error[key] for key in ("type", "loc", "msg")} for error in errors]
         return JSONResponse(

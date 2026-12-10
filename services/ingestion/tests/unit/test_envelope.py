@@ -1,17 +1,18 @@
-from datetime import datetime, timezone
 import json
 import uuid
+from datetime import UTC, datetime
+
 from faultline_events import EventEnvelope
 
-from app.schemas.event import ErrorEventIngestRequest, NormalizedErrorEvent
+from app.schemas.event import NormalizedErrorEvent
 
 
 def test_event_envelope_creation_and_serialization():
     event_id = uuid.uuid4()
     workspace_id = uuid.uuid4()
     project_id = uuid.uuid4()
-    received_at = datetime.now(timezone.utc)
-    occurred_at = datetime.now(timezone.utc)
+    received_at = datetime.now(UTC)
+    occurred_at = datetime.now(UTC)
 
     normalized_payload = NormalizedErrorEvent(
         event_id=event_id,
@@ -49,4 +50,3 @@ def test_event_envelope_creation_and_serialization():
     assert data["workspace_id"] == str(workspace_id)
     assert data["project_id"] == str(project_id)
     assert data["payload"]["service"] == "order-service"
-

@@ -29,4 +29,3 @@ class Principal:
             session_id=ctx.session_id,
             role=ctx.role,
         )
-

@@ -1,10 +1,9 @@
 import asyncio
 import logging
 from typing import Protocol
-from uuid import UUID
 
 from aiokafka import AIOKafkaProducer
-from faultline_events import IssueCreatedEvent, TOPIC_ISSUE_EVENTS
+from faultline_events import TOPIC_ISSUE_EVENTS, IssueCreatedEvent
 
 from app.core.config import settings
 
@@ -62,7 +61,7 @@ class AIOKafkaIssueEventPublisher:
 
     async def publish_issue_created(self, event: IssueCreatedEvent) -> None:
         """Publish issue.created with retry and exponential backoff.
-        
+
         The message key is issue_id as a string. event_id is preserved on retries.
         """
         if not self._started:
@@ -91,7 +90,8 @@ class AIOKafkaIssueEventPublisher:
                 attempt += 1
                 if attempt > self.max_retries:
                     logger.error(
-                        "Failed to publish issue.created event after %d attempts: event_id=%s issue_id=%s: %s",
+                        "Failed to publish issue.created event after %d attempts: "
+                        "event_id=%s issue_id=%s: %s",
                         self.max_retries,
                         event.event_id,
                         event.payload.issue_id,
@@ -100,7 +100,8 @@ class AIOKafkaIssueEventPublisher:
                     raise
                 backoff = min(self.backoff_base * (2 ** (attempt - 1)), self.backoff_cap)
                 logger.warning(
-                    "Transient publish error (attempt %d/%d), retrying in %.2fs: event_id=%s issue_id=%s: %s",
+                    "Transient publish error (attempt %d/%d), retrying in %.2fs: "
+                    "event_id=%s issue_id=%s: %s",
                     attempt,
                     self.max_retries,
                     backoff,

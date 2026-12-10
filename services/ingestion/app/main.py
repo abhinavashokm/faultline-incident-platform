@@ -1,14 +1,14 @@
 import asyncio
 import logging
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import AsyncIterator
 
 import httpx
+import redis.asyncio as redis
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from faultline_auth import configure_auth
-import redis.asyncio as redis
 
 from app.adapters.heartbeat_store import RedisHeartbeatStore
 from app.adapters.kafka import AIOKafkaProducerAdapter
@@ -131,7 +131,9 @@ def create_app() -> FastAPI:
 
     # Standardize validation errors to {"detail": ...}
     @app.exception_handler(RequestValidationError)
-    async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    async def validation_exception_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
         return JSONResponse(
             status_code=422,
             content={"detail": exc.errors()},

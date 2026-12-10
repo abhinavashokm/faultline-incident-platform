@@ -88,8 +88,10 @@ async def run_delivery_worker(stop_event: asyncio.Event | None = None) -> None:
                 logger.error("Error processing delivery outbox batch: %s", exc)
 
             try:
-                await asyncio.wait_for(stop_event.wait(), timeout=settings.delivery_poll_interval_seconds)
-            except asyncio.TimeoutError:
+                await asyncio.wait_for(
+                    stop_event.wait(), timeout=settings.delivery_poll_interval_seconds
+                )
+            except TimeoutError:
                 pass
     finally:
         logger.info("Disposing database engine...")

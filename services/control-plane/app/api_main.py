@@ -12,10 +12,10 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.router import router as auth_router
-from app.internal.router import router as internal_router
-from app.projects.router import router as projects_router
 from app.core.config import settings
 from app.core.db import engine, get_session
+from app.internal.router import router as internal_router
+from app.projects.router import router as projects_router
 
 logging.basicConfig(level=settings.log_level)
 logger = logging.getLogger(__name__)
@@ -60,9 +60,7 @@ async def jwks() -> JSONResponse:
 
     return JSONResponse(
         content={"keys": [key_dict]},
-        headers={
-            "Cache-Control": f"public, max-age={settings.jwks_cache_max_age_seconds}"
-        },
+        headers={"Cache-Control": f"public, max-age={settings.jwks_cache_max_age_seconds}"},
     )
 
 
@@ -83,4 +81,4 @@ async def readyz(
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Database unavailable",
-        )
+        ) from exc

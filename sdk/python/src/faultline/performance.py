@@ -1,15 +1,17 @@
-from collections import defaultdict
-from datetime import datetime, timezone
 import threading
-from typing import Any
 import uuid
+from collections import defaultdict
+from datetime import UTC, datetime
+from typing import Any
 
 from faultline._internal import logger
 from faultline.client import Client, get_client
 from faultline.constants import CURRENT_HISTOGRAM_VERSION, HISTOGRAM_V1
 
 
-def get_histogram_bucket_index(duration_ms: float, buckets: list[float] | tuple[float, ...] = HISTOGRAM_V1) -> int:
+def get_histogram_bucket_index(
+    duration_ms: float, buckets: list[float] | tuple[float, ...] = HISTOGRAM_V1
+) -> int:
     """Find bucket index for a duration in milliseconds against upper bounds."""
     for idx, upper_bound in enumerate(buckets):
         if duration_ms <= upper_bound:
@@ -18,7 +20,7 @@ def get_histogram_bucket_index(duration_ms: float, buckets: list[float] | tuple[
 
 
 class PerformanceBatcher:
-    """Thread-safe batcher for application endpoint performance telemetry with histogram aggregation."""
+    """Thread-safe batcher for endpoint performance telemetry with histogram aggregation."""
 
     def __init__(
         self,
@@ -78,7 +80,7 @@ class PerformanceBatcher:
         duration: float,
         client: Client | None = None,
     ) -> None:
-        """Record an endpoint request metric, aggregate in-memory, and trigger flush if batch size met."""
+        """Record an endpoint metric, aggregate in-memory, and flush if batch size is met."""
         target_client = client or self._default_client or get_client()
         if target_client is None:
             return
@@ -98,7 +100,7 @@ class PerformanceBatcher:
         bucket_idx = get_histogram_bucket_index(duration_ms, HISTOGRAM_V1)
         is_error = 1 if status_code >= 500 else 0
         status_str = str(status_code)
-        now_dt = datetime.now(timezone.utc)
+        now_dt = datetime.now(UTC)
 
         should_flush = False
         with self._lock:
@@ -138,7 +140,7 @@ class PerformanceBatcher:
         if target_client is None:
             return True
 
-        now_dt = datetime.now(timezone.utc)
+        now_dt = datetime.now(UTC)
         with self._lock:
             if not self._buffer:
                 return True
@@ -155,16 +157,18 @@ class PerformanceBatcher:
         # Group metrics by (environment, release, service) if multiple exist, or construct batch
         # Typically environment/release/service match target_client.config
         metrics_payload = []
-        for (m, r, rel, env, s), agg in items_to_send:
-            metrics_payload.append({
-                "route": r,
-                "method": m,
-                "request_count": agg["request_count"],
-                "error_count": agg["error_count"],
-                "status_counts": dict(agg["status_counts"]),
-                "histogram_version": CURRENT_HISTOGRAM_VERSION,
-                "latency_histogram": agg["latency_histogram"],
-            })
+        for (m, r, _rel, _env, _s), agg in items_to_send:
+            metrics_payload.append(
+                {
+                    "route": r,
+                    "method": m,
+                    "request_count": agg["request_count"],
+                    "error_count": agg["error_count"],
+                    "status_counts": dict(agg["status_counts"]),
+                    "histogram_version": CURRENT_HISTOGRAM_VERSION,
+                    "latency_histogram": agg["latency_histogram"],
+                }
+            )
 
         batch_payload = {
             "batch_id": str(uuid.uuid4()),

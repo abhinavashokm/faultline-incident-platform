@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -33,16 +33,12 @@ class ErrorsRepository:
         stmt = stmt.on_conflict_do_update(
             index_elements=["project_id", "fingerprint"],
             set_={
-                "first_seen_at": func.least(
-                    Issue.first_seen_at, stmt.excluded.first_seen_at
-                ),
-                "last_seen_at": func.greatest(
-                    Issue.last_seen_at, stmt.excluded.last_seen_at
-                ),
+                "first_seen_at": func.least(Issue.first_seen_at, stmt.excluded.first_seen_at),
+                "last_seen_at": func.greatest(Issue.last_seen_at, stmt.excluded.last_seen_at),
                 "updated_at": func.now(),
             },
         ).returning(Issue.id, text("(xmax = 0) AS is_new"))
-        
+
         result = await self.session.execute(stmt)
         row = result.one()
         return row[0], bool(row[1])
@@ -92,9 +88,7 @@ class ErrorsRepository:
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def get_issue_by_fingerprint(
-        self, project_id: UUID, fingerprint: str
-    ) -> Issue | None:
+    async def get_issue_by_fingerprint(self, project_id: UUID, fingerprint: str) -> Issue | None:
         stmt = select(Issue).where(
             Issue.project_id == project_id,
             Issue.fingerprint == fingerprint,
@@ -108,11 +102,7 @@ class ErrorsRepository:
         return result.scalar_one_or_none()
 
     async def count_events_for_issue(self, issue_id: UUID) -> int:
-        stmt = (
-            select(func.count())
-            .select_from(ErrorEvent)
-            .where(ErrorEvent.issue_id == issue_id)
-        )
+        stmt = select(func.count()).select_from(ErrorEvent).where(ErrorEvent.issue_id == issue_id)
         result = await self.session.execute(stmt)
         return int(result.scalar_one())
 
@@ -164,9 +154,7 @@ class ErrorsRepository:
                 )
             )
 
-        stmt = stmt.order_by(Issue.last_seen_at.desc(), Issue.id.desc()).limit(
-            limit + 1
-        )
+        stmt = stmt.order_by(Issue.last_seen_at.desc(), Issue.id.desc()).limit(limit + 1)
         res = await self.session.execute(stmt)
         return [dict(row) for row in res.mappings().all()]
 
@@ -223,9 +211,7 @@ class ErrorsRepository:
                 )
             )
 
-        stmt = stmt.order_by(ErrorEvent.occurred_at.desc(), ErrorEvent.id.desc()).limit(
-            limit + 1
-        )
+        stmt = stmt.order_by(ErrorEvent.occurred_at.desc(), ErrorEvent.id.desc()).limit(limit + 1)
         res = await self.session.execute(stmt)
         return [dict(row) for row in res.mappings().all()]
 
@@ -255,8 +241,8 @@ class ErrorsRepository:
         resolved_in_release: str | None,
         user_id: UUID,
     ) -> Issue | None:
-        """Atomically update status, keeping updated columns strictly disjoint from consumer writes."""
-        now_utc = datetime.now(timezone.utc)
+        """Atomically update status, keeping columns disjoint from consumer writes."""
+        now_utc = datetime.now(UTC)
         stmt = (
             update(Issue)
             .where(

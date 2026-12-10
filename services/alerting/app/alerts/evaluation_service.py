@@ -1,10 +1,10 @@
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
+from faultline_events import IssueCreatedEvent
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from faultline_events import IssueCreatedEvent
 from app.alerts.evaluation_repository import AlertEvaluationRepository
 from app.alerts.matcher import get_matcher
 from app.alerts.repository import AlertRuleRepository
@@ -13,14 +13,14 @@ logger = logging.getLogger(__name__)
 
 
 class AlertEvaluationService:
-    """Service for evaluating rules against consumed events and creating alerts & delivery jobs in outbox."""
+    """Evaluate rules against consumed events and create alerts & delivery jobs in outbox."""
 
     def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
         self.session_factory = session_factory
 
     async def handle_issue_created(self, event: IssueCreatedEvent) -> bool:
         """Evaluate rules for issue.created event in a single database transaction.
-        
+
         Returns True if event was processed, False if it was already processed (duplicate).
         """
         async with self.session_factory() as session:
@@ -43,9 +43,11 @@ class AlertEvaluationService:
                     return False
 
                 # 2. Fetch enabled rules for the project
-                rules = await rule_repo.list_enabled_by_project(event.workspace_id, event.project_id)
+                rules = await rule_repo.list_enabled_by_project(
+                    event.workspace_id, event.project_id
+                )
                 # Alert and state timestamps are stored as UTC without a timezone.
-                now = datetime.now(timezone.utc).replace(tzinfo=None)
+                now = datetime.now(UTC).replace(tzinfo=None)
                 payload = event.payload
 
                 for rule in rules:

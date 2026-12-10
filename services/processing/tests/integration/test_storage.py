@@ -1,6 +1,6 @@
 import asyncio
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -21,10 +21,12 @@ def make_envelope(
     release: str | None = "v1.0.0",
 ) -> EventEnvelope[ErrorEventPayload]:
     eid = event_id or uuid.uuid4()
-    occ = occurred_at or datetime.now(timezone.utc)
-    frames = stack_frames if stack_frames is not None else [
-        StackFrame(file="app/test.py", function="do_thing", line=10, in_app=True)
-    ]
+    occ = occurred_at or datetime.now(UTC)
+    frames = (
+        stack_frames
+        if stack_frames is not None
+        else [StackFrame(file="app/test.py", function="do_thing", line=10, in_app=True)]
+    )
 
     payload = ErrorEventPayload(
         event_id=eid,
@@ -41,7 +43,7 @@ def make_envelope(
         event_id=eid,
         workspace_id=workspace_id,
         project_id=project_id,
-        received_at=datetime.now(timezone.utc),
+        received_at=datetime.now(UTC),
         payload=payload,
     )
 
@@ -53,7 +55,7 @@ async def test_first_event_creates_issue_occurrence_count_1(
     test_project_id: uuid.UUID,
 ):
     service = ErrorsService(session_factory)
-    occurred_at = datetime(2026, 1, 1, 10, 0, 0, tzinfo=timezone.utc)
+    occurred_at = datetime(2026, 1, 1, 10, 0, 0, tzinfo=UTC)
     envelope = make_envelope(
         workspace_id=test_workspace_id,
         project_id=test_project_id,
@@ -89,8 +91,8 @@ async def test_second_event_same_fingerprint_increments_occurrence_count(
     test_project_id: uuid.UUID,
 ):
     service = ErrorsService(session_factory)
-    t1 = datetime(2026, 1, 1, 10, 0, 0, tzinfo=timezone.utc)
-    t2 = datetime(2026, 1, 1, 11, 0, 0, tzinfo=timezone.utc)
+    t1 = datetime(2026, 1, 1, 10, 0, 0, tzinfo=UTC)
+    t2 = datetime(2026, 1, 1, 11, 0, 0, tzinfo=UTC)
 
     env1 = make_envelope(
         workspace_id=test_workspace_id,
@@ -134,7 +136,7 @@ async def test_same_event_id_delivered_twice_deduplicates(
 ):
     service = ErrorsService(session_factory)
     event_id = uuid.uuid4()
-    t1 = datetime(2026, 1, 1, 10, 0, 0, tzinfo=timezone.utc)
+    t1 = datetime(2026, 1, 1, 10, 0, 0, tzinfo=UTC)
 
     envelope = make_envelope(
         workspace_id=test_workspace_id,
@@ -265,8 +267,8 @@ async def test_out_of_order_older_event_moves_first_seen_back(
     test_project_id: uuid.UUID,
 ):
     service = ErrorsService(session_factory)
-    t_newer = datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
-    t_older = datetime(2026, 1, 1, 9, 0, 0, tzinfo=timezone.utc)
+    t_newer = datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC)
+    t_older = datetime(2026, 1, 1, 9, 0, 0, tzinfo=UTC)
 
     # First event received is newer
     env_newer = make_envelope(
@@ -299,4 +301,3 @@ async def test_out_of_order_older_event_moves_first_seen_back(
         assert issue.last_seen_at == t_newer
         # last_release remains the release from the newest timestamp
         assert issue.last_release == "v2.0.0"
-

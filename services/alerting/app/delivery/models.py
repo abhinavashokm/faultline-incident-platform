@@ -23,9 +23,7 @@ class NotificationChannel(Base):
         {"schema": SCHEMA},
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     workspace_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(150), nullable=False)
@@ -44,9 +42,7 @@ class NotificationChannel(Base):
     rule_associations: Mapped[list["AlertRuleChannel"]] = relationship(
         "AlertRuleChannel", back_populates="channel"
     )
-    deliveries: Mapped[list["Delivery"]] = relationship(
-        "Delivery", back_populates="channel"
-    )
+    deliveries: Mapped[list["Delivery"]] = relationship("Delivery", back_populates="channel")
 
 
 class AlertRuleChannel(Base):
@@ -58,9 +54,7 @@ class AlertRuleChannel(Base):
         {"schema": SCHEMA},
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     rule_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey(f"{SCHEMA}.alert_rules.id", ondelete="CASCADE"),
@@ -90,9 +84,7 @@ class Delivery(Base):
         {"schema": SCHEMA},
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     workspace_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
     alert_id: Mapped[uuid.UUID] = mapped_column(
@@ -108,7 +100,9 @@ class Delivery(Base):
     idempotency_key: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="pending")
     attempt_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
+    next_attempt_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=False), nullable=True
+    )
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
@@ -120,7 +114,9 @@ class Delivery(Base):
     )
 
     alert: Mapped["Alert"] = relationship("Alert")
-    channel: Mapped["NotificationChannel"] = relationship("NotificationChannel", back_populates="deliveries")
+    channel: Mapped["NotificationChannel"] = relationship(
+        "NotificationChannel", back_populates="deliveries"
+    )
     attempts: Mapped[list["DeliveryAttempt"]] = relationship(
         "DeliveryAttempt", back_populates="delivery", cascade="all, delete-orphan"
     )
@@ -135,9 +131,7 @@ class DeliveryAttempt(Base):
         {"schema": SCHEMA},
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     delivery_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey(f"{SCHEMA}.deliveries.id", ondelete="CASCADE"),

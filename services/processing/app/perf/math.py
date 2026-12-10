@@ -5,8 +5,8 @@ Pure functions only: no database or FastAPI dependencies.
 """
 
 import math
+from collections.abc import Sequence
 from datetime import datetime, timedelta
-from typing import Sequence
 
 
 def determine_interval_seconds(from_time: datetime, to_time: datetime) -> int:
@@ -26,7 +26,6 @@ def determine_interval_seconds(from_time: datetime, to_time: datetime) -> int:
         return 900
     else:
         return 3600
-
 
 
 def sum_histograms(histograms: Sequence[Sequence[int]]) -> list[int]:

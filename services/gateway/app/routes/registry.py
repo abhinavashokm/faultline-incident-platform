@@ -50,7 +50,7 @@ class RouteRegistry:
     """Registry of upstream routes with longest-prefix matching."""
 
     def __init__(self, routes: list[RouteEntry] | None = None) -> None:
-        # Sort routes by specificity (segment count, then static characters, then total prefix length) descending
+        # Sort routes by specificity (segment count, static chars, total prefix length) descending
         self.routes = sorted(
             routes or [],
             key=lambda r: (r.specificity[0], r.specificity[1], len(r.path_prefix)),
@@ -68,7 +68,7 @@ class RouteRegistry:
 
 def create_registry_from_settings(settings: Settings) -> RouteRegistry:
     """Build the RouteRegistry from active Settings.
-    
+
     Expected mapping based on existing routers:
     - Control Plane:
       - /api/v1/auth
@@ -80,7 +80,7 @@ def create_registry_from_settings(settings: Settings) -> RouteRegistry:
       - /api/v1/projects/{project_id}/performance (and sub-paths: endpoints, endpoint detail)
     - Ingestion:
       - /api/v1/ingest (SDK event and performance batch intake)
-    
+
     - Alerting: /api/v1/projects/{project_id}/alerts
 
     Configurable routes:
@@ -201,4 +201,3 @@ def create_registry_from_settings(settings: Settings) -> RouteRegistry:
         )
 
     return RouteRegistry(routes)
-

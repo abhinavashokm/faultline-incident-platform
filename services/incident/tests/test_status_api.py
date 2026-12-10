@@ -2,8 +2,8 @@ from unittest import IsolatedAsyncioTestCase
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
-from httpx import ASGITransport, AsyncClient
 from faultline_auth import Principal, get_principal
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Select
@@ -27,6 +27,7 @@ class IncidentStatusAPITests(IsolatedAsyncioTestCase):
         app = create_app()
         app.state.http_client = None
         app.state.settings = None
+
         async def principal() -> Principal:
             return self.principal
 
@@ -52,24 +53,32 @@ class IncidentStatusAPITests(IsolatedAsyncioTestCase):
         return None
 
     async def test_resolution_and_reopening_return_200_and_record_timeline(self) -> None:
-        response = await self.client.post(self.path, json={"status": "resolved", "note": "Recovery verified"})
+        response = await self.client.post(
+            self.path, json={"status": "resolved", "note": "Recovery verified"}
+        )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {
-            "id": str(self.incident.id),
-            "status": "resolved",
-            "resolved_at": self.incident.resolved_at.isoformat() + "+00:00",
-        })
+        self.assertEqual(
+            response.json(),
+            {
+                "id": str(self.incident.id),
+                "status": "resolved",
+                "resolved_at": self.incident.resolved_at.isoformat() + "+00:00",
+            },
+        )
         entry = self.session.add.call_args.args[0]
         self.assertIsInstance(entry, IncidentTimelineEntry)
         self.assertEqual(entry.actor_id, self.principal.user_id)
         self.assertEqual(entry.incident_id, self.incident.id)
         self.assertEqual(entry.event_type, "incident_status_changed")
         self.assertEqual(entry.created_at, self.incident.resolved_at)
-        self.assertEqual(entry.event_metadata, {
-            "old_status": "mitigated",
-            "new_status": "resolved",
-            "note": "Recovery verified",
-        })
+        self.assertEqual(
+            entry.event_metadata,
+            {
+                "old_status": "mitigated",
+                "new_status": "resolved",
+                "note": "Recovery verified",
+            },
+        )
         self.session.begin.return_value.__aexit__.assert_awaited_once_with(None, None, None)
 
         response = await self.client.post(self.path, json={"status": "open"})

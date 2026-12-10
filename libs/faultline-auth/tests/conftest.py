@@ -1,4 +1,5 @@
 import json
+
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -39,4 +40,3 @@ def rsa_keypair():
         "jwk": jwk_dict,
         "jwks": jwks_dict,
     }
-

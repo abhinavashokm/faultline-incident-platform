@@ -8,7 +8,7 @@ def uuid7() -> uuid.UUID:
     Falls back to uuid.uuid7() if supported by the Python runtime (3.13+).
     """
     if hasattr(uuid, "uuid7"):
-        return getattr(uuid, "uuid7")()
+        return uuid.uuid7()
 
     # 48-bit timestamp in milliseconds
     ms = int(time.time() * 1000)

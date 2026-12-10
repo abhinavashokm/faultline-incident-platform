@@ -1,16 +1,14 @@
 import uuid
 from collections.abc import AsyncIterator
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
 import pytest_asyncio
-from fastapi import FastAPI
+from faultline_auth import reset_auth_cache
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from faultline_auth import AuthConfigurationError, reset_auth_cache
-from app.core.config import settings
 from app.core.db import get_session
 from app.errors.models import Issue
 from app.main import create_app
@@ -30,7 +28,7 @@ def make_token(
     exp_delta=timedelta(minutes=15),
     alg="RS256",
 ):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     sub = sub or str(uuid.uuid4())
     jti = jti or str(uuid.uuid4())
     payload = {
@@ -60,7 +58,7 @@ async def insert_test_issue(
     title: str = "Test Issue",
 ) -> uuid.UUID:
     issue_id = uuid.uuid4()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     async with session_factory() as session:
         issue = Issue(
             id=issue_id,
@@ -128,8 +126,12 @@ async def test_e2e_real_auth_workspace_isolation_without_override(
     project_a = uuid.uuid4()
     project_b = uuid.uuid4()
 
-    issue_a = await insert_test_issue(session_factory, ws_a, project_a, title="Issue for Workspace A")
-    issue_b = await insert_test_issue(session_factory, ws_b, project_b, title="Issue for Workspace B")
+    issue_a = await insert_test_issue(
+        session_factory, ws_a, project_a, title="Issue for Workspace A"
+    )
+    issue_b = await insert_test_issue(
+        session_factory, ws_b, project_b, title="Issue for Workspace B"
+    )
 
     token_a = make_token(rsa_keys["private_key"], workspace_id=ws_a)
     token_b = make_token(rsa_keys["private_key"], workspace_id=ws_b)

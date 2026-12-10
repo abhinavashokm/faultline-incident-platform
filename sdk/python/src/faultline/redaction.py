@@ -89,4 +89,3 @@ def redact_headers(headers: dict[str, Any]) -> dict[str, str]:
                 v_str = BEARER_TOKEN_PATTERN.sub(r"\1[REDACTED]", v_str)
             scrubbed[k_str] = v_str
     return scrubbed
-

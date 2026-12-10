@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import jwt
@@ -16,11 +16,7 @@ from app.workspaces.models import Workspace, WorkspaceMember
 
 
 async def mark_email_verified(db_session: AsyncSession, email: str) -> None:
-    stmt = (
-        update(User)
-        .where(User.email == email)
-        .values(email_verified_at=datetime.now(timezone.utc))
-    )
+    stmt = update(User).where(User.email == email).values(email_verified_at=datetime.now(UTC))
     await db_session.execute(stmt)
     await db_session.commit()
 
@@ -265,9 +261,7 @@ async def test_login_unknown_email(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_login_suspended_user(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_login_suspended_user(client: AsyncClient, db_session: AsyncSession) -> None:
     signup_payload = {
         "email": "suspended@example.com",
         "password": "ChangeMe-Strong-Password",
@@ -370,15 +364,15 @@ async def test_refresh_token_reuse_revokes_session(
     # Verify session revoked_reason is 'reuse_detected'
     unverified = jwt.decode(ref_resp.json()["access_token"], options={"verify_signature": False})
     sid = uuid.UUID(unverified["sid"])
-    sess = (await db_session.execute(select(RefreshSession).where(RefreshSession.id == sid))).scalar_one()
+    sess = (
+        await db_session.execute(select(RefreshSession).where(RefreshSession.id == sid))
+    ).scalar_one()
     assert sess.revoked_at is not None
     assert sess.revoked_reason == "reuse_detected"
 
 
 @pytest.mark.asyncio
-async def test_logout_revokes_session(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_logout_revokes_session(client: AsyncClient, db_session: AsyncSession) -> None:
     signup_payload = {
         "email": "logout_user@example.com",
         "password": "ChangeMe-Strong-Password",
@@ -400,7 +394,9 @@ async def test_logout_revokes_session(
     # Idempotent logout with same or unknown token returns 204
     logout_resp2 = await client.post("/api/v1/auth/logout", cookies={"refresh_token": rt})
     assert logout_resp2.status_code == 204
-    logout_resp3 = await client.post("/api/v1/auth/logout", cookies={"refresh_token": "unknown-token"})
+    logout_resp3 = await client.post(
+        "/api/v1/auth/logout", cookies={"refresh_token": "unknown-token"}
+    )
     assert logout_resp3.status_code == 204
     logout_resp4 = await client.post("/api/v1/auth/logout")
     assert logout_resp4.status_code == 204
@@ -412,9 +408,7 @@ async def test_logout_revokes_session(
 
 
 @pytest.mark.asyncio
-async def test_expired_refresh_token_fails(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_expired_refresh_token_fails(client: AsyncClient, db_session: AsyncSession) -> None:
     signup_payload = {
         "email": "expired_rt@example.com",
         "password": "ChangeMe-Strong-Password",
@@ -433,9 +427,11 @@ async def test_expired_refresh_token_fails(
     unverified = jwt.decode(login_resp.json()["access_token"], options={"verify_signature": False})
     sid = uuid.UUID(unverified["sid"])
     tokens = (
-        await db_session.execute(select(RefreshToken).where(RefreshToken.session_id == sid))
-    ).scalars().all()
-    past = datetime.now(timezone.utc) - timedelta(days=1)
+        (await db_session.execute(select(RefreshToken).where(RefreshToken.session_id == sid)))
+        .scalars()
+        .all()
+    )
+    past = datetime.now(UTC) - timedelta(days=1)
     for t in tokens:
         t.expires_at = past
     await db_session.commit()
@@ -446,9 +442,7 @@ async def test_expired_refresh_token_fails(
 
 
 @pytest.mark.asyncio
-async def test_disabled_user_cannot_refresh(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_disabled_user_cannot_refresh(client: AsyncClient, db_session: AsyncSession) -> None:
     signup_payload = {
         "email": "disabled_rt@example.com",
         "password": "ChangeMe-Strong-Password",
@@ -476,15 +470,15 @@ async def test_disabled_user_cannot_refresh(
     # Check session revoked with user_disabled
     unverified = jwt.decode(login_resp.json()["access_token"], options={"verify_signature": False})
     sid = uuid.UUID(unverified["sid"])
-    sess = (await db_session.execute(select(RefreshSession).where(RefreshSession.id == sid))).scalar_one()
+    sess = (
+        await db_session.execute(select(RefreshSession).where(RefreshSession.id == sid))
+    ).scalar_one()
     assert sess.revoked_at is not None
     assert sess.revoked_reason == "user_disabled"
 
 
 @pytest.mark.asyncio
-async def test_refresh_picks_up_changed_role(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_refresh_picks_up_changed_role(client: AsyncClient, db_session: AsyncSession) -> None:
     signup_payload = {
         "email": "role_change@example.com",
         "password": "ChangeMe-Strong-Password",
@@ -503,9 +497,7 @@ async def test_refresh_picks_up_changed_role(
 
     # Update role to admin in DB
     member = (
-        await db_session.execute(
-            select(WorkspaceMember).where(WorkspaceMember.user_id == user_id)
-        )
+        await db_session.execute(select(WorkspaceMember).where(WorkspaceMember.user_id == user_id))
     ).scalar_one()
     member.role = "admin"
     await db_session.commit()

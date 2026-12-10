@@ -1,5 +1,5 @@
 import logging
-from typing import AsyncIterator
+from collections.abc import AsyncIterator
 
 import httpx
 from starlette.requests import Request
@@ -36,6 +36,7 @@ IDENTITY_HEADERS = {
 
 class BodyTooLargeError(Exception):
     """Raised when request body exceeds maximum allowed size."""
+
     pass
 
 

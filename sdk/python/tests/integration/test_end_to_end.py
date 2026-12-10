@@ -1,6 +1,7 @@
 import asyncio
 import json
 import uuid
+
 import pytest
 
 import faultline
@@ -34,6 +35,7 @@ def test_fastapi_end_to_end_error_ingestion(make_mock_server):
     # 2. Setup application (pure ASGI or FastAPI)
     try:
         from fastapi import FastAPI
+
         fastapi_app = FastAPI()
 
         @fastapi_app.get("/items/{item_id}")
@@ -45,11 +47,13 @@ def test_fastapi_end_to_end_error_ingestion(make_mock_server):
         # Fallback to simulated FastAPI router if FastAPI not installed in environment
         class SimulatedRoute:
             path = "/items/{item_id}"
+
             def matches(self, scope):
                 return 1, scope
 
         class SimulatedFastAPI:
             routes = [SimulatedRoute()]
+
             async def __call__(self, scope, receive, send):
                 raise ZeroDivisionError("Calculation failed for item 42")
 
@@ -125,6 +129,7 @@ def test_fastapi_end_to_end_error_ingestion(make_mock_server):
     # Verify against actual Ingestion Service Pydantic schema if available
     try:
         from app.schemas.event import ErrorEventIngestRequest
+
         validated = ErrorEventIngestRequest.model_validate_json(req["body"])
         assert str(validated.event_id) == payload["event_id"]
         assert validated.exception_type == "ZeroDivisionError"

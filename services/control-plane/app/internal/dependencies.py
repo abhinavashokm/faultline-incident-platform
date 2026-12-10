@@ -12,9 +12,7 @@ INTERNAL_SERVICE_TOKEN_HEADER = "X-Service-Token"
 
 
 async def verify_internal_service_secret(
-    x_service_token: Annotated[
-        str | None, Header(alias=INTERNAL_SERVICE_TOKEN_HEADER)
-    ] = None,
+    x_service_token: Annotated[str | None, Header(alias=INTERNAL_SERVICE_TOKEN_HEADER)] = None,
 ) -> None:
     """Validate internal service-to-service credential.
 
@@ -24,9 +22,7 @@ async def verify_internal_service_secret(
     """
     expected_secret = settings.internal_service_secret
     if not expected_secret:
-        logger.error(
-            "Internal service secret is not configured on the Control Plane."
-        )
+        logger.error("Internal service secret is not configured on the Control Plane.")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Missing or invalid service token",
@@ -43,4 +39,3 @@ async def verify_internal_service_secret(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Missing or invalid service token",
         )
-

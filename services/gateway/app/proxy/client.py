@@ -20,4 +20,3 @@ def create_http_client(settings: Settings) -> httpx.AsyncClient:
         timeout=timeout,
         follow_redirects=False,
     )
-

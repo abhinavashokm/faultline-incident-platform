@@ -13,4 +13,3 @@ class AuthContext:
     session_id: UUID | None
     token_id: str
     expires_at: datetime
-

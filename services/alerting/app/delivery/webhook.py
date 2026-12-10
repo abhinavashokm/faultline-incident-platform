@@ -18,14 +18,19 @@ class WebhookDeliveryError(Exception):
 
 
 async def _resolve_public_address(host: str, port: int) -> str:
-    records = await asyncio.get_running_loop().getaddrinfo(
-        host, port, type=socket.SOCK_STREAM
-    )
+    records = await asyncio.get_running_loop().getaddrinfo(host, port, type=socket.SOCK_STREAM)
     addresses = [ipaddress.ip_address(record[4][0]) for record in records]
     for address in addresses:
-        if not address.is_global or address.is_multicast or (
-            isinstance(address, ipaddress.IPv6Address)
-            and (address not in ipaddress.IPv6Network("2000::/3") or address.sixtofour is not None)
+        if (
+            not address.is_global
+            or address.is_multicast
+            or (
+                isinstance(address, ipaddress.IPv6Address)
+                and (
+                    address not in ipaddress.IPv6Network("2000::/3")
+                    or address.sixtofour is not None
+                )
+            )
         ):
             raise WebhookDeliveryError("Webhook destination must resolve to public addresses")
     if not addresses:
@@ -70,13 +75,15 @@ class WebhookChannelSender:
         }
         if auth is not None:
             if auth["type"] == "bearer":
-                headers["Authorization"] = f'Bearer {auth["value"]}'
+                headers["Authorization"] = f"Bearer {auth['value']}"
             else:
                 headers[auth["name"]] = auth["value"]
 
         try:
             async with asyncio.timeout(5):
-                address = await _resolve_public_address(url.raw_host.decode("ascii"), url.port or 443)
+                address = await _resolve_public_address(
+                    url.raw_host.decode("ascii"), url.port or 443
+                )
                 # Connect to the validated address while verifying TLS for the original host.
                 request = httpx.Request(
                     "POST",

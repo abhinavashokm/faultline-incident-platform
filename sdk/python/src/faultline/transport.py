@@ -1,13 +1,12 @@
 import json
-import logging
 import queue
 import random
 import threading
 import time
-from typing import Any
 import urllib.error
 import urllib.request
 import uuid
+from typing import Any
 
 from faultline._internal import logger
 from faultline.config import Config
@@ -25,7 +24,8 @@ class Transport:
         self._queue: queue.Queue[Any] = queue.Queue(maxsize=config.max_queue_size)
         # Set by close(); send() rejects new events, but the worker keeps draining the queue.
         self._closed = False
-        # Set by close() after the flush attempt; tells the worker to exit and wakes any retry backoff.
+        # Set by close() after the flush attempt;
+        # tells the worker to exit and wakes any retry backoff.
         self._stop_event = threading.Event()
 
         # In-flight task tracking for timed flush
@@ -97,7 +97,9 @@ class Transport:
                 try:
                     self._send_with_retry(target_url, payload)
                 except Exception as exc:
-                    logger.error("Unexpected error in Faultline transport worker: %s", exc, exc_info=True)
+                    logger.error(
+                        "Unexpected error in Faultline transport worker: %s", exc, exc_info=True
+                    )
                 finally:
                     self._queue.task_done()
                     with self._lock:
@@ -105,7 +107,9 @@ class Transport:
                         if self._pending_count == 0:
                             self._empty_condition.notify_all()
             except Exception as loop_exc:
-                logger.error("Critical error in Faultline transport thread loop: %s", loop_exc, exc_info=True)
+                logger.error(
+                    "Critical error in Faultline transport thread loop: %s", loop_exc, exc_info=True
+                )
 
     def _send_with_retry(self, url: str, payload: dict[str, Any]) -> bool:
         """Send payload to URL with limited retries and exponential backoff.
@@ -172,7 +176,8 @@ class Transport:
                             pass
                     delay = min(max(delay, 0.1), self.config.max_retry_after)
                     logger.warning(
-                        "Faultline rate limit exceeded (HTTP 429); backing off for %.1fs (attempt %d/%d).",
+                        "Faultline rate limit exceeded (HTTP 429); "
+                        "backing off for %.1fs (attempt %d/%d).",
                         delay,
                         attempt + 1,
                         self.config.max_retries,
@@ -191,7 +196,7 @@ class Transport:
                     return False
 
                 # 5xx server error
-                delay = min(0.2 * (2 ** attempt), 2.0)
+                delay = min(0.2 * (2**attempt), 2.0)
                 logger.warning(
                     "Faultline server error (HTTP %d); retrying in %.1fs (attempt %d/%d).",
                     code,
@@ -206,7 +211,7 @@ class Transport:
                 return False
 
             except (urllib.error.URLError, TimeoutError, OSError) as net_err:
-                delay = min(0.2 * (2 ** attempt), 2.0)
+                delay = min(0.2 * (2**attempt), 2.0)
                 logger.warning(
                     "Faultline transport network error: %s; retrying in %.1fs (attempt %d/%d).",
                     net_err,
@@ -315,11 +320,12 @@ class Transport:
                 return 200 <= status < 300
         except urllib.error.HTTPError as exc:
             if exc.code in (401, 403):
-                logger.warning("Faultline heartbeat rejected (HTTP %d); check project DSN.", exc.code)
+                logger.warning(
+                    "Faultline heartbeat rejected (HTTP %d); check project DSN.", exc.code
+                )
             else:
                 logger.debug("Faultline heartbeat HTTP error (%d).", exc.code)
             return False
         except (urllib.error.URLError, TimeoutError, OSError) as net_err:
             logger.debug("Faultline heartbeat network error: %s", net_err)
             return False
-

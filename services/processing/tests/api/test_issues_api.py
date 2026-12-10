@@ -1,14 +1,12 @@
-import base64
-from datetime import datetime, timezone
-import json
 import uuid
+from datetime import UTC, datetime
 
 import pytest
+from faultline_auth import get_principal
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from faultline_auth import Principal, get_principal
 from app.errors.cursor import encode_issue_cursor
 from app.errors.models import ErrorEvent, Issue
 from app.main import create_app
@@ -28,7 +26,7 @@ async def insert_issue(
     occurrence_count: int = 1,
 ) -> uuid.UUID:
     issue_id = uuid.uuid4()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     first_seen = first_seen_at or now
     last_seen = last_seen_at or now
 
@@ -67,7 +65,7 @@ async def insert_event(
     stack_frames: list | None = None,
 ) -> uuid.UUID:
     event_id = uuid.uuid4()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     occ = occurred_at or now
 
     async with session_factory() as session:
@@ -81,7 +79,8 @@ async def insert_event(
             level="error",
             exception_type="TestException",
             message=message,
-            stack_frames=stack_frames or [{"file": "test.py", "function": "bar", "line": 20, "in_app": True}],
+            stack_frames=stack_frames
+            or [{"file": "test.py", "function": "bar", "line": 20, "in_app": True}],
             service="backend",
             route_template="/test",
             http_method="GET",
@@ -181,7 +180,9 @@ async def test_other_workspace_issue_is_invisible_404(
     assert resp2.json()["detail"] == "The requested resource was not found"
 
     # 3. Event detail returns 404
-    resp3 = await client.get(f"/api/v1/projects/{test_project_id}/issues/{issue_b}/events/{event_b}")
+    resp3 = await client.get(
+        f"/api/v1/projects/{test_project_id}/issues/{issue_b}/events/{event_b}"
+    )
     assert resp3.status_code == 404
     assert resp3.json()["detail"] == "The requested resource was not found"
 
@@ -231,10 +232,14 @@ async def test_event_belonging_to_another_issue_returns_404(
 ):
     issue_1 = await insert_issue(session_factory, test_workspace_id, test_project_id)
     issue_2 = await insert_issue(session_factory, test_workspace_id, test_project_id)
-    event_of_issue_2 = await insert_event(session_factory, test_workspace_id, test_project_id, issue_2)
+    event_of_issue_2 = await insert_event(
+        session_factory, test_workspace_id, test_project_id, issue_2
+    )
 
     # Requesting event_of_issue_2 under issue_1 path must return 404
-    resp = await client.get(f"/api/v1/projects/{test_project_id}/issues/{issue_1}/events/{event_of_issue_2}")
+    resp = await client.get(
+        f"/api/v1/projects/{test_project_id}/issues/{issue_1}/events/{event_of_issue_2}"
+    )
     assert resp.status_code == 404
     assert resp.json()["detail"] == "The requested resource was not found"
 
@@ -246,9 +251,19 @@ async def test_status_filter_and_invalid_status_422(
     test_workspace_id: uuid.UUID,
     test_project_id: uuid.UUID,
 ):
-    await insert_issue(session_factory, test_workspace_id, test_project_id, status="unresolved", title="Unresolved 1")
-    await insert_issue(session_factory, test_workspace_id, test_project_id, status="resolved", title="Resolved 1")
-    await insert_issue(session_factory, test_workspace_id, test_project_id, status="ignored", title="Ignored 1")
+    await insert_issue(
+        session_factory,
+        test_workspace_id,
+        test_project_id,
+        status="unresolved",
+        title="Unresolved 1",
+    )
+    await insert_issue(
+        session_factory, test_workspace_id, test_project_id, status="resolved", title="Resolved 1"
+    )
+    await insert_issue(
+        session_factory, test_workspace_id, test_project_id, status="ignored", title="Ignored 1"
+    )
 
     # Filter unresolved
     resp_unres = await client.get(f"/api/v1/projects/{test_project_id}/issues?status=unresolved")
@@ -281,17 +296,15 @@ async def test_issue_title_search_is_literal_and_scoped_across_pages(
         session_factory, test_workspace_id, test_project_id, title="Quota 100%_used"
     )
     second = await insert_issue(
-        session_factory, test_workspace_id, test_project_id, title="QUOTA 100%_USED (retry)", status="resolved"
+        session_factory,
+        test_workspace_id,
+        test_project_id,
+        title="QUOTA 100%_USED (retry)",
+        status="resolved",
     )
-    await insert_issue(
-        session_factory, test_workspace_id, test_project_id, title="Quota 1000-used"
-    )
-    await insert_issue(
-        session_factory, uuid.uuid4(), test_project_id, title="Quota 100%_used"
-    )
-    await insert_issue(
-        session_factory, test_workspace_id, uuid.uuid4(), title="Quota 100%_used"
-    )
+    await insert_issue(session_factory, test_workspace_id, test_project_id, title="Quota 1000-used")
+    await insert_issue(session_factory, uuid.uuid4(), test_project_id, title="Quota 100%_used")
+    await insert_issue(session_factory, test_workspace_id, uuid.uuid4(), title="Quota 100%_used")
 
     url = f"/api/v1/projects/{test_project_id}/issues"
     params = {"search": "  quota 100%_used  ", "limit": 1}
@@ -304,7 +317,8 @@ async def test_issue_title_search_is_literal_and_scoped_across_pages(
     assert page_two.status_code == 200
     assert not page_two.json()["meta"]["has_more"]
     assert {page.json()["items"][0]["id"] for page in (page_one, page_two)} == {
-        str(first), str(second)
+        str(first),
+        str(second),
     }
 
     open_page = await client.get(url, params={**params, "status": "unresolved"})
@@ -321,15 +335,25 @@ async def test_pagination_keyset_with_duplicate_last_seen_at(
     test_project_id: uuid.UUID,
 ):
     # Insert 5 issues: 3 sharing identical last_seen_at timestamp
-    t_shared = datetime(2026, 10, 30, 10, 0, 0, tzinfo=timezone.utc)
-    t_newer = datetime(2026, 10, 30, 11, 0, 0, tzinfo=timezone.utc)
-    t_older = datetime(2026, 10, 30, 9, 0, 0, tzinfo=timezone.utc)
+    t_shared = datetime(2026, 10, 30, 10, 0, 0, tzinfo=UTC)
+    t_newer = datetime(2026, 10, 30, 11, 0, 0, tzinfo=UTC)
+    t_older = datetime(2026, 10, 30, 9, 0, 0, tzinfo=UTC)
 
-    id_newer = await insert_issue(session_factory, test_workspace_id, test_project_id, title="Newer", last_seen_at=t_newer)
-    id_shared1 = await insert_issue(session_factory, test_workspace_id, test_project_id, title="Shared 1", last_seen_at=t_shared)
-    id_shared2 = await insert_issue(session_factory, test_workspace_id, test_project_id, title="Shared 2", last_seen_at=t_shared)
-    id_shared3 = await insert_issue(session_factory, test_workspace_id, test_project_id, title="Shared 3", last_seen_at=t_shared)
-    id_older = await insert_issue(session_factory, test_workspace_id, test_project_id, title="Older", last_seen_at=t_older)
+    id_newer = await insert_issue(
+        session_factory, test_workspace_id, test_project_id, title="Newer", last_seen_at=t_newer
+    )
+    id_shared1 = await insert_issue(
+        session_factory, test_workspace_id, test_project_id, title="Shared 1", last_seen_at=t_shared
+    )
+    id_shared2 = await insert_issue(
+        session_factory, test_workspace_id, test_project_id, title="Shared 2", last_seen_at=t_shared
+    )
+    id_shared3 = await insert_issue(
+        session_factory, test_workspace_id, test_project_id, title="Shared 3", last_seen_at=t_shared
+    )
+    id_older = await insert_issue(
+        session_factory, test_workspace_id, test_project_id, title="Older", last_seen_at=t_older
+    )
 
     # Page 1: limit=2
     resp_p1 = await client.get(f"/api/v1/projects/{test_project_id}/issues?limit=2")
@@ -343,7 +367,9 @@ async def test_pagination_keyset_with_duplicate_last_seen_at(
     cursor1 = p1["meta"]["next_cursor"]
 
     # Page 2: limit=2 using cursor1
-    resp_p2 = await client.get(f"/api/v1/projects/{test_project_id}/issues?limit=2&cursor={cursor1}")
+    resp_p2 = await client.get(
+        f"/api/v1/projects/{test_project_id}/issues?limit=2&cursor={cursor1}"
+    )
     assert resp_p2.status_code == 200
     p2 = resp_p2.json()
     assert len(p2["items"]) == 2
@@ -354,7 +380,9 @@ async def test_pagination_keyset_with_duplicate_last_seen_at(
     cursor2 = p2["meta"]["next_cursor"]
 
     # Page 3: limit=2 using cursor2
-    resp_p3 = await client.get(f"/api/v1/projects/{test_project_id}/issues?limit=2&cursor={cursor2}")
+    resp_p3 = await client.get(
+        f"/api/v1/projects/{test_project_id}/issues?limit=2&cursor={cursor2}"
+    )
     assert resp_p3.status_code == 200
     p3 = resp_p3.json()
     assert len(p3["items"]) == 1
@@ -379,10 +407,12 @@ async def test_forged_cursor_with_other_tenant_id_does_not_leak(
 ):
     other_ws_id = uuid.uuid4()
     other_proj_id = uuid.uuid4()
-    other_issue = await insert_issue(session_factory, other_ws_id, other_proj_id, title="Secret Issue")
+    other_issue = await insert_issue(
+        session_factory, other_ws_id, other_proj_id, title="Secret Issue"
+    )
 
     # Forged cursor containing other tenant's issue ID
-    forged_cursor = encode_issue_cursor(datetime(2099, 1, 1, tzinfo=timezone.utc), other_issue)
+    forged_cursor = encode_issue_cursor(datetime(2099, 1, 1, tzinfo=UTC), other_issue)
 
     # Caller requests their own project with forged cursor
     resp = await client.get(f"/api/v1/projects/{test_project_id}/issues?cursor={forged_cursor}")
@@ -419,7 +449,9 @@ async def test_list_items_omit_stack_frames_and_context_while_detail_includes(
     assert "workspace_id" not in ev_item
 
     # 2. Event detail DOES have stack_frames and context
-    resp_detail = await client.get(f"/api/v1/projects/{test_project_id}/issues/{issue_id}/events/{event_id}")
+    resp_detail = await client.get(
+        f"/api/v1/projects/{test_project_id}/issues/{issue_id}/events/{event_id}"
+    )
     assert resp_detail.status_code == 200
     detail = resp_detail.json()
     assert "stack_frames" in detail
@@ -441,7 +473,9 @@ async def test_patch_resolve_and_verify_in_db(
     test_project_id: uuid.UUID,
     test_user_id: uuid.UUID,
 ):
-    issue_id = await insert_issue(session_factory, test_workspace_id, test_project_id, status="unresolved")
+    issue_id = await insert_issue(
+        session_factory, test_workspace_id, test_project_id, status="unresolved"
+    )
 
     # PATCH to resolved
     resp = await client.patch(
@@ -472,7 +506,9 @@ async def test_patch_ignore_and_unresolve_clears_resolved_fields(
     test_workspace_id: uuid.UUID,
     test_project_id: uuid.UUID,
 ):
-    issue_id = await insert_issue(session_factory, test_workspace_id, test_project_id, status="unresolved")
+    issue_id = await insert_issue(
+        session_factory, test_workspace_id, test_project_id, status="unresolved"
+    )
 
     # 1. Resolve first
     await client.patch(
@@ -522,7 +558,9 @@ async def test_patch_idempotent_no_op(
     test_workspace_id: uuid.UUID,
     test_project_id: uuid.UUID,
 ):
-    issue_id = await insert_issue(session_factory, test_workspace_id, test_project_id, status="unresolved")
+    issue_id = await insert_issue(
+        session_factory, test_workspace_id, test_project_id, status="unresolved"
+    )
 
     # Resolve
     resp1 = await client.patch(
@@ -550,8 +588,8 @@ async def test_patch_never_touches_consumer_columns(
     test_workspace_id: uuid.UUID,
     test_project_id: uuid.UUID,
 ):
-    t_first = datetime(2026, 10, 30, 8, 0, 0, tzinfo=timezone.utc)
-    t_last = datetime(2026, 10, 30, 9, 0, 0, tzinfo=timezone.utc)
+    t_first = datetime(2026, 10, 30, 8, 0, 0, tzinfo=UTC)
+    t_last = datetime(2026, 10, 30, 9, 0, 0, tzinfo=UTC)
     issue_id = await insert_issue(
         session_factory,
         workspace_id=test_workspace_id,
@@ -600,7 +638,9 @@ async def test_patch_on_other_workspace_returns_404_and_unchanged(
     test_project_id: uuid.UUID,
 ):
     other_ws = uuid.uuid4()
-    other_issue = await insert_issue(session_factory, other_ws, test_project_id, status="unresolved")
+    other_issue = await insert_issue(
+        session_factory, other_ws, test_project_id, status="unresolved"
+    )
 
     resp = await client.patch(
         f"/api/v1/projects/{test_project_id}/issues/{other_issue}",
@@ -669,6 +709,7 @@ async def test_token_without_workspace_claim_returns_403(
     test_project_id: uuid.UUID,
 ):
     from fastapi import HTTPException, status
+
     app = create_app()
 
     # Simulate token valid for user, but lacking an active workspace claim
@@ -681,9 +722,9 @@ async def test_token_without_workspace_claim_returns_403(
     app.dependency_overrides[get_principal] = _no_workspace_auth
 
     from httpx import ASGITransport, AsyncClient
+
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         resp = await ac.get(f"/api/v1/projects/{test_project_id}/issues")
         assert resp.status_code == 403
         assert resp.json()["detail"] == "You do not have permission to access this resource"
-

@@ -15,8 +15,6 @@ from app.auth.dependencies import AuthContext, current_user
 from app.auth.schemas import (
     CurrentUserResponse,
     LoginRequest,
-    LogoutRequest,
-    RefreshRequest,
     ResendVerificationRequest,
     ResendVerificationResponse,
     SignupRequest,
@@ -25,7 +23,6 @@ from app.auth.schemas import (
     UpdatedCurrentUserResponse,
     UserResponse,
     VerifyEmailRequest,
-    VerifyEmailResponse,
 )
 from app.auth.security import (
     EmailAlreadyRegistered,
@@ -57,9 +54,7 @@ async def signup(
 ) -> UserResponse:
     service = AuthService(session, email_sender=email_sender)
     try:
-        user, workspace = await service.signup(
-            payload, background_tasks=background_tasks
-        )
+        user, workspace = await service.signup(payload, background_tasks=background_tasks)
         return UserResponse(
             id=user.id,
             email=user.email,
@@ -122,9 +117,7 @@ async def resend_verification(
 ) -> ResendVerificationResponse:
     service = AuthService(session, email_sender=email_sender)
     try:
-        return await service.resend_verification(
-            payload, background_tasks=background_tasks
-        )
+        return await service.resend_verification(payload, background_tasks=background_tasks)
     except (VerificationCooldown, VerificationHourlyCapExceeded) as exc:
         headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else None
         raise HTTPException(

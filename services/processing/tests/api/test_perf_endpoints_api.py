@@ -1,14 +1,10 @@
-import base64
-from datetime import datetime, timedelta, timezone
-import json
 import uuid
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from faultline_auth import Principal, get_principal
-from app.main import create_app
 from app.perf.models import MetricBucket
 
 
@@ -60,7 +56,7 @@ async def test_list_endpoints_happy_path(
     test_workspace_id: uuid.UUID,
     test_project_id: uuid.UUID,
 ) -> None:
-    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=UTC)
     # Endpoint 1: /payments POST (higher latency)
     await insert_bucket(
         session_factory,
@@ -115,7 +111,7 @@ async def test_list_endpoints_empty(
     client: AsyncClient,
     test_project_id: uuid.UUID,
 ) -> None:
-    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=UTC)
     from_time = (now - timedelta(hours=1)).isoformat()
     to_time = (now + timedelta(hours=1)).isoformat()
 
@@ -133,7 +129,7 @@ async def test_list_endpoints_validation_errors(
     client: AsyncClient,
     test_project_id: uuid.UUID,
 ) -> None:
-    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=UTC)
 
     # from >= to
     response = await client.get(
@@ -160,7 +156,7 @@ async def test_endpoint_detail_missing_params(
     client: AsyncClient,
     test_project_id: uuid.UUID,
 ) -> None:
-    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=UTC)
     # Missing route and method
     response = await client.get(
         f"/api/v1/projects/{test_project_id}/performance/endpoint-detail",
@@ -180,7 +176,7 @@ async def test_endpoint_detail_not_found(
     client: AsyncClient,
     test_project_id: uuid.UUID,
 ) -> None:
-    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=UTC)
     response = await client.get(
         f"/api/v1/projects/{test_project_id}/performance/endpoint-detail",
         params={
@@ -201,7 +197,7 @@ async def test_endpoint_detail_happy_path_and_null_status_counts(
     test_workspace_id: uuid.UUID,
     test_project_id: uuid.UUID,
 ) -> None:
-    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=UTC)
     # Row 1 with status counts and release v1.0.0
     await insert_bucket(
         session_factory,
@@ -276,7 +272,7 @@ async def test_endpoint_detail_release_filter_isolation(
     test_workspace_id: uuid.UUID,
     test_project_id: uuid.UUID,
 ) -> None:
-    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=UTC)
     await insert_bucket(
         session_factory,
         workspace_id=test_workspace_id,
@@ -334,7 +330,7 @@ async def test_workspace_isolation(
     test_workspace_id: uuid.UUID,
     test_project_id: uuid.UUID,
 ) -> None:
-    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=UTC)
     foreign_workspace_id = uuid.uuid4()
 
     # Insert data belonging to another workspace for the same project_id
@@ -377,7 +373,7 @@ async def test_unauthenticated_request_fails(
     unauth_client: AsyncClient,
     test_project_id: uuid.UUID,
 ) -> None:
-    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=UTC)
     from_time = (now - timedelta(hours=1)).isoformat()
     to_time = (now + timedelta(hours=1)).isoformat()
 
@@ -421,7 +417,7 @@ async def test_performance_summary_happy_path_and_filters(
     test_workspace_id: uuid.UUID,
     test_project_id: uuid.UUID,
 ) -> None:
-    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=UTC)
     await insert_bucket(
         session_factory,
         workspace_id=test_workspace_id,
@@ -488,7 +484,7 @@ async def test_performance_summary_and_timeseries_validation(
     client: AsyncClient,
     test_project_id: uuid.UUID,
 ) -> None:
-    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=UTC)
     from_time = (now - timedelta(hours=1)).isoformat()
     to_time = (now + timedelta(hours=1)).isoformat()
 
@@ -538,7 +534,7 @@ async def test_performance_timeseries_happy_path(
     test_project_id: uuid.UUID,
 ) -> None:
     # 1 hour window -> interval should be 60 seconds
-    base_time = datetime(2026, 11, 12, 12, 0, 0, tzinfo=timezone.utc)
+    base_time = datetime(2026, 11, 12, 12, 0, 0, tzinfo=UTC)
     t1 = base_time + timedelta(minutes=5)
     await insert_bucket(
         session_factory,
@@ -587,7 +583,7 @@ async def test_workspace_isolation_summary_and_timeseries(
 ) -> None:
     # Insert for other workspace
     other_workspace_id = uuid.uuid4()
-    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 11, 12, 12, 0, 0, tzinfo=UTC)
     await insert_bucket(
         session_factory,
         workspace_id=other_workspace_id,
@@ -613,4 +609,3 @@ async def test_workspace_isolation_summary_and_timeseries(
         params={"from": from_time, "to": to_time},
     )
     assert res_timeseries.status_code == 404
-

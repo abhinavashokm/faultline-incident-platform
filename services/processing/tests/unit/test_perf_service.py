@@ -1,10 +1,9 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.messaging.consumer import PermanentError
 from app.perf.schemas import EventEnvelope, NormalizedPerformanceBatch, RouteMetric
 from app.perf.service import PerfService, pre_aggregate_metrics
 
@@ -59,13 +58,13 @@ async def test_process_batch_idempotency_skip():
         event_id=batch_id,
         workspace_id=workspace_id,
         project_id=project_id,
-        received_at=datetime.now(timezone.utc),
+        received_at=datetime.now(UTC),
         payload=NormalizedPerformanceBatch(
             batch_id=batch_id,
             environment="production",
             release="1.0.0",
-            interval_start=datetime(2026, 11, 12, 10, 0, 15, tzinfo=timezone.utc),
-            interval_end=datetime(2026, 11, 12, 10, 0, 25, tzinfo=timezone.utc),
+            interval_start=datetime(2026, 11, 12, 10, 0, 15, tzinfo=UTC),
+            interval_end=datetime(2026, 11, 12, 10, 0, 25, tzinfo=UTC),
             metrics=[],
         ),
     )
@@ -122,13 +121,13 @@ async def test_process_batch_minute_truncation_and_upsert():
         event_id=batch_id,
         workspace_id=workspace_id,
         project_id=project_id,
-        received_at=datetime.now(timezone.utc),
+        received_at=datetime.now(UTC),
         payload=NormalizedPerformanceBatch(
             batch_id=batch_id,
             environment="production",
             release="1.2.0",
-            interval_start=datetime(2026, 11, 12, 10, 5, 45, tzinfo=timezone.utc),
-            interval_end=datetime(2026, 11, 12, 10, 5, 55, tzinfo=timezone.utc),
+            interval_start=datetime(2026, 11, 12, 10, 5, 45, tzinfo=UTC),
+            interval_end=datetime(2026, 11, 12, 10, 5, 55, tzinfo=UTC),
             metrics=[metric],
         ),
     )
@@ -159,7 +158,7 @@ async def test_process_batch_minute_truncation_and_upsert():
 
         call_args = mock_upsert.call_args[0][0]
         # Verify 1-minute bucket truncation (second=0, microsecond=0)
-        assert call_args["bucket_start"] == datetime(2026, 11, 12, 10, 5, 0, tzinfo=timezone.utc)
+        assert call_args["bucket_start"] == datetime(2026, 11, 12, 10, 5, 0, tzinfo=UTC)
         assert call_args["service"] == ""
         assert call_args["route_template"] == "/checkout"
         assert call_args["http_method"] == "POST"

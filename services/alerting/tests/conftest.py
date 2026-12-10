@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 
 import pytest
 import pytest_asyncio
+from faultline_auth import Principal, get_principal
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
@@ -14,10 +15,9 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.pool import NullPool
 
-from faultline_auth import Principal, get_principal
 from app.core.config import settings
 from app.core.db import get_session
-from app.delivery.email import EmailSender, get_email_sender
+from app.delivery.email import get_email_sender
 from app.main import create_app
 
 TEST_DB_URL = os.getenv(

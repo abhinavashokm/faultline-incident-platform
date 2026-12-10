@@ -1,5 +1,6 @@
-from datetime import datetime, timezone
 import uuid
+from datetime import UTC, datetime
+
 import pytest
 from pydantic import ValidationError
 
@@ -10,7 +11,7 @@ def test_message_truncation():
     raw_message = "A" * 3000
     event = ErrorEventIngestRequest(
         event_id=uuid.uuid4(),
-        occurred_at=datetime.now(timezone.utc),
+        occurred_at=datetime.now(UTC),
         exception_type="ValueError",
         message=raw_message,
     )
@@ -21,7 +22,7 @@ def test_message_truncation():
 def test_http_method_normalization():
     event = ErrorEventIngestRequest(
         event_id=uuid.uuid4(),
-        occurred_at=datetime.now(timezone.utc),
+        occurred_at=datetime.now(UTC),
         exception_type="ValueError",
         http_method=" get ",
     )
@@ -30,7 +31,7 @@ def test_http_method_normalization():
     with pytest.raises(ValidationError):
         ErrorEventIngestRequest(
             event_id=uuid.uuid4(),
-            occurred_at=datetime.now(timezone.utc),
+            occurred_at=datetime.now(UTC),
             exception_type="ValueError",
             http_method="VERYLONGMETHODNAME",
         )
@@ -39,7 +40,7 @@ def test_http_method_normalization():
 def test_environment_normalization():
     event = ErrorEventIngestRequest(
         event_id=uuid.uuid4(),
-        occurred_at=datetime.now(timezone.utc),
+        occurred_at=datetime.now(UTC),
         exception_type="ValueError",
         environment=" PRODUCTION-EU_01 ",
     )
@@ -49,7 +50,7 @@ def test_environment_normalization():
     with pytest.raises(ValidationError):
         ErrorEventIngestRequest(
             event_id=uuid.uuid4(),
-            occurred_at=datetime.now(timezone.utc),
+            occurred_at=datetime.now(UTC),
             exception_type="ValueError",
             environment="production.staging@eu",
         )
@@ -59,7 +60,7 @@ def test_status_code_smallint_validation():
     # Valid smallints
     event = ErrorEventIngestRequest(
         event_id=uuid.uuid4(),
-        occurred_at=datetime.now(timezone.utc),
+        occurred_at=datetime.now(UTC),
         exception_type="ValueError",
         status_code=500,
     )
@@ -69,7 +70,7 @@ def test_status_code_smallint_validation():
     with pytest.raises(ValidationError):
         ErrorEventIngestRequest(
             event_id=uuid.uuid4(),
-            occurred_at=datetime.now(timezone.utc),
+            occurred_at=datetime.now(UTC),
             exception_type="ValueError",
             status_code=65535,
         )
@@ -77,12 +78,11 @@ def test_status_code_smallint_validation():
 
 def test_stack_frames_cap():
     frames = [
-        StackFrame(file=f"file_{i}.py", function="run", line=i, in_app=True)
-        for i in range(150)
+        StackFrame(file=f"file_{i}.py", function="run", line=i, in_app=True) for i in range(150)
     ]
     event = ErrorEventIngestRequest(
         event_id=uuid.uuid4(),
-        occurred_at=datetime.now(timezone.utc),
+        occurred_at=datetime.now(UTC),
         exception_type="ValueError",
         stack_frames=frames,
     )
@@ -96,7 +96,7 @@ def test_user_hash_and_lengths():
     valid_hash = "a" * 64
     event = ErrorEventIngestRequest(
         event_id=uuid.uuid4(),
-        occurred_at=datetime.now(timezone.utc),
+        occurred_at=datetime.now(UTC),
         exception_type="ValueError",
         user_hash=valid_hash,
     )
@@ -105,8 +105,7 @@ def test_user_hash_and_lengths():
     with pytest.raises(ValidationError):
         ErrorEventIngestRequest(
             event_id=uuid.uuid4(),
-            occurred_at=datetime.now(timezone.utc),
+            occurred_at=datetime.now(UTC),
             exception_type="ValueError",
             user_hash="a" * 65,
         )
-

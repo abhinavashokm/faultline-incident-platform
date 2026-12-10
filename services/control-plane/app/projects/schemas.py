@@ -119,9 +119,7 @@ class ProjectSettingsUpdateRequest(BaseModel):
             seen: set[int] = set()
             for code in codes:
                 if not (100 <= code <= 599):
-                    raise ValueError(
-                        f"HTTP status code {code} must be between 100 and 599"
-                    )
+                    raise ValueError(f"HTTP status code {code} must be between 100 and 599")
                 if code not in seen:
                     seen.add(code)
                     deduped.append(code)

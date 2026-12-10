@@ -5,7 +5,7 @@ from typing import Any
 from faultline._internal import logger, safe_call
 from faultline.client import Client, get_client, set_client
 from faultline.config import Config
-from faultline.dsn import Dsn, DsnError, parse_dsn
+from faultline.dsn import Dsn, DsnError
 from faultline.integrations.excepthook import install_excepthooks
 
 __version__ = "0.1.0"
@@ -101,4 +101,3 @@ def close(timeout: float = 2.0) -> None:
     if client is not None:
         client.close(timeout=timeout)
         set_client(None)
-

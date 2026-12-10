@@ -1,5 +1,6 @@
 import time
-from typing import Any, Callable, Coroutine
+from collections.abc import Callable, Coroutine
+from typing import Any
 
 from faultline._internal import logger
 from faultline.client import Client, get_client
@@ -36,7 +37,11 @@ def build_request_context(scope: Scope) -> dict[str, Any]:
         query_string = raw_query.decode("latin-1", errors="replace")
 
     client_info = scope.get("client")
-    client_ip = client_info[0] if (isinstance(client_info, (list, tuple)) and len(client_info) > 0) else None
+    client_ip = (
+        client_info[0]
+        if (isinstance(client_info, (list, tuple)) and len(client_info) > 0)
+        else None
+    )
 
     return {
         "url": scope.get("path", ""),
@@ -64,7 +69,7 @@ class FaultlineASGIMiddleware:
         """
         route = scope.get("route")
         if route is not None and hasattr(route, "path"):
-            return getattr(route, "path")
+            return route.path
         return None
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
@@ -126,6 +131,7 @@ class FaultlineASGIMiddleware:
         """Record request duration and metrics for batched performance telemetry."""
         try:
             from faultline.performance import record_request
+
             record_request(
                 method=method,
                 route_template=route_template,
@@ -135,4 +141,3 @@ class FaultlineASGIMiddleware:
             )
         except Exception as exc:
             logger.debug("Failed to record performance metric: %s", exc)
-

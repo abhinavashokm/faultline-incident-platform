@@ -1,5 +1,5 @@
 from collections.abc import AsyncIterator
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import pytest
@@ -83,12 +83,12 @@ async def test_channel_and_rule_isolation(
     created = await client.post(rules_url, json=payload)
     assert created.status_code == 201
     rule_url = f"{rules_url}/{created.json()['id']}"
-    assert (await other_workspace_client.patch(rule_url, json={"name": "Changed"})).status_code == 404
+    assert (
+        await other_workspace_client.patch(rule_url, json={"name": "Changed"})
+    ).status_code == 404
     assert (await other_workspace_client.delete(rule_url)).status_code == 404
 
-    rejected = await client.patch(
-        rule_url, json={"name": "Changed", "channel_ids": [str(uuid4())]}
-    )
+    rejected = await client.patch(rule_url, json={"name": "Changed", "channel_ids": [str(uuid4())]})
     assert rejected.status_code == 422
     assert (await client.get(rules_url)).json()["items"] == [created.json()]
 
@@ -124,13 +124,15 @@ async def test_evaluator_scopes_rules_and_persists_delivery_workspace(
             issue_id=uuid4(),
             title="Test issue",
             level="error",
-            first_seen=datetime.now(timezone.utc),
+            first_seen=datetime.now(UTC),
         ),
     )
     assert await AlertEvaluationService(session_factory).handle_issue_created(event)
 
     async with session_factory() as session:
-        alert = (await session.scalars(select(Alert).where(Alert.project_id == test_project_id))).one()
+        alert = (
+            await session.scalars(select(Alert).where(Alert.project_id == test_project_id))
+        ).one()
         assert alert.rule_id == UUID(rule.json()["id"])
         assert alert.workspace_id == test_workspace_id
         state = await session.get(AlertState, alert.state_id)

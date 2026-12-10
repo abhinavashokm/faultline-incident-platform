@@ -40,8 +40,12 @@ class NotificationChannelRepository:
         )
 
     async def get_by_project(
-        self, workspace_id: uuid.UUID, project_id: uuid.UUID, channel_id: uuid.UUID,
-        *, for_update: bool = False,
+        self,
+        workspace_id: uuid.UUID,
+        project_id: uuid.UUID,
+        channel_id: uuid.UUID,
+        *,
+        for_update: bool = False,
     ) -> NotificationChannel | None:
         query = select(NotificationChannel).where(
             *self._channel_scope(workspace_id, project_id, channel_id)

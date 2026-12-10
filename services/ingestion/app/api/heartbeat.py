@@ -3,8 +3,8 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
-
 from faultline_auth import Principal, get_principal
+
 from app.adapters.heartbeat_store import HeartbeatStore
 from app.adapters.key_resolver import (
     InvalidKeyError,

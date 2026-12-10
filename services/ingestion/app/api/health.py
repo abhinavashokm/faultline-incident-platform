@@ -1,8 +1,8 @@
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
 import redis.asyncio as redis
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.adapters.kafka import KafkaProducerAdapter
 from app.dependencies import get_kafka_producer, get_redis_client
@@ -50,4 +50,3 @@ async def readyz(
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         detail=f"Service not ready: {'; '.join(reasons)}",
     )
-

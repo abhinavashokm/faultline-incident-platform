@@ -26,9 +26,7 @@ class InternalKeyService:
         self.session = session
         self.repository = InternalKeyRepository(session)
 
-    async def resolve_ingest_key(
-        self, project_api_key: str
-    ) -> ProjectKeyResolutionResponse | None:
+    async def resolve_ingest_key(self, project_api_key: str) -> ProjectKeyResolutionResponse | None:
         cleaned_key = project_api_key.strip()
         if not cleaned_key:
             return None
@@ -72,4 +70,3 @@ class InternalKeyService:
             key_type="ingest",
             active=True,
         )
-

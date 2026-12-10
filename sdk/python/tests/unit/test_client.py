@@ -1,10 +1,9 @@
-import os
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
+
 import pytest
 
 import faultline
-from faultline.client import Client, get_client, set_client
-from faultline.config import Config
+from faultline.client import get_client, set_client
 from faultline.dsn import DsnError
 
 
@@ -60,7 +59,9 @@ def test_sdk_internal_exceptions_never_reach_host_app():
     assert client is not None
 
     # Force an unexpected internal error inside client.transport.send
-    with patch.object(client.transport, "send", side_effect=RuntimeError("Simulated SDK explosion")):
+    with patch.object(
+        client.transport, "send", side_effect=RuntimeError("Simulated SDK explosion")
+    ):
         # Must return None and NOT raise RuntimeError
         result = faultline.capture_exception(Exception("host app error"))
         assert result is None

@@ -7,7 +7,7 @@ from app.core.config import settings
 
 
 class _ControlPlaneKeyProvider(StaticKeyProvider):
-    """StaticKeyProvider that lazily retrieves settings public key to support runtime configuration."""
+    """StaticKeyProvider that lazily retrieves settings public key for runtime config."""
 
     def __init__(self) -> None:
         pass

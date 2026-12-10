@@ -1,11 +1,12 @@
 from typing import Literal
+
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     """Configuration for API Gateway edge service.
-    
+
     Every value can be overridden with an environment variable prefixed with GATEWAY_,
     e.g. GATEWAY_UPSTREAM_CONTROL_PLANE_URL.
     """
@@ -144,7 +145,9 @@ class Settings(BaseSettings):
             raise ValueError("Must be strictly positive")
         return value
 
-    @field_validator("upstream_control_plane_url", "upstream_ingestion_url", "upstream_processing_url")
+    @field_validator(
+        "upstream_control_plane_url", "upstream_ingestion_url", "upstream_processing_url"
+    )
     @classmethod
     def validate_url(cls, value: str) -> str:
         value = value.strip()

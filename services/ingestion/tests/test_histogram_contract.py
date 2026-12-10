@@ -5,7 +5,7 @@ from httpx import AsyncClient
 from pydantic import ValidationError
 
 from app.histograms import HISTOGRAM_BUCKETS
-from app.schemas.performance import PerformanceBatchIngestRequest, RouteMetric
+from app.schemas.performance import RouteMetric
 
 
 def test_v1_buckets():

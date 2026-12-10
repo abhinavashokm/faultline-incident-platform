@@ -2,22 +2,18 @@ from __future__ import annotations
 
 import tempfile
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
 import jwt
 import pytest
 from fastapi import Depends, FastAPI
-from httpx import ASGITransport, AsyncClient
-
 from faultline_auth import (
     AuthConfigurationError,
     AuthContext,
     AuthDependencies,
     AuthSettings,
-    InvalidToken,
-    InvalidWorkspaceClaim,
     KeysUnavailable,
     Principal,
     StaticKeyProvider,
@@ -28,6 +24,7 @@ from faultline_auth import (
     get_token_verifier,
     reset_auth_cache,
 )
+from httpx import ASGITransport, AsyncClient
 
 
 def make_test_jwt(
@@ -44,7 +41,7 @@ def make_test_jwt(
     exp_delta=timedelta(minutes=15),
     alg="RS256",
 ):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "iss": issuer,
         "aud": audience,
@@ -82,12 +79,16 @@ def test_settings_unsupported_provider():
 
 def test_settings_missing_issuer():
     with pytest.raises(AuthConfigurationError, match="issuer is required"):
-        AuthSettings(provider="static", issuer="", audience="aud", public_key_path="p", jwt_key_id="k")
+        AuthSettings(
+            provider="static", issuer="", audience="aud", public_key_path="p", jwt_key_id="k"
+        )
 
 
 def test_settings_missing_audience():
     with pytest.raises(AuthConfigurationError, match="audience is required"):
-        AuthSettings(provider="static", issuer="iss", audience="", public_key_path="p", jwt_key_id="k")
+        AuthSettings(
+            provider="static", issuer="iss", audience="", public_key_path="p", jwt_key_id="k"
+        )
 
 
 def test_settings_jwks_missing_url():
@@ -97,12 +98,16 @@ def test_settings_jwks_missing_url():
 
 def test_settings_static_missing_path():
     with pytest.raises(AuthConfigurationError, match="public_key_path is required"):
-        AuthSettings(provider="static", issuer="iss", audience="aud", public_key_path=None, jwt_key_id="k")
+        AuthSettings(
+            provider="static", issuer="iss", audience="aud", public_key_path=None, jwt_key_id="k"
+        )
 
 
 def test_settings_static_missing_kid():
     with pytest.raises(AuthConfigurationError, match="jwt_key_id is required"):
-        AuthSettings(provider="static", issuer="iss", audience="aud", public_key_path="p", jwt_key_id=None)
+        AuthSettings(
+            provider="static", issuer="iss", audience="aud", public_key_path="p", jwt_key_id=None
+        )
 
 
 def test_settings_from_env_valid_static():
@@ -257,7 +262,7 @@ def test_principal_from_context_with_workspace():
         role="admin",
         session_id=sid,
         token_id="tok-1",
-        expires_at=datetime.now(timezone.utc),
+        expires_at=datetime.now(UTC),
     )
     p = Principal.from_context(ctx)
     assert p.user_id == uid
@@ -274,7 +279,7 @@ def test_principal_from_context_without_workspace():
         role="admin",
         session_id=None,
         token_id="tok-1",
-        expires_at=datetime.now(timezone.utc),
+        expires_at=datetime.now(UTC),
     )
     with pytest.raises(ValueError, match="missing workspace_id"):
         Principal.from_context(ctx)
@@ -326,7 +331,9 @@ async def test_get_principal_missing_credentials(test_app):
 async def test_get_principal_invalid_token(test_app, rsa_keypair, monkeypatch):
     reset_auth_cache()
     kp = StaticKeyProvider(rsa_keypair["public_pem"], rsa_keypair["kid"])
-    verifier = TokenVerifier(kp, issuer="faultline-control-plane", audience="faultline", leeway_seconds=0)
+    verifier = TokenVerifier(
+        kp, issuer="faultline-control-plane", audience="faultline", leeway_seconds=0
+    )
 
     # Monkeypatch get_token_verifier to return our verifier
     monkeypatch.setattr("faultline_auth.dependencies.get_token_verifier", lambda: verifier)
@@ -339,7 +346,9 @@ async def test_get_principal_invalid_token(test_app, rsa_keypair, monkeypatch):
             workspace_id=uuid.uuid4(),
             exp_delta=timedelta(seconds=-10),
         )
-        res = await client.get("/test/principal", headers={"Authorization": f"Bearer {expired_token}"})
+        res = await client.get(
+            "/test/principal", headers={"Authorization": f"Bearer {expired_token}"}
+        )
         assert res.status_code == 401
         assert res.headers.get("www-authenticate") == "Bearer"
         assert res.json()["detail"] == "Missing or invalid credentials"
@@ -376,7 +385,9 @@ async def test_get_principal_invalid_workspace_claim(test_app, rsa_keypair, monk
     monkeypatch.setattr("faultline_auth.dependencies.get_token_verifier", lambda: verifier)
 
     # Token with non-UUID workspace_id
-    token = make_test_jwt(rsa_keypair["private_key"], kid=rsa_keypair["kid"], workspace_id="not-a-valid-uuid")
+    token = make_test_jwt(
+        rsa_keypair["private_key"], kid=rsa_keypair["kid"], workspace_id="not-a-valid-uuid"
+    )
 
     async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
         res = await client.get("/test/principal", headers={"Authorization": f"Bearer {token}"})
@@ -390,7 +401,9 @@ async def test_get_principal_keys_unavailable(test_app, monkeypatch):
         async def get_key(self, kid: str):
             raise KeysUnavailable("Remote JWKS endpoint down")
 
-    verifier = TokenVerifier(FailingProvider(), issuer="faultline-control-plane", audience="faultline")
+    verifier = TokenVerifier(
+        FailingProvider(), issuer="faultline-control-plane", audience="faultline"
+    )
     monkeypatch.setattr("faultline_auth.dependencies.get_token_verifier", lambda: verifier)
 
     token = "eyJhbGciOiJSUzI1NiIsImtpZCI6ImRldi0xIn0.eyJzdWIiOiIxIn0.c2ln"
@@ -409,7 +422,9 @@ async def test_get_principal_auth_config_error_at_request_time(test_app, monkeyp
     monkeypatch.setattr("faultline_auth.dependencies.get_token_verifier", bad_verifier)
 
     async with AsyncClient(transport=ASGITransport(app=test_app), base_url="http://test") as client:
-        res = await client.get("/test/principal", headers={"Authorization": "Bearer valid.token.structure"})
+        res = await client.get(
+            "/test/principal", headers={"Authorization": "Bearer valid.token.structure"}
+        )
         assert res.status_code == 500
         assert res.json()["detail"] == "Internal server error"
 
@@ -463,12 +478,15 @@ async def test_get_principal_success(test_app, rsa_keypair, monkeypatch):
 @pytest.mark.asyncio
 async def test_current_user_no_exception_leak(rsa_keypair):
     kp = StaticKeyProvider(rsa_keypair["public_pem"], rsa_keypair["kid"])
-    verifier = TokenVerifier(kp, issuer="faultline-control-plane", audience="faultline", leeway_seconds=0)
+    verifier = TokenVerifier(
+        kp, issuer="faultline-control-plane", audience="faultline", leeway_seconds=0
+    )
     deps = AuthDependencies(verifier)
+    current_user_dep = deps.current_user()
     app = FastAPI()
 
     @app.get("/test/user")
-    async def user_endpoint(ctx: AuthContext = Depends(deps.current_user())):
+    async def user_endpoint(ctx: AuthContext = Depends(current_user_dep)):
         return {"user_id": str(ctx.user_id)}
 
     expired_token = make_test_jwt(
@@ -486,4 +504,3 @@ async def test_current_user_no_exception_leak(rsa_keypair):
         assert "Signature verification failed" not in res.text
         assert "Token is expired" not in res.text
         assert "exp" not in res.text
-

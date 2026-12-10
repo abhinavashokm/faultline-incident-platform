@@ -24,4 +24,3 @@ def setup_logging(level: str = "INFO") -> None:
     root_logger.setLevel(level)
     root_logger.handlers.clear()
     root_logger.addHandler(handler)
-

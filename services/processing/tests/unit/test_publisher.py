@@ -1,12 +1,10 @@
-import asyncio
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 import pytest
-
 from faultline_events import IssueCreatedEvent
+
 from app.errors.schemas import ErrorEventPayload, EventEnvelope, StackFrame
 from app.errors.service import ErrorsService
 
@@ -55,7 +53,7 @@ def sample_envelope() -> EventEnvelope[ErrorEventPayload]:
     event_id = uuid4()
     workspace_id = uuid4()
     project_id = uuid4()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = ErrorEventPayload(
         event_id=event_id,
         occurred_at=now,
@@ -136,7 +134,9 @@ async def test_repeat_occurrence_of_existing_issue_publishes_nothing(sample_enve
 
 
 @pytest.mark.asyncio
-async def test_publisher_failure_does_not_corrupt_or_fail_committed_issue_write(sample_envelope, monkeypatch):
+async def test_publisher_failure_does_not_corrupt_or_fail_committed_issue_write(
+    sample_envelope, monkeypatch
+):
     publisher = FakeIssueEventPublisher(should_fail=True)
     fake_session = FakeSession(is_new=True)
 

@@ -67,4 +67,3 @@ def test_context_byte_cap():
         pass
 
     assert cap_context({"bad": BadObj()}, max_bytes=1024) == {"_truncated": True}
-

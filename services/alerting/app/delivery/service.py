@@ -4,7 +4,7 @@ import logging
 import secrets
 import uuid
 from collections.abc import Sequence
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 from cryptography.fernet import Fernet, InvalidToken
@@ -53,36 +53,37 @@ async def _send_channel_confirmation_email_task(
     status_text = "Enabled" if enabled else "Disabled"
 
     text_body = (
-        f'Faultline Notification Channel Added\n\n'
+        f"Faultline Notification Channel Added\n\n"
         f'The notification channel "{clean_name}" has been added to Faultline.\n\n'
-        f'Details:\n'
-        f'- Channel Name: {clean_name}\n'
-        f'- Project ID: {project_id}\n'
-        f'- Status: {status_text}\n'
-        f'- Created By: {created_by}\n'
-        f'- Created At (UTC): {created_at_utc}\n\n'
-        f'If you did not expect this, contact your workspace admin.\n'
+        f"Details:\n"
+        f"- Channel Name: {clean_name}\n"
+        f"- Project ID: {project_id}\n"
+        f"- Status: {status_text}\n"
+        f"- Created By: {created_by}\n"
+        f"- Created At (UTC): {created_at_utc}\n\n"
+        f"If you did not expect this, contact your workspace admin.\n"
     )
 
     escaped_name = html.escape(clean_name)
     escaped_created_by = html.escape(created_by)
     escaped_status = html.escape(status_text)
     html_body = (
-        f'<!DOCTYPE html>\n'
-        f'<html>\n'
-        f'<body>\n'
-        f'<h2>Faultline Notification Channel Added</h2>\n'
-        f'<p>The notification channel <strong>"{escaped_name}"</strong> has been added to Faultline.</p>\n'
-        f'<ul>\n'
-        f'  <li><strong>Channel Name:</strong> {escaped_name}</li>\n'
-        f'  <li><strong>Project ID:</strong> {project_id}</li>\n'
-        f'  <li><strong>Status:</strong> {escaped_status}</li>\n'
-        f'  <li><strong>Created By:</strong> {escaped_created_by}</li>\n'
-        f'  <li><strong>Created At (UTC):</strong> {created_at_utc}</li>\n'
-        f'</ul>\n'
-        f'<p><em>If you did not expect this, contact your workspace admin.</em></p>\n'
-        f'</body>\n'
-        f'</html>'
+        f"<!DOCTYPE html>\n"
+        f"<html>\n"
+        f"<body>\n"
+        f"<h2>Faultline Notification Channel Added</h2>\n"
+        f'<p>The notification channel <strong>"{escaped_name}"</strong> '
+        "has been added to Faultline.</p>\n"
+        f"<ul>\n"
+        f"  <li><strong>Channel Name:</strong> {escaped_name}</li>\n"
+        f"  <li><strong>Project ID:</strong> {project_id}</li>\n"
+        f"  <li><strong>Status:</strong> {escaped_status}</li>\n"
+        f"  <li><strong>Created By:</strong> {escaped_created_by}</li>\n"
+        f"  <li><strong>Created At (UTC):</strong> {created_at_utc}</li>\n"
+        f"</ul>\n"
+        f"<p><em>If you did not expect this, contact your workspace admin.</em></p>\n"
+        f"</body>\n"
+        f"</html>"
     )
 
     try:
@@ -158,11 +159,15 @@ class NotificationChannelService:
         )
 
         # Trigger confirmation email only AFTER commit for email channels
-        if channel_in.channel_type == "email" and background_tasks is not None and email_sender is not None:
+        if (
+            channel_in.channel_type == "email"
+            and background_tasks is not None
+            and email_sender is not None
+        ):
             created_at_utc = (
-                created_channel.created_at.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+                created_channel.created_at.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
                 if created_channel.created_at
-                else datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+                else datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
             )
             created_by = str(creator_id) if creator_id else "Unknown"
 
@@ -179,7 +184,6 @@ class NotificationChannelService:
             )
 
         return created_channel
-
 
     async def update_channel(
         self,
@@ -201,7 +205,9 @@ class NotificationChannelService:
             if "auth" in channel_in.model_fields_set:
                 key = settings.webhook_encryption_key
                 if key is None or not channel.credentials_encrypted:
-                    raise HTTPException(status_code=503, detail="Webhook credentials are unavailable")
+                    raise HTTPException(
+                        status_code=503, detail="Webhook credentials are unavailable"
+                    )
                 try:
                     cipher = Fernet(key.get_secret_value())
                     credentials = json.loads(cipher.decrypt(channel.credentials_encrypted.encode()))
@@ -210,7 +216,9 @@ class NotificationChannelService:
                         json.dumps(credentials).encode()
                     ).decode("ascii")
                 except (ValueError, InvalidToken, TypeError):
-                    raise HTTPException(status_code=503, detail="Webhook credentials are unavailable") from None
+                    raise HTTPException(
+                        status_code=503, detail="Webhook credentials are unavailable"
+                    ) from None
             elif destination != channel.destination:
                 raise HTTPException(
                     status_code=422,
@@ -242,7 +250,9 @@ class NotificationChannelService:
         if channel is None:
             raise HTTPException(status_code=404, detail="Notification channel not found")
         if channel.channel_type not in {"email", "webhook"}:
-            raise HTTPException(status_code=409, detail="Channel type does not support test delivery")
+            raise HTTPException(
+                status_code=409, detail="Channel type does not support test delivery"
+            )
 
         # Release the read transaction before waiting for delivery.
         await self.session.commit()
@@ -290,20 +300,24 @@ class NotificationChannelService:
             raise HTTPException(status_code=503, detail="Webhook creation is unavailable") from None
 
         signing_secret = "whsec_" + secrets.token_urlsafe(32)
-        credentials = json.dumps({
-            "signing_secret": signing_secret,
-            "auth": _serialize_webhook_auth(channel_in),
-        })
-        channel = await self.repository.create(NotificationChannel(
-            id=uuid7(),
-            workspace_id=workspace_id,
-            project_id=project_id,
-            name=channel_in.name,
-            channel_type=channel_in.channel_type,
-            destination=str(channel_in.destination),
-            enabled=channel_in.enabled,
-            credentials_encrypted=cipher.encrypt(credentials.encode()).decode("ascii"),
-        ))
+        credentials = json.dumps(
+            {
+                "signing_secret": signing_secret,
+                "auth": _serialize_webhook_auth(channel_in),
+            }
+        )
+        channel = await self.repository.create(
+            NotificationChannel(
+                id=uuid7(),
+                workspace_id=workspace_id,
+                project_id=project_id,
+                name=channel_in.name,
+                channel_type=channel_in.channel_type,
+                destination=str(channel_in.destination),
+                enabled=channel_in.enabled,
+                credentials_encrypted=cipher.encrypt(credentials.encode()).decode("ascii"),
+            )
+        )
         response = WebhookChannelCreated(
             id=channel.id,
             name=channel.name,
@@ -325,7 +339,9 @@ class NotificationChannelService:
             async with httpx.AsyncClient(timeout=5.0) as client:
                 response = await client.get(url, headers={"Authorization": authorization})
         except httpx.RequestError:
-            raise HTTPException(status_code=503, detail="Project verification is unavailable") from None
+            raise HTTPException(
+                status_code=503, detail="Project verification is unavailable"
+            ) from None
         if response.status_code in (401, 403, 404):
             raise HTTPException(status_code=404, detail="Project not found")
         if response.status_code != 200:

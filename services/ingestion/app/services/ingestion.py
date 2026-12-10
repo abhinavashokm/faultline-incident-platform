@@ -1,8 +1,6 @@
 import asyncio
 import logging
-from datetime import datetime, timezone
-from typing import Any
-from uuid import UUID
+from datetime import UTC, datetime
 
 from faultline_events import EventEnvelope
 
@@ -149,7 +147,7 @@ class IngestionService:
         #     )
 
         # 3. Bounded in-flight concurrency (backpressure)
-        
+
         # Try to acquire semaphore without blocking indefinitely
         try:
             acquired = self.semaphore.locked() is False
@@ -175,7 +173,7 @@ class IngestionService:
 
         try:
             # 4. Construct server-derived metadata & normalized envelope
-            received_at = datetime.now(timezone.utc)
+            received_at = datetime.now(UTC)
             normalized_payload = NormalizedErrorEvent(
                 event_id=request.event_id,
                 occurred_at=request.occurred_at,
@@ -318,7 +316,7 @@ class IngestionService:
 
         try:
             # 4. Construct server-derived metadata & normalized envelope
-            received_at = datetime.now(timezone.utc)
+            received_at = datetime.now(UTC)
             normalized_payload = NormalizedPerformanceBatch(
                 batch_id=request.batch_id,
                 environment=request.environment,
@@ -348,7 +346,8 @@ class IngestionService:
             )
 
             logger.info(
-                "Performance batch accepted: batch_id=%s project_id=%s workspace_id=%s metrics_count=%d",
+                "Performance batch accepted: batch_id=%s project_id=%s "
+                "workspace_id=%s metrics_count=%d",
                 request.batch_id,
                 resolved.project_id,
                 resolved.workspace_id,
@@ -383,5 +382,3 @@ class IngestionService:
             ) from exc
         finally:
             self.semaphore.release()
-
-

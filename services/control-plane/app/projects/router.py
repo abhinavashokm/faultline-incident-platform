@@ -465,7 +465,9 @@ async def create_project_release(
 
     if not created:
         response.status_code = status.HTTP_200_OK
-    return ReleaseCreateResponse(id=release.id, version=release.version, commit_sha=release.commit_sha)
+    return ReleaseCreateResponse(
+        id=release.id, version=release.version, commit_sha=release.commit_sha
+    )
 
 
 @router.get("/{project_id}/releases", response_model=list[ReleaseListItem])

@@ -1,6 +1,7 @@
-import pytest
-import httpx
 from unittest.mock import AsyncMock, MagicMock
+
+import httpx
+import pytest
 
 from app.core.config import Settings
 from app.main import create_app
@@ -14,12 +15,16 @@ async def test_in_memory_rate_limit_exceeded_returns_429(
     mock_upstream: MockUpstreamState,
 ):
     # Set limit to 3 requests in 60s
-    settings = base_settings.model_copy(update={"rate_limit_requests": 3, "rate_limit_window_seconds": 60})
+    settings = base_settings.model_copy(
+        update={"rate_limit_requests": 3, "rate_limit_window_seconds": 60}
+    )
     app = create_app(custom_settings=settings)
     app.state.http_client = httpx.AsyncClient(transport=httpx.MockTransport(mock_upstream.handler))
     app.state.rate_limiter = MemoryRateLimiter(limit=3, window_seconds=60)
 
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
         # Request 1, 2, 3 should succeed
         for _ in range(3):
             resp = await client.get("/api/v1/projects")
@@ -39,12 +44,16 @@ async def test_health_endpoint_is_exempt_from_rate_limiting(
     mock_upstream: MockUpstreamState,
 ):
     # Set limit to 1 request
-    settings = base_settings.model_copy(update={"rate_limit_requests": 1, "rate_limit_window_seconds": 60})
+    settings = base_settings.model_copy(
+        update={"rate_limit_requests": 1, "rate_limit_window_seconds": 60}
+    )
     app = create_app(custom_settings=settings)
     app.state.http_client = httpx.AsyncClient(transport=httpx.MockTransport(mock_upstream.handler))
     app.state.rate_limiter = MemoryRateLimiter(limit=1, window_seconds=60)
 
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
         # 1st request consumes the limit for /api/v1/projects
         resp1 = await client.get("/api/v1/projects")
         assert resp1.status_code == 200
@@ -76,7 +85,9 @@ async def test_redis_failure_fails_open(
     app.state.http_client = httpx.AsyncClient(transport=httpx.MockTransport(mock_upstream.handler))
     app.state.rate_limiter = redis_limiter
 
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
         # Request should succeed despite Redis failure (fail open)
         resp = await client.get("/api/v1/projects")
         assert resp.status_code == 200
@@ -89,21 +100,33 @@ async def test_client_ip_determination_trust_forwarded_for(
 ):
     # With trust_forwarded_for=True, different XFF headers are separate IPs
     settings = base_settings.model_copy(
-        update={"rate_limit_requests": 1, "rate_limit_window_seconds": 60, "trust_forwarded_for": True}
+        update={
+            "rate_limit_requests": 1,
+            "rate_limit_window_seconds": 60,
+            "trust_forwarded_for": True,
+        }
     )
     app = create_app(custom_settings=settings)
     app.state.http_client = httpx.AsyncClient(transport=httpx.MockTransport(mock_upstream.handler))
     app.state.rate_limiter = MemoryRateLimiter(limit=1, window_seconds=60)
 
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test"
+    ) as client:
         # IP 1
-        resp_ip1 = await client.get("/api/v1/projects", headers={"X-Forwarded-For": "203.0.113.195"})
+        resp_ip1 = await client.get(
+            "/api/v1/projects", headers={"X-Forwarded-For": "203.0.113.195"}
+        )
         assert resp_ip1.status_code == 200
 
         # IP 1 again -> blocked
-        resp_ip1_again = await client.get("/api/v1/projects", headers={"X-Forwarded-For": "203.0.113.195"})
+        resp_ip1_again = await client.get(
+            "/api/v1/projects", headers={"X-Forwarded-For": "203.0.113.195"}
+        )
         assert resp_ip1_again.status_code == 429
 
         # IP 2 -> succeeds because it is a different client IP
-        resp_ip2 = await client.get("/api/v1/projects", headers={"X-Forwarded-For": "198.51.100.17"})
+        resp_ip2 = await client.get(
+            "/api/v1/projects", headers={"X-Forwarded-For": "198.51.100.17"}
+        )
         assert resp_ip2.status_code == 200

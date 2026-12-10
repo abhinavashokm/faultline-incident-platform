@@ -61,7 +61,10 @@ async def create_notification_channel(
     if isinstance(channel_in, WebhookChannelCreate):
         response.headers["Cache-Control"] = "no-store"
         return await service.create_webhook_channel(
-            principal.workspace_id, project_id, channel_in, request.headers.get("Authorization", ""),
+            principal.workspace_id,
+            project_id,
+            channel_in,
+            request.headers.get("Authorization", ""),
         )
     channel = await service.create_channel(
         workspace_id=principal.workspace_id,

@@ -1,5 +1,6 @@
-import pytest
 import httpx
+import pytest
+
 from tests.conftest import MockUpstreamState
 
 
@@ -201,4 +202,3 @@ async def test_oversized_body_returns_413(
     )
     assert resp_stream.status_code == 413
     assert resp_stream.json() == {"detail": "Request body too large"}
-

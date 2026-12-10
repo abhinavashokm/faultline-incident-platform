@@ -11,4 +11,3 @@ class ProjectKeyResolutionResponse(BaseModel):
     project_id: uuid.UUID
     key_type: Literal["ingest"] = "ingest"
     active: bool = True
-

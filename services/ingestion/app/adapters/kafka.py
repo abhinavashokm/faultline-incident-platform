@@ -1,8 +1,9 @@
 import asyncio
-from enum import Enum
 import logging
 import time
+from enum import StrEnum
 from typing import Protocol
+
 from aiokafka import AIOKafkaProducer
 
 from app.core.config import settings
@@ -10,7 +11,7 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 
-class ProducerState(str, Enum):
+class ProducerState(StrEnum):
     STOPPED = "STOPPED"
     STARTING = "STARTING"
     RUNNING = "RUNNING"
@@ -22,17 +23,13 @@ class KafkaPublishError(Exception):
 
 
 class KafkaProducerAdapter(Protocol):
-    async def start(self) -> None:
-        ...
+    async def start(self) -> None: ...
 
-    async def stop(self) -> None:
-        ...
+    async def stop(self) -> None: ...
 
-    async def publish(self, topic: str, key: bytes, value: bytes) -> None:
-        ...
+    async def publish(self, topic: str, key: bytes, value: bytes) -> None: ...
 
-    async def is_healthy(self) -> bool:
-        ...
+    async def is_healthy(self) -> bool: ...
 
 
 class AIOKafkaProducerAdapter:
@@ -61,9 +58,7 @@ class AIOKafkaProducerAdapter:
             else settings.kafka_reconnect_cooldown_seconds
         )
         self.compression_type = (
-            compression_type
-            if compression_type is not None
-            else settings.kafka_compression_type
+            compression_type if compression_type is not None else settings.kafka_compression_type
         )
         if self.compression_type == "none":
             self.compression_type = None
@@ -98,7 +93,10 @@ class AIOKafkaProducerAdapter:
 
             now = time.monotonic()
             elapsed_since_failure = now - self._last_failure_time
-            if self._state == ProducerState.FAILED and elapsed_since_failure < self.reconnect_cooldown_seconds:
+            if (
+                self._state == ProducerState.FAILED
+                and elapsed_since_failure < self.reconnect_cooldown_seconds
+            ):
                 remaining = self.reconnect_cooldown_seconds - elapsed_since_failure
                 raise KafkaPublishError(
                     f"Kafka producer reconnect cooldown active (retry in {remaining:.1f}s)"
@@ -157,7 +155,7 @@ class AIOKafkaProducerAdapter:
                 self._producer.send_and_wait(topic, value=value, key=key),
                 timeout=self.timeout_seconds,
             )
-        except asyncio.TimeoutError as exc:
+        except TimeoutError as exc:
             logger.error("Kafka send_and_wait timed out after %.2fs", self.timeout_seconds)
             self._state = ProducerState.FAILED
             self._last_failure_time = time.monotonic()
@@ -197,4 +195,3 @@ class FakeKafkaProducer:
 
     async def is_healthy(self) -> bool:
         return self._started and not self.should_fail
-

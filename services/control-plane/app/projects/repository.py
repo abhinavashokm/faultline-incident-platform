@@ -29,9 +29,7 @@ class ProjectRepository:
         result = await self.session.execute(query)
         return result.scalars().all()
 
-    async def get_project(
-        self, workspace_id: uuid.UUID, project_id: uuid.UUID
-    ) -> Project | None:
+    async def get_project(self, workspace_id: uuid.UUID, project_id: uuid.UUID) -> Project | None:
         query = select(Project).where(
             Project.workspace_id == workspace_id,
             Project.id == project_id,
@@ -125,7 +123,6 @@ class ProjectRepository:
         )
         result = await self.session.execute(stmt)
         return int(result.rowcount)  # type: ignore[attr-defined]
-
 
     async def get_active_release_key_prefix(
         self, workspace_id: uuid.UUID, project_id: uuid.UUID

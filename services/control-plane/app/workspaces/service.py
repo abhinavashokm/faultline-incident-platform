@@ -1,7 +1,6 @@
 import logging
 import re
 import secrets
-from typing import Sequence
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -103,4 +102,3 @@ async def create_personal_workspace(
     raise RuntimeError(
         f"Failed to create personal workspace for user {user.id} after {max_attempts} attempts"
     )
-

@@ -25,7 +25,7 @@ async def run_consumer(
     stop_event: asyncio.Event | None = None,
     consumer: Any | None = None,
 ) -> None:
-    """Run single-message Kafka consumer with retry backoff and offset commit after DB transaction."""
+    """Run single-message Kafka consumer with retry backoff and post-commit offset commit."""
     if stop_event is None:
         stop_event = asyncio.Event()
 
@@ -52,7 +52,7 @@ async def run_consumer(
         while not stop_event.is_set():
             try:
                 msg = await asyncio.wait_for(consumer.getone(), timeout=1.0)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 continue
             except asyncio.CancelledError:
                 break
@@ -94,7 +94,8 @@ async def run_consumer(
                         await consumer.commit({tp: msg.offset + 1})
                     except Exception as commit_exc:
                         logger.warning(
-                            "Offset commit failed after PermanentError for topic=%s partition=%d offset=%d: %s",
+                            "Offset commit failed after PermanentError for "
+                            "topic=%s partition=%d offset=%d: %s",
                             msg.topic,
                             msg.partition,
                             msg.offset + 1,
@@ -105,8 +106,9 @@ async def run_consumer(
                     attempt += 1
                     if attempt >= settings.max_retries:
                         logger.error(
-                            "Exhausted %d retries for message on topic=%s partition=%d offset=%d: %s. Stopping consumer. "
-                            # TODO: Implement Dead-Letter Queue (DLQ) publishing for exhausted messages.
+                            "Exhausted %d retries for message on "
+                            "topic=%s partition=%d offset=%d: %s. Stopping consumer. "
+                            # TODO: Implement Dead-Letter Queue (DLQ) publishing.
                             "TODO: Dead-letter queue support will be added in a future update.",
                             settings.max_retries,
                             msg.topic,
@@ -122,7 +124,8 @@ async def run_consumer(
                         settings.backoff_cap,
                     )
                     logger.warning(
-                        "Transient error on topic=%s partition=%d offset=%d (attempt %d/%d): %s. Backing off %.2fs",
+                        "Transient error on topic=%s partition=%d offset=%d "
+                        "(attempt %d/%d): %s. Backing off %.2fs",
                         msg.topic,
                         msg.partition,
                         msg.offset,

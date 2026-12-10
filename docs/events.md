@@ -86,9 +86,12 @@ Follow this checklist whenever adding a new event type to the `issue-events` str
 4. **Register Consumer Handler (`services/alerting/app/alerts/consumer_handler.py`)**:
    Register a handler for the new `event_type`:
    ```python
-   async def handle_issue_regressed_event(data: dict[str, Any], service: AlertEvaluationService) -> None:
+   async def handle_issue_regressed_event(
+       data: dict[str, Any], service: AlertEvaluationService
+   ) -> None:
        event = IssueRegressedEvent.model_validate(data)
        await service.handle_issue_regressed(event)
+
 
    registry.register("issue.regressed", handle_issue_regressed_event)
    ```

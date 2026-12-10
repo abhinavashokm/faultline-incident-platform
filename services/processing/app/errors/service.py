@@ -3,13 +3,11 @@ import logging
 import re
 import uuid
 from typing import Any
-
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
-
 from faultline_events import IssueCreatedEvent, IssueCreatedPayload
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import settings
 from app.errors.cursor import (
@@ -146,7 +144,9 @@ class ErrorsService:
                     "fingerprint": fingerprint,
                     "fingerprint_version": FINGERPRINT_VERSION,
                     "title": title,
-                    "exception_type": payload.exception_type[:255] if payload.exception_type else None,
+                    "exception_type": payload.exception_type[:255]
+                    if payload.exception_type
+                    else None,
                     "culprit": culprit,
                     "level": level,
                     "status": "unresolved",
@@ -168,11 +168,15 @@ class ErrorsService:
                     "fingerprint": fingerprint,
                     "event_type": event_type,
                     "level": level,
-                    "exception_type": payload.exception_type[:255] if payload.exception_type else None,
+                    "exception_type": payload.exception_type[:255]
+                    if payload.exception_type
+                    else None,
                     "message": message,
                     "stack_frames": stack_frames_data,
                     "service": payload.service[:100] if payload.service else None,
-                    "route_template": payload.route_template[:500] if payload.route_template else None,
+                    "route_template": payload.route_template[:500]
+                    if payload.route_template
+                    else None,
                     "http_method": payload.http_method[:10] if payload.http_method else None,
                     "status_code": status_code,
                     "environment": environment[:100] if environment else None,
@@ -214,7 +218,8 @@ class ErrorsService:
                 await self.publisher.publish_issue_created(issue_event)
             except Exception as pub_exc:
                 logger.error(
-                    "Failed to publish issue.created event after commit: issue_id=%s event_id=%s: %s",
+                    "Failed to publish issue.created event after commit: "
+                    "issue_id=%s event_id=%s: %s",
                     issue_id,
                     issue_event_id,
                     pub_exc,

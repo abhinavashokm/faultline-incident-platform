@@ -1,4 +1,5 @@
 import uuid
+
 import pytest
 from httpx import AsyncClient
 
@@ -72,9 +73,7 @@ async def test_create_and_list_alert_rule(client: AsyncClient, test_project_id: 
     assert update_res.json()["enabled"] is False
 
     # Delete alert rule
-    del_res = await client.delete(
-        f"/api/v1/projects/{test_project_id}/alert-rules/{rule_id}"
-    )
+    del_res = await client.delete(f"/api/v1/projects/{test_project_id}/alert-rules/{rule_id}")
     assert del_res.status_code == 204
 
     # Verify deleted

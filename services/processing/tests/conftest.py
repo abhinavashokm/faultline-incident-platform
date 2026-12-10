@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 
 import pytest
 import pytest_asyncio
+from faultline_auth import Principal, get_principal
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
@@ -14,7 +15,6 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.pool import NullPool
 
-from faultline_auth import Principal, get_principal
 from app.core.config import settings
 from app.core.db import get_session
 from app.main import create_app
@@ -116,6 +116,7 @@ async def unauth_client(
 def rsa_keys(tmp_path_factory):
     """Generate ephemeral RSA keypair and temporary public key file for testing."""
     import json
+
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import rsa
     from jwt.algorithms import RSAAlgorithm
@@ -155,8 +156,3 @@ def rsa_keys(tmp_path_factory):
         "jwk": jwk_dict,
         "jwks": {"keys": [jwk_dict]},
     }
-
-
-
-
-

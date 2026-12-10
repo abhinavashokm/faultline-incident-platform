@@ -1,15 +1,24 @@
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
 from app.core.config import settings
 from app.core.db import Base
-from typing import TYPE_CHECKING
+
 if TYPE_CHECKING:
     from app.delivery.models import AlertRuleChannel
 
@@ -25,9 +34,7 @@ class AlertRule(Base):
         {"schema": SCHEMA},
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     workspace_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(150), nullable=False)
@@ -65,9 +72,7 @@ class AlertState(Base):
         {"schema": SCHEMA},
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     workspace_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     rule_id: Mapped[uuid.UUID] = mapped_column(
@@ -77,9 +82,15 @@ class AlertState(Base):
     )
     deduplication_key: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="normal")
-    first_triggered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
-    last_triggered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
-    last_evaluated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
+    first_triggered_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=False), nullable=True
+    )
+    last_triggered_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=False), nullable=True
+    )
+    last_evaluated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=False), nullable=True
+    )
     updated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=False), nullable=True, onupdate=func.now()
     )
@@ -95,15 +106,16 @@ class Alert(Base):
     __table_args__ = (
         Index(
             "ix_alerting_alerts_workspace_project_status_last_triggered",
-            "workspace_id", "project_id", "status", "last_triggered_at",
+            "workspace_id",
+            "project_id",
+            "status",
+            "last_triggered_at",
         ),
         Index("ix_alerts_state_id", "state_id"),
         {"schema": SCHEMA},
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     workspace_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
     rule_id: Mapped[uuid.UUID] = mapped_column(
@@ -123,7 +135,9 @@ class Alert(Base):
     first_triggered_at: Mapped[datetime] = mapped_column(DateTime(timezone=False), nullable=False)
     last_triggered_at: Mapped[datetime] = mapped_column(DateTime(timezone=False), nullable=False)
     acknowledged_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
-    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
+    acknowledged_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=False), nullable=True
+    )
     recovered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
     details: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -152,4 +166,3 @@ class ProcessedEvent(Base):
     processed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
-

@@ -30,9 +30,7 @@ class Issue(Base):
         Index("issues_project_status_last_seen_idx", "project_id", "status", "last_seen_at"),
         Index("issues_project_first_seen_idx", "project_id", "first_seen_at"),
         CheckConstraint("level IN ('error', 'warning', 'fatal')", name="issues_level_ck"),
-        CheckConstraint(
-            "status IN ('unresolved', 'resolved', 'ignored')", name="issues_status_ck"
-        ),
+        CheckConstraint("status IN ('unresolved', 'resolved', 'ignored')", name="issues_status_ck"),
         {"schema": SCHEMA},
     )
 

@@ -1,6 +1,5 @@
 import logging
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
 from uuid import UUID
 
 import jwt
@@ -104,7 +103,7 @@ class TokenVerifier:
             role = role_val
 
         token_id = str(payload["jti"])
-        expires_at = datetime.fromtimestamp(payload["exp"], tz=timezone.utc)
+        expires_at = datetime.fromtimestamp(payload["exp"], tz=UTC)
 
         return AuthContext(
             user_id=user_id,
@@ -114,4 +113,3 @@ class TokenVerifier:
             token_id=token_id,
             expires_at=expires_at,
         )
-

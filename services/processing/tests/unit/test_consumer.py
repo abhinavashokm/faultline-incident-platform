@@ -1,8 +1,7 @@
 import asyncio
 import json
 import uuid
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
 
 import pytest
 from aiokafka import TopicPartition
@@ -49,7 +48,7 @@ class FakeAIOKafkaConsumer:
             return rec
         # When all records have been read, yield to loop
         await asyncio.sleep(0.05)
-        raise asyncio.TimeoutError()
+        raise TimeoutError()
 
     def seek(self, partition: TopicPartition, offset: int) -> None:
         self.seek_history.append((partition, offset))
@@ -75,10 +74,10 @@ def make_valid_message(event_id: str | None = None) -> bytes:
         "event_id": eid,
         "workspace_id": str(uuid.uuid4()),
         "project_id": str(uuid.uuid4()),
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "payload": {
             "event_id": eid,
-            "occurred_at": datetime.now(timezone.utc).isoformat(),
+            "occurred_at": datetime.now(UTC).isoformat(),
             "exception_type": "RuntimeError",
             "message": "failure",
             "stack_frames": [],
@@ -213,4 +212,3 @@ async def test_shutdown_signal_stops_cleanly():
 
     assert consumer.started is True
     assert consumer.stopped is True
-

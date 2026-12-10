@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from uuid import UUID
 
@@ -35,10 +35,12 @@ def validate_route_and_method(
         missing_field = "route" if route is None else "method"
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=[{
-                "field": missing_field,
-                "message": "route and method must be provided together",
-            }],
+            detail=[
+                {
+                    "field": missing_field,
+                    "message": "route and method must be provided together",
+                }
+            ],
         )
 
     if route is not None and method is not None:
@@ -47,10 +49,12 @@ def validate_route_and_method(
         if not normalized_route:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=[{
-                    "field": "route",
-                    "message": "route cannot be empty",
-                }],
+                detail=[
+                    {
+                        "field": "route",
+                        "message": "route cannot be empty",
+                    }
+                ],
             )
         return normalized_route, normalized_method
 
@@ -67,31 +71,37 @@ def validate_time_range(from_time: datetime, to_time: datetime) -> tuple[datetim
     if from_time.tzinfo is None or to_time.tzinfo is None:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=[{
-                "field": "from" if from_time.tzinfo is None else "to",
-                "message": "Timestamp must be timezone-aware ISO 8601 UTC",
-            }],
+            detail=[
+                {
+                    "field": "from" if from_time.tzinfo is None else "to",
+                    "message": "Timestamp must be timezone-aware ISO 8601 UTC",
+                }
+            ],
         )
 
-    from_utc = from_time.astimezone(timezone.utc)
-    to_utc = to_time.astimezone(timezone.utc)
+    from_utc = from_time.astimezone(UTC)
+    to_utc = to_time.astimezone(UTC)
 
     if from_utc >= to_utc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=[{
-                "field": "to",
-                "message": "to must be greater than from",
-            }],
+            detail=[
+                {
+                    "field": "to",
+                    "message": "to must be greater than from",
+                }
+            ],
         )
 
     if (to_utc - from_utc) > timedelta(days=7):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=[{
-                "field": "to",
-                "message": "Time range must not exceed 7 days",
-            }],
+            detail=[
+                {
+                    "field": "to",
+                    "message": "Time range must not exceed 7 days",
+                }
+            ],
         )
 
     return from_utc, to_utc
@@ -229,4 +239,3 @@ async def get_performance_timeseries(
         route=norm_route,
         method=norm_method,
     )
-

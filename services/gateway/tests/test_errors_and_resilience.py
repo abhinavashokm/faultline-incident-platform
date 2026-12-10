@@ -1,5 +1,6 @@
-import pytest
 import httpx
+import pytest
+
 from tests.conftest import MockUpstreamState
 
 
@@ -44,4 +45,3 @@ async def test_upstream_timeout_returns_504(
     assert "processing-api" not in resp.text
     assert "timed out" not in resp.text
     assert resp.headers.get("X-Request-ID") is not None
-

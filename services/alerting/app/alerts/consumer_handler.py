@@ -3,9 +3,9 @@ import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+from faultline_events import IssueCreatedEvent
 from pydantic import ValidationError
 
-from faultline_events import IssueCreatedEvent
 from app.alerts.evaluation_service import AlertEvaluationService
 from app.messaging.consumer import PermanentError
 

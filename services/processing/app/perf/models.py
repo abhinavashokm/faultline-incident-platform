@@ -10,7 +10,8 @@ from sqlalchemy import (
     String,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID as PGUUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.dialects.postgresql import UUID as PGUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.config import settings
@@ -49,26 +50,14 @@ class MetricBucket(Base):
     service: Mapped[str] = mapped_column(String(100), nullable=False, server_default="")
     route_template: Mapped[str] = mapped_column(String(500), nullable=False)
     http_method: Mapped[str] = mapped_column(String(10), nullable=False)
-    release: Mapped[str] = mapped_column(
-        String(150), nullable=False, server_default="unknown"
-    )
-    bucket_start: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False
-    )
+    release: Mapped[str] = mapped_column(String(150), nullable=False, server_default="unknown")
+    bucket_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
-    request_count: Mapped[int] = mapped_column(
-        BigInteger, nullable=False, server_default="0"
-    )
-    error_count: Mapped[int] = mapped_column(
-        BigInteger, nullable=False, server_default="0"
-    )
+    request_count: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
+    error_count: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
     status_counts: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    latency_histogram: Mapped[list[int]] = mapped_column(
-        ARRAY(BigInteger), nullable=False
-    )
-    histogram_version: Mapped[int] = mapped_column(
-        SmallInteger, nullable=False, server_default="1"
-    )
+    latency_histogram: Mapped[list[int]] = mapped_column(ARRAY(BigInteger), nullable=False)
+    histogram_version: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="1")
 
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
@@ -84,9 +73,7 @@ class ProcessedBatch(Base):
         {"schema": settings.database_schema},
     )
 
-    batch_id: Mapped[UUID] = mapped_column(
-        PGUUID(as_uuid=True), primary_key=True
-    )
+    batch_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
     workspace_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), nullable=False)
     project_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), nullable=False)
     processed_at: Mapped[datetime] = mapped_column(

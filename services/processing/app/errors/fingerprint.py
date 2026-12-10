@@ -47,10 +47,11 @@ def compute_fingerprint(
     """Compute a deterministic SHA-256 fingerprint (version 1).
 
     Signature selection:
-    1. Primary: exception_type + up to 3 in_app frames as 'file:function' (last 3, innermost call sites).
-       Line numbers are NEVER used.
+    1. Primary: exception_type + up to 3 in_app frames as 'file:function'
+       (last 3, innermost call sites). Line numbers are NEVER used.
     2. Fallback 1: exception_type + normalized route_template if present and no in_app frames.
-    3. Fallback 2: exception_type + normalized message (tokens scrubbed) if no in_app frames and no route.
+    3. Fallback 2: exception_type + normalized message (tokens scrubbed)
+       if no in_app frames and no route.
     """
     frames = stack_frames or []
     in_app_frames: list[tuple[str, str]] = []
@@ -79,7 +80,7 @@ def compute_fingerprint(
 
 
 def derive_title(exception_type: str, message: str | None) -> str:
-    """Derive issue title: exception_type plus first line of message, truncated to 500 characters."""
+    """Derive issue title: exception_type + first line of message, truncated to 500 chars."""
     msg = message or ""
     lines = msg.splitlines()
     first_line = lines[0].strip() if lines else ""
@@ -94,7 +95,7 @@ def derive_culprit(
     stack_frames: Sequence[StackFrame | dict[str, Any]] | None,
     route_template: str | None,
 ) -> str | None:
-    """Derive issue culprit: top in_app frame 'file:function' (innermost frame), else route_template, else None."""
+    """Derive issue culprit: top in_app frame 'file:function', else route_template, else None."""
     frames = stack_frames or []
     in_app_frames: list[tuple[str, str]] = []
 

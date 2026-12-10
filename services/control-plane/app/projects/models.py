@@ -59,25 +59,15 @@ class Project(Base):
         {"schema": SCHEMA},
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
-    workspace_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), nullable=False
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     slug: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     platform: Mapped[str | None] = mapped_column(String(30), nullable=True)
-    status: Mapped[str] = mapped_column(
-        String(20), nullable=False, server_default="active"
-    )
-    archived_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
-    archived_by: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), nullable=True
-    )
+    status: Mapped[str] = mapped_column(String(20), nullable=False, server_default="active")
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    archived_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     created_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False
@@ -109,36 +99,26 @@ class ProjectApiKey(Base):
             name="project_api_keys_key_type_ck",
         ),
         CheckConstraint(
-            "(key_type = 'ingest' AND public_key IS NOT NULL AND key_hash IS NULL AND key_prefix IS NULL) "
-            "OR (key_type = 'release' AND key_hash IS NOT NULL AND key_prefix IS NOT NULL AND public_key IS NULL)",
+            "(key_type = 'ingest' AND public_key IS NOT NULL "
+            "AND key_hash IS NULL AND key_prefix IS NULL) "
+            "OR (key_type = 'release' AND key_hash IS NOT NULL "
+            "AND key_prefix IS NOT NULL AND public_key IS NULL)",
             name="project_api_keys_key_type_consistency_ck",
         ),
         {"schema": SCHEMA},
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
-    workspace_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), nullable=False
-    )
-    project_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), nullable=False
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     key_type: Mapped[str] = mapped_column(String(20), nullable=False)
     key_hash: Mapped[str | None] = mapped_column(CHAR(64), nullable=True)
     key_prefix: Mapped[str | None] = mapped_column(String(16), nullable=True)
     public_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     name: Mapped[str | None] = mapped_column(String(100), nullable=True)
-    last_used_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
-    expires_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
-    revoked_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_by: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False
@@ -159,33 +139,25 @@ class ProjectSettings(Base):
             [f"{SCHEMA}.users.id"],
             name="project_settings_updated_by_fk",
         ),
-        UniqueConstraint("workspace_id", "project_id", name="project_settings_workspace_project_uq"),
+        UniqueConstraint(
+            "workspace_id", "project_id", name="project_settings_workspace_project_uq"
+        ),
         UniqueConstraint("project_id", name="project_settings_project_id_uq"),
         CheckConstraint("retention_days > 0", name="project_settings_retention_days_ck"),
         {"schema": SCHEMA},
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
-    workspace_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), nullable=False
-    )
-    project_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), nullable=False
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     retention_days: Mapped[int] = mapped_column(
         Integer, nullable=False, default=30, server_default=text("30")
     )
-    ignored_status_codes: Mapped[list[int] | None] = mapped_column(
-        ARRAY(Integer), nullable=True
-    )
+    ignored_status_codes: Mapped[list[int] | None] = mapped_column(ARRAY(Integer), nullable=True)
     version: Mapped[int] = mapped_column(
         Integer, nullable=False, default=1, server_default=text("1")
     )
-    updated_by: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), nullable=True
-    )
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()"), nullable=False
     )
@@ -208,7 +180,9 @@ class Release(Base):
             name="releases_created_by_key_fk",
         ),
         UniqueConstraint("project_id", "version", name="releases_project_version_uq"),
-        UniqueConstraint("workspace_id", "project_id", "id", name="releases_workspace_project_id_uq"),
+        UniqueConstraint(
+            "workspace_id", "project_id", "id", name="releases_workspace_project_id_uq"
+        ),
         Index("releases_project_created_at_idx", "project_id", "created_at"),
         Index("releases_project_commit_sha_idx", "project_id", "commit_sha"),
         CheckConstraint("version <> '' AND version !~ '[[:space:]]'", name="releases_version_ck"),
@@ -216,9 +190,7 @@ class Release(Base):
         {"schema": SCHEMA},
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     workspace_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     version: Mapped[str] = mapped_column(String(150))
@@ -240,7 +212,11 @@ class Deployment(Base):
         ),
         ForeignKeyConstraint(
             ["workspace_id", "project_id", "release_id"],
-            [f"{SCHEMA}.releases.workspace_id", f"{SCHEMA}.releases.project_id", f"{SCHEMA}.releases.id"],
+            [
+                f"{SCHEMA}.releases.workspace_id",
+                f"{SCHEMA}.releases.project_id",
+                f"{SCHEMA}.releases.id",
+            ],
             name="deployments_release_fk",
         ),
         ForeignKeyConstraint(
@@ -258,8 +234,15 @@ class Deployment(Base):
             [f"{SCHEMA}.project_api_keys.id"],
             name="deployments_deployed_by_key_fk",
         ),
-        Index("deployments_project_environment_created_at_idx", "project_id", "environment", "created_at"),
-        UniqueConstraint("project_id", "external_run_id", name="deployments_project_external_run_uq"),
+        Index(
+            "deployments_project_environment_created_at_idx",
+            "project_id",
+            "environment",
+            "created_at",
+        ),
+        UniqueConstraint(
+            "project_id", "external_run_id", name="deployments_project_external_run_uq"
+        ),
         Index(
             "deployments_project_environment_active_uq",
             "project_id",
@@ -281,9 +264,7 @@ class Deployment(Base):
         {"schema": SCHEMA},
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     workspace_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     release_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))

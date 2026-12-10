@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import UUID
 
 import httpx
@@ -19,9 +19,9 @@ from app.incidents.schemas import (
     IssueSnapshot,
     RelatedIssue,
     TimelineEntry,
+    UpdatedIncidentStatus,
     UpdateIncidentDetailsRequest,
     UpdateIncidentStatusRequest,
-    UpdatedIncidentStatus,
 )
 
 logger = logging.getLogger(__name__)
@@ -45,7 +45,7 @@ def validate_status_transition(current: str, target: IncidentStatus) -> None:
 def as_utc_naive(value: datetime) -> datetime:
     if value.tzinfo is None:
         return value
-    return value.astimezone(timezone.utc).replace(tzinfo=None)
+    return value.astimezone(UTC).replace(tzinfo=None)
 
 
 class IncidentService:
@@ -57,9 +57,7 @@ class IncidentService:
         self.client = client
         self.settings = settings
 
-    async def _get_resource(
-        self, url: str, token: str, resource: str
-    ) -> httpx.Response:
+    async def _get_resource(self, url: str, token: str, resource: str) -> httpx.Response:
         try:
             response = await self.client.get(url, headers={"Authorization": f"Bearer {token}"})
         except httpx.RequestError as exc:
@@ -155,7 +153,7 @@ class IncidentService:
             new_status = payload.status
             validate_status_transition(old_status, new_status)
 
-            now = as_utc_naive(datetime.now(timezone.utc))
+            now = as_utc_naive(datetime.now(UTC))
             incident.status = new_status
             incident.updated_at = now
             if new_status == "resolved":
@@ -209,7 +207,7 @@ class IncidentService:
             incident.severity = payload.severity
             incident.description = payload.description
             if links_changed or self.session.is_modified(incident):
-                incident.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+                incident.updated_at = datetime.now(UTC).replace(tzinfo=None)
             return CreatedIncident.model_validate(incident)
 
     async def _sync_issue_links(

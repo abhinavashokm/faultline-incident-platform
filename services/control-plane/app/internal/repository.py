@@ -30,4 +30,3 @@ class InternalKeyRepository:
         if row is None:
             return None
         return row[0], row[1], row[2]
-

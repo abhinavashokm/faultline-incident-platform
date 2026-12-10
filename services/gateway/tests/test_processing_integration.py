@@ -1,7 +1,8 @@
 import uuid
-import pytest
+
 import httpx
-from fastapi import FastAPI, Header, HTTPException, status
+import pytest
+from fastapi import FastAPI, Header, status
 from fastapi.responses import JSONResponse
 
 from app.core.config import Settings
@@ -51,7 +52,8 @@ async def test_processing_endpoint_via_gateway_auth_behavior():
         if "processing-api" in str(request.url):
             sub_req = httpx.Request(
                 method=request.method,
-                url=f"http://test{request.url.path}" + (f"?{request.url.query.decode()}" if request.url.query else ""),
+                url=f"http://test{request.url.path}"
+                + (f"?{request.url.query.decode()}" if request.url.query else ""),
                 headers=request.headers,
                 content=request.read(),
             )
@@ -69,7 +71,9 @@ async def test_processing_endpoint_via_gateway_auth_behavior():
 
     test_project_id = uuid.uuid4()
 
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=gateway_app), base_url="http://test") as client:
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=gateway_app), base_url="http://test"
+    ) as client:
         # 1. No token -> Upstream 401
         resp_no_token = await client.get(f"/api/v1/projects/{test_project_id}/issues")
         assert resp_no_token.status_code == 401

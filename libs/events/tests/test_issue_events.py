@@ -1,15 +1,13 @@
-import json
 import uuid
-from datetime import datetime, timezone
-
-from pydantic import TypeAdapter
+from datetime import UTC, datetime
 
 from faultline_events import (
+    TOPIC_ISSUE_EVENTS,
     IssueCreatedEvent,
     IssueCreatedPayload,
     IssueEvent,
-    TOPIC_ISSUE_EVENTS,
 )
+from pydantic import TypeAdapter
 
 
 def test_issue_created_event_serialization_and_validation():
@@ -17,7 +15,7 @@ def test_issue_created_event_serialization_and_validation():
     workspace_id = uuid.uuid4()
     project_id = uuid.uuid4()
     issue_id = uuid.uuid4()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     payload = IssueCreatedPayload(
         issue_id=issue_id,

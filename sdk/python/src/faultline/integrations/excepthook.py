@@ -1,18 +1,21 @@
 import sys
 import threading
+from collections.abc import Callable
 from types import TracebackType
-from typing import Any, Callable
+from typing import Any
 
 from faultline._internal import logger
 
-_orig_sys_excepthook: Callable[[type[BaseException], BaseException, TracebackType | None], Any] | None = None
+_orig_sys_excepthook: (
+    Callable[[type[BaseException], BaseException, TracebackType | None], Any] | None
+) = None
 _orig_threading_excepthook: Callable[[Any], Any] | None = None
 _installed: bool = False
 _lock = threading.Lock()
 
 
 def install_excepthooks() -> None:
-    """Install global sys.excepthook and threading.excepthook handlers that chain to previous hooks."""
+    """Install global sys.excepthook and threading.excepthook handlers chaining to prior hooks."""
     global _orig_sys_excepthook, _orig_threading_excepthook, _installed
 
     with _lock:
@@ -30,6 +33,7 @@ def install_excepthooks() -> None:
             try:
                 # Import lazily to avoid circular imports
                 from faultline.client import get_client
+
                 client = get_client()
                 if client is not None and exc_value is not None:
                     client.capture_exception(exc_value, level="fatal")
@@ -42,6 +46,7 @@ def install_excepthooks() -> None:
         def _faultline_threading_excepthook(args: Any) -> None:
             try:
                 from faultline.client import get_client
+
                 client = get_client()
                 if client is not None and getattr(args, "exc_value", None) is not None:
                     client.capture_exception(args.exc_value, level="fatal")
@@ -75,4 +80,3 @@ def uninstall_excepthooks() -> None:
             _orig_threading_excepthook = None
 
         _installed = False
-

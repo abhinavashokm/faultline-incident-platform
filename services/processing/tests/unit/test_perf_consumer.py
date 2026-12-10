@@ -1,11 +1,11 @@
 import json
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
 from app.messaging.consumer import PermanentError
-from app.perf.consumer import build_perf_handler, parse_and_validate_performance_message
+from app.perf.consumer import parse_and_validate_performance_message
 
 
 def make_valid_perf_message(
@@ -20,7 +20,7 @@ def make_valid_perf_message(
         "event_id": bid,
         "workspace_id": str(uuid.uuid4()),
         "project_id": str(uuid.uuid4()),
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "payload": {
             "batch_id": bid,
             "environment": "production",
@@ -70,7 +70,7 @@ def test_parse_unsupported_schema_version():
         "event_id": str(uuid.uuid4()),
         "workspace_id": str(uuid.uuid4()),
         "project_id": str(uuid.uuid4()),
-        "received_at": datetime.now(timezone.utc).isoformat(),
+        "received_at": datetime.now(UTC).isoformat(),
         "payload": {},
     }
     with pytest.raises(PermanentError, match="Unsupported schema_version: 2"):

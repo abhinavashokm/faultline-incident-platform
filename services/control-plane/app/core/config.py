@@ -23,9 +23,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    database_url: str = (
-        "postgresql+asyncpg://faultline:faultline@localhost:5432/control_plane"
-    )
+    database_url: str = "postgresql+asyncpg://faultline:faultline@localhost:5432/control_plane"
     log_level: str = "INFO"
 
     jwt_private_key_path: str = "keys/private.pem"
@@ -58,23 +56,17 @@ class Settings(BaseSettings):
     )
     otp_hmac_secret: str = Field(
         default="dev-otp-hmac-secret-change-in-prod",
-        validation_alias=AliasChoices(
-            "control_plane_otp_hmac_secret", "otp_hmac_secret"
-        ),
+        validation_alias=AliasChoices("control_plane_otp_hmac_secret", "otp_hmac_secret"),
         description="Secret key for HMAC-SHA256 hashing of verification codes",
     )
     otp_ttl_seconds: int = Field(
         default=600,
-        validation_alias=AliasChoices(
-            "control_plane_otp_ttl_seconds", "otp_ttl_seconds"
-        ),
+        validation_alias=AliasChoices("control_plane_otp_ttl_seconds", "otp_ttl_seconds"),
         description="Time-to-live for email verification codes in seconds",
     )
     otp_max_attempts: int = Field(
         default=5,
-        validation_alias=AliasChoices(
-            "control_plane_otp_max_attempts", "otp_max_attempts"
-        ),
+        validation_alias=AliasChoices("control_plane_otp_max_attempts", "otp_max_attempts"),
         description="Maximum failed verification attempts allowed before code invalidation",
     )
     otp_resend_cooldown_seconds: int = Field(

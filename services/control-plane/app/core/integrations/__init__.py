@@ -11,4 +11,3 @@ __all__ = [
     "SMTPEmailSender",
     "get_email_sender",
 ]
-

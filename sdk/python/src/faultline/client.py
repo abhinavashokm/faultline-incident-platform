@@ -1,8 +1,8 @@
 import threading
-from typing import Any
 import uuid
+from typing import Any
 
-from faultline._internal import logger, safe_call
+from faultline._internal import logger
 from faultline.config import Config
 from faultline.event import build_error_event, build_message_event
 from faultline.redaction import redact_sensitive_data

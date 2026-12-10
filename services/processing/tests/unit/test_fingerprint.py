@@ -148,4 +148,3 @@ def test_derive_culprit():
 
     # No frames, no route
     assert derive_culprit([], None) is None
-

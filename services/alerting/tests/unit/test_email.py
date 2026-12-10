@@ -1,4 +1,3 @@
-import pytest
 from app.delivery.email import mask_email, strip_crlf
 
 

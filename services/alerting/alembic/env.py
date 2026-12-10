@@ -6,10 +6,10 @@ from sqlalchemy import pool, text
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from app.core.config import settings
-from app.core.db import Base
 import app.alerts.models  # noqa: F401
 import app.delivery.models  # noqa: F401
+from app.core.config import settings
+from app.core.db import Base
 
 SCHEMA = settings.database_schema
 

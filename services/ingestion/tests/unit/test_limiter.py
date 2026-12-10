@@ -1,4 +1,5 @@
 import uuid
+
 import pytest
 
 from app.adapters.key_resolver import (
@@ -65,4 +66,3 @@ async def test_fake_key_resolver():
     resolver.simulate_unreachable = True
     with pytest.raises(KeyResolverUnavailableError):
         await resolver.resolve("valid-key")
-

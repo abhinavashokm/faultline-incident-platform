@@ -1,5 +1,4 @@
 from datetime import datetime
-from typing import Annotated
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -62,7 +61,8 @@ class RouteMetric(BaseModel):
         if v not in HISTOGRAM_BUCKETS:
             raise PydanticCustomError(
                 "value_error",
-                f"Unknown histogram_version {v}. Supported versions: {sorted(HISTOGRAM_BUCKETS.keys())}",
+                f"Unknown histogram_version {v}. "
+                f"Supported versions: {sorted(HISTOGRAM_BUCKETS.keys())}",
             )
         return v
 
@@ -82,14 +82,16 @@ class RouteMetric(BaseModel):
         if version not in HISTOGRAM_BUCKETS:
             raise PydanticCustomError(
                 "value_error",
-                f"Unknown histogram_version {version}. Supported versions: {sorted(HISTOGRAM_BUCKETS.keys())}",
+                f"Unknown histogram_version {version}. "
+                f"Supported versions: {sorted(HISTOGRAM_BUCKETS.keys())}",
             )
         expected_len = len(HISTOGRAM_BUCKETS[version])
         actual_len = len(self.latency_histogram)
         if actual_len != expected_len:
             raise PydanticCustomError(
                 "value_error",
-                f"latency_histogram length ({actual_len}) does not match expected length ({expected_len}) for histogram_version {version}",
+                f"latency_histogram length ({actual_len}) does not match "
+                f"expected length ({expected_len}) for histogram_version {version}",
             )
         return self
 

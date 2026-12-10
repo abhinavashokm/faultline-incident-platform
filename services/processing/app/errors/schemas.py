@@ -1,6 +1,6 @@
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any, Generic, Literal, TypeVar
+from datetime import UTC, datetime
+from typing import Any, Literal, TypeVar
 from uuid import UUID
 
 from pydantic import (
@@ -19,22 +19,25 @@ def _serialize_utc(dt: datetime | None) -> str | None:
     if dt is None:
         return None
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
 # Use shared EventEnvelope if available, or fallback to exact equivalent model
 try:
     from faultline_events import EventEnvelope
 except ImportError:
-    class EventEnvelope(BaseModel, Generic[T]):  # type: ignore[no-redef]
+
+    class EventEnvelope[T: Any](BaseModel):  # type: ignore[no-redef]
         """Versioned Kafka event envelope for inter-service event communication."""
 
         schema_version: int = Field(default=1, description="Event envelope schema version")
         event_id: UUID = Field(..., description="Unique event identifier")
         workspace_id: UUID = Field(..., description="Tenant workspace identifier")
         project_id: UUID = Field(..., description="Project identifier")
-        received_at: datetime = Field(..., description="UTC timestamp when the server received the event")
+        received_at: datetime = Field(
+            ..., description="UTC timestamp when the server received the event"
+        )
         payload: T = Field(..., description="Normalized event payload")
 
         model_config = ConfigDict(extra="ignore")
@@ -74,7 +77,7 @@ class ErrorEventPayload(BaseModel):
     @classmethod
     def ensure_utc(cls, v: datetime) -> datetime:
         if v.tzinfo is None:
-            return v.replace(tzinfo=timezone.utc)
+            return v.replace(tzinfo=UTC)
         return v
 
 
@@ -98,7 +101,7 @@ class PaginationMeta(BaseModel):
     next_cursor: str | None = None
 
 
-class PaginatedResponse(BaseModel, Generic[T]):
+class PaginatedResponse[T: Any](BaseModel):
     items: list[T]
     meta: PaginationMeta
 

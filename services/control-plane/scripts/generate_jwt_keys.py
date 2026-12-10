@@ -50,4 +50,3 @@ def generate_jwt_keys(
 
 if __name__ == "__main__":
     generate_jwt_keys()
-

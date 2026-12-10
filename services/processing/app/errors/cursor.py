@@ -1,10 +1,9 @@
 import base64
-from datetime import datetime, timezone
 import json
-from typing import Any
+from datetime import UTC, datetime
 from uuid import UUID
 
-from fastapi import HTTPException, status
+from fastapi import HTTPException
 
 
 def _pad_base64(s: str) -> str:
@@ -14,7 +13,7 @@ def _pad_base64(s: str) -> str:
 def encode_issue_cursor(last_seen_at: datetime, issue_id: UUID) -> str:
     """Encode issue cursor as opaque URL-safe base64 string."""
     if last_seen_at.tzinfo is None:
-        last_seen_at = last_seen_at.replace(tzinfo=timezone.utc)
+        last_seen_at = last_seen_at.replace(tzinfo=UTC)
     data = {
         "last_seen_at": last_seen_at.isoformat(),
         "id": str(issue_id),
@@ -35,7 +34,7 @@ def decode_issue_cursor(cursor: str) -> tuple[datetime, UUID]:
             raise ValueError("Missing cursor fields")
         last_seen_at = datetime.fromisoformat(data["last_seen_at"])
         if last_seen_at.tzinfo is None:
-            last_seen_at = last_seen_at.replace(tzinfo=timezone.utc)
+            last_seen_at = last_seen_at.replace(tzinfo=UTC)
         issue_id = UUID(str(data["id"]))
         return last_seen_at, issue_id
     except Exception as exc:
@@ -48,7 +47,7 @@ def decode_issue_cursor(cursor: str) -> tuple[datetime, UUID]:
 def encode_event_cursor(occurred_at: datetime, event_id: UUID) -> str:
     """Encode event cursor as opaque URL-safe base64 string."""
     if occurred_at.tzinfo is None:
-        occurred_at = occurred_at.replace(tzinfo=timezone.utc)
+        occurred_at = occurred_at.replace(tzinfo=UTC)
     data = {
         "occurred_at": occurred_at.isoformat(),
         "id": str(event_id),
@@ -69,7 +68,7 @@ def decode_event_cursor(cursor: str) -> tuple[datetime, UUID]:
             raise ValueError("Missing cursor fields")
         occurred_at = datetime.fromisoformat(data["occurred_at"])
         if occurred_at.tzinfo is None:
-            occurred_at = occurred_at.replace(tzinfo=timezone.utc)
+            occurred_at = occurred_at.replace(tzinfo=UTC)
         event_id = UUID(str(data["id"]))
         return occurred_at, event_id
     except Exception as exc:

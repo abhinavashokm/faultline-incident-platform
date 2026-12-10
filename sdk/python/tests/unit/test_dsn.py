@@ -1,6 +1,7 @@
 import pytest
+
 from faultline.constants import EVENTS_ENDPOINT
-from faultline.dsn import Dsn, DsnError, parse_dsn
+from faultline.dsn import DsnError, parse_dsn
 
 
 def test_parse_valid_https_dsn():
@@ -51,4 +52,3 @@ def test_parse_valid_dsn_with_full_path():
 def test_parse_invalid_dsn(invalid_dsn):
     with pytest.raises(DsnError):
         parse_dsn(invalid_dsn)
-

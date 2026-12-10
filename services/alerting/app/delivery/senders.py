@@ -1,6 +1,6 @@
 import html
 import logging
-from typing import Any, Protocol
+from typing import Protocol
 
 from app.core.config import settings
 from app.delivery.email import EmailSender, mask_email, strip_crlf
@@ -65,7 +65,9 @@ class EmailChannelSender:
         escaped_first_seen = html.escape(str(first_seen))
 
         link_html = (
-            f'<p><a href="{html.escape(issue_link)}" style="display:inline-block;padding:8px 16px;background-color:#2563eb;color:#ffffff;text-decoration:none;border-radius:4px;">View in Faultline</a></p>'
+            f'<p><a href="{html.escape(issue_link)}" '
+            'style="display:inline-block;padding:8px 16px;background-color:#2563eb;'
+            'color:#ffffff;text-decoration:none;border-radius:4px;">View in Faultline</a></p>'
             if issue_link
             else ""
         )
@@ -80,7 +82,8 @@ class EmailChannelSender:
     <tr><td style="padding:6px 0;font-weight:bold;">Level:</td><td>{escaped_level}</td></tr>
     <tr><td style="padding:6px 0;font-weight:bold;">Environment:</td><td>{escaped_env}</td></tr>
     <tr><td style="padding:6px 0;font-weight:bold;">Release:</td><td>{escaped_release}</td></tr>
-    <tr><td style="padding:6px 0;font-weight:bold;">First Seen:</td><td>{escaped_first_seen}</td></tr>
+    <tr><td style="padding:6px 0;font-weight:bold;">First Seen:</td>
+        <td>{escaped_first_seen}</td></tr>
   </table>
   {link_html}
 </body>

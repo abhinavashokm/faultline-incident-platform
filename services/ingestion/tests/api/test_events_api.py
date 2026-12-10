@@ -1,6 +1,7 @@
-from datetime import datetime, timezone
 import json
 import uuid
+from datetime import UTC, datetime
+
 import pytest
 from httpx import AsyncClient
 
@@ -20,7 +21,7 @@ async def test_ingest_event_happy_path_202(
     event_id = str(uuid.uuid4())
     payload = {
         "event_id": event_id,
-        "occurred_at": datetime.now(timezone.utc).isoformat(),
+        "occurred_at": datetime.now(UTC).isoformat(),
         "exception_type": "ZeroDivisionError",
         "message": "division by zero",
         "service": "billing-service",
@@ -78,7 +79,7 @@ async def test_client_supplied_project_id_is_ignored(
         "event_id": event_id,
         "project_id": spoofed_project_id,
         "workspace_id": spoofed_workspace_id,
-        "occurred_at": datetime.now(timezone.utc).isoformat(),
+        "occurred_at": datetime.now(UTC).isoformat(),
         "exception_type": "SecurityTestError",
         "message": "spoofing test",
     }
@@ -104,7 +105,7 @@ async def test_client_supplied_project_id_is_ignored(
 async def test_auth_failure_missing_or_bad_key(client: AsyncClient):
     payload = {
         "event_id": str(uuid.uuid4()),
-        "occurred_at": datetime.now(timezone.utc).isoformat(),
+        "occurred_at": datetime.now(UTC).isoformat(),
         "exception_type": "ValueError",
     }
 
@@ -138,7 +139,7 @@ async def test_auth_failure_revoked_key(
 
     payload = {
         "event_id": str(uuid.uuid4()),
-        "occurred_at": datetime.now(timezone.utc).isoformat(),
+        "occurred_at": datetime.now(UTC).isoformat(),
         "exception_type": "ValueError",
     }
 
@@ -180,7 +181,7 @@ async def test_payload_too_large_413(
     huge_message = "x" * (250 * 1024)
     payload = {
         "event_id": str(uuid.uuid4()),
-        "occurred_at": datetime.now(timezone.utc).isoformat(),
+        "occurred_at": datetime.now(UTC).isoformat(),
         "exception_type": "ValueError",
         "message": huge_message,
     }
@@ -204,7 +205,7 @@ async def test_rate_limit_exceeded_429(
 
     payload = {
         "event_id": str(uuid.uuid4()),
-        "occurred_at": datetime.now(timezone.utc).isoformat(),
+        "occurred_at": datetime.now(UTC).isoformat(),
         "exception_type": "ValueError",
     }
 
@@ -228,7 +229,7 @@ async def test_kafka_failure_returns_503(
 
     payload = {
         "event_id": str(uuid.uuid4()),
-        "occurred_at": datetime.now(timezone.utc).isoformat(),
+        "occurred_at": datetime.now(UTC).isoformat(),
         "exception_type": "RuntimeError",
     }
 
@@ -252,7 +253,7 @@ async def test_resolver_down_and_cold_cache_returns_503(
 
     payload = {
         "event_id": str(uuid.uuid4()),
-        "occurred_at": datetime.now(timezone.utc).isoformat(),
+        "occurred_at": datetime.now(UTC).isoformat(),
         "exception_type": "RuntimeError",
     }
 
@@ -274,7 +275,9 @@ async def test_backpressure_saturation_returns_503(
     test_project_api_key: str,
 ):
     import asyncio
+
     from httpx import ASGITransport
+
     from app.dependencies import (
         get_concurrency_semaphore,
         get_kafka_producer,
@@ -297,7 +300,7 @@ async def test_backpressure_saturation_returns_503(
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         payload = {
             "event_id": str(uuid.uuid4()),
-            "occurred_at": datetime.now(timezone.utc).isoformat(),
+            "occurred_at": datetime.now(UTC).isoformat(),
             "exception_type": "BackpressureError",
         }
         response = await ac.post(
@@ -317,7 +320,7 @@ async def test_header_fallbacks(
 ):
     payload = {
         "event_id": str(uuid.uuid4()),
-        "occurred_at": datetime.now(timezone.utc).isoformat(),
+        "occurred_at": datetime.now(UTC).isoformat(),
         "exception_type": "FallbackTestError",
     }
 
@@ -343,8 +346,10 @@ async def test_header_fallbacks(
 async def test_control_plane_error_mappings_through_api(fake_kafka, fake_limiter):
     import asyncio
     from unittest.mock import AsyncMock
+
     import httpx
     from httpx import ASGITransport
+
     from app.adapters.key_resolver import CachedHttpProjectKeyResolver
     from app.dependencies import (
         get_concurrency_semaphore,
@@ -375,37 +380,48 @@ async def test_control_plane_error_mappings_through_api(fake_kafka, fake_limiter
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         payload = {
             "event_id": str(uuid.uuid4()),
-            "occurred_at": datetime.now(timezone.utc).isoformat(),
+            "occurred_at": datetime.now(UTC).isoformat(),
             "exception_type": "MappingTestError",
         }
 
         # 1. Control Plane 404 -> Ingestion 401
         mock_http.get.return_value = httpx.Response(404, json={"detail": "Project key not found"})
-        resp = await ac.post("/api/v1/ingest/errors", json=payload, headers={"X-Faultline-Key": "test-key-404"})
+        resp = await ac.post(
+            "/api/v1/ingest/errors", json=payload, headers={"X-Faultline-Key": "test-key-404"}
+        )
         assert resp.status_code == 401
         assert "Invalid or revoked project key" in resp.json()["detail"]
 
         # 2. Control Plane 401 -> Ingestion 503 + Retry-After
-        mock_http.get.return_value = httpx.Response(401, json={"detail": "Missing or invalid service token"})
-        resp = await ac.post("/api/v1/ingest/errors", json=payload, headers={"X-Faultline-Key": "test-key-401"})
+        mock_http.get.return_value = httpx.Response(
+            401, json={"detail": "Missing or invalid service token"}
+        )
+        resp = await ac.post(
+            "/api/v1/ingest/errors", json=payload, headers={"X-Faultline-Key": "test-key-401"}
+        )
         assert resp.status_code == 503
         assert resp.headers.get("Retry-After") == "5"
 
         # 3. Control Plane 403 -> Ingestion 503 + Retry-After
         mock_http.get.return_value = httpx.Response(403, json={"detail": "Forbidden"})
-        resp = await ac.post("/api/v1/ingest/errors", json=payload, headers={"X-Faultline-Key": "test-key-403"})
+        resp = await ac.post(
+            "/api/v1/ingest/errors", json=payload, headers={"X-Faultline-Key": "test-key-403"}
+        )
         assert resp.status_code == 503
         assert resp.headers.get("Retry-After") == "5"
 
         # 4. Control Plane 500 -> Ingestion 503 + Retry-After
         mock_http.get.return_value = httpx.Response(500, text="Internal Server Error")
-        resp = await ac.post("/api/v1/ingest/errors", json=payload, headers={"X-Faultline-Key": "test-key-500"})
+        resp = await ac.post(
+            "/api/v1/ingest/errors", json=payload, headers={"X-Faultline-Key": "test-key-500"}
+        )
         assert resp.status_code == 503
         assert resp.headers.get("Retry-After") == "5"
 
         # 5. Connection Error -> Ingestion 503 + Retry-After
         mock_http.get.side_effect = httpx.ConnectError("Failed to connect")
-        resp = await ac.post("/api/v1/ingest/errors", json=payload, headers={"X-Faultline-Key": "test-key-conn"})
+        resp = await ac.post(
+            "/api/v1/ingest/errors", json=payload, headers={"X-Faultline-Key": "test-key-conn"}
+        )
         assert resp.status_code == 503
         assert resp.headers.get("Retry-After") == "5"
-

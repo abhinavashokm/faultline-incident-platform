@@ -1,11 +1,11 @@
 import asyncio
 import logging
+
+import httpx
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-import httpx
 
 from app.core.config import Settings
-from app.routes.registry import RouteRegistry
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +21,7 @@ async def health() -> dict[str, str]:
 @router.get("/health/upstreams")
 async def health_upstreams(request: Request) -> JSONResponse:
     """Optional deep health check probing configured upstreams.
-    
+
     Never reveals upstream URLs or error exceptions.
     """
     settings: Settings = request.app.state.settings
@@ -55,4 +55,3 @@ async def health_upstreams(request: Request) -> JSONResponse:
         status_code=200 if is_all_healthy else 503,
         content={"status": overall_status, "upstreams": results},
     )
-

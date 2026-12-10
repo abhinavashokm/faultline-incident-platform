@@ -1,18 +1,22 @@
 import uuid
+
 import pytest
+from faultline_auth import Principal, get_principal
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from tests.conftest import FakeEmailSender
 
-from faultline_auth import Principal, get_principal
 from app.core.db import get_session
 from app.delivery.email import get_email_sender
 from app.main import create_app
-from tests.conftest import FakeEmailSender
 
 
 @pytest.mark.asyncio
 async def test_create_channel_happy_path(
-    client: AsyncClient, test_project_id: uuid.UUID, fake_email_sender: FakeEmailSender, auth_principal: Principal
+    client: AsyncClient,
+    test_project_id: uuid.UUID,
+    fake_email_sender: FakeEmailSender,
+    auth_principal: Principal,
 ):
     payload = {
         "name": "Dev On-Call",
@@ -46,7 +50,10 @@ async def test_create_channel_happy_path(
     assert str(auth_principal.user_id) in sent["text_body"]
     assert "Status: Enabled" in sent["text_body"]
     assert "If you did not expect this, contact your workspace admin." in sent["text_body"]
-    assert "<strong>&quot;Dev On-Call&quot;</strong>" in sent["html_body"] or "Dev On-Call" in sent["html_body"]
+    assert (
+        "<strong>&quot;Dev On-Call&quot;</strong>" in sent["html_body"]
+        or "Dev On-Call" in sent["html_body"]
+    )
 
 
 @pytest.mark.asyncio
@@ -124,7 +131,10 @@ async def test_create_channel_html_escaping_and_crlf_stripping(
     # Subject must not have CR or LF
     assert "\r" not in sent["subject"]
     assert "\n" not in sent["subject"]
-    assert 'Your Faultline notification channel "<script>alert(\'xss\')</script>Subject injection" was added' == sent["subject"]
+    assert (
+        "Your Faultline notification channel \"<script>alert('xss')</script>Subject injection\" was added"
+        == sent["subject"]
+    )
 
     # HTML body must have escaped tags
     assert "<script>" not in sent["html_body"]
@@ -132,7 +142,9 @@ async def test_create_channel_html_escaping_and_crlf_stripping(
 
 
 @pytest.mark.asyncio
-async def test_create_channel_bad_email(client: AsyncClient, test_project_id: uuid.UUID, fake_email_sender: FakeEmailSender):
+async def test_create_channel_bad_email(
+    client: AsyncClient, test_project_id: uuid.UUID, fake_email_sender: FakeEmailSender
+):
     payload = {
         "name": "Ops Team",
         "channel_type": "email",
@@ -150,7 +162,9 @@ async def test_create_channel_bad_email(client: AsyncClient, test_project_id: uu
 
 
 @pytest.mark.asyncio
-async def test_create_channel_unsupported_type(client: AsyncClient, test_project_id: uuid.UUID, fake_email_sender: FakeEmailSender):
+async def test_create_channel_unsupported_type(
+    client: AsyncClient, test_project_id: uuid.UUID, fake_email_sender: FakeEmailSender
+):
     payload = {
         "name": "Slack Alerting",
         "channel_type": "slack",
@@ -168,7 +182,9 @@ async def test_create_channel_unsupported_type(client: AsyncClient, test_project
 
 
 @pytest.mark.asyncio
-async def test_create_channel_unauthenticated(unauth_client: AsyncClient, test_project_id: uuid.UUID, fake_email_sender: FakeEmailSender):
+async def test_create_channel_unauthenticated(
+    unauth_client: AsyncClient, test_project_id: uuid.UUID, fake_email_sender: FakeEmailSender
+):
     payload = {
         "name": "Security Team",
         "channel_type": "email",
@@ -186,9 +202,7 @@ async def test_create_channel_unauthenticated(unauth_client: AsyncClient, test_p
 @pytest.mark.asyncio
 async def test_list_channels_empty(client: AsyncClient):
     random_project_id = uuid.uuid4()
-    response = await client.get(
-        f"/api/v1/projects/{random_project_id}/notification-channels"
-    )
+    response = await client.get(f"/api/v1/projects/{random_project_id}/notification-channels")
     assert response.status_code == 200
     assert response.json() == []
 
@@ -220,9 +234,7 @@ async def test_list_channels_returns_created(client: AsyncClient, test_project_i
     )
     assert res2.status_code == 201
 
-    list_res = await client.get(
-        f"/api/v1/projects/{test_project_id}/notification-channels"
-    )
+    list_res = await client.get(f"/api/v1/projects/{test_project_id}/notification-channels")
     assert list_res.status_code == 200
     channels = list_res.json()
     assert len(channels) >= 2

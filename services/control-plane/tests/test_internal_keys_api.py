@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from httpx import AsyncClient
@@ -30,7 +30,7 @@ async def create_fixture_tenant(
     public_key: str | None = "test_ingest_key_abcdef123456",
     revoked: bool = False,
 ) -> tuple[User, Workspace, Project, ProjectApiKey]:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     user = User(
         id=uuid.uuid4(),
         email=f"user_{uuid.uuid4().hex[:8]}@example.com",
@@ -98,9 +98,7 @@ async def create_fixture_tenant(
 
 
 @pytest.mark.asyncio
-async def test_resolve_key_valid_ingest_key(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_resolve_key_valid_ingest_key(client: AsyncClient, db_session: AsyncSession) -> None:
     pub_key = "valid_ingest_key_9876543210"
     _, ws, proj, _ = await create_fixture_tenant(
         db_session,
@@ -126,9 +124,7 @@ async def test_resolve_key_valid_ingest_key(
 
 
 @pytest.mark.asyncio
-async def test_resolve_key_unknown_key(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_resolve_key_unknown_key(client: AsyncClient, db_session: AsyncSession) -> None:
     headers = {"X-Service-Token": TEST_INTERNAL_SECRET}
     resp = await client.get(
         "/api/v1/internal/project-keys/nonexistent_key_12345",
@@ -141,9 +137,7 @@ async def test_resolve_key_unknown_key(
 
 
 @pytest.mark.asyncio
-async def test_resolve_key_revoked_key(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_resolve_key_revoked_key(client: AsyncClient, db_session: AsyncSession) -> None:
     pub_key = "revoked_ingest_key_11111"
     await create_fixture_tenant(
         db_session,
@@ -197,9 +191,7 @@ async def test_resolve_key_release_type_key_value_passed(
 
 
 @pytest.mark.asyncio
-async def test_resolve_key_archived_project(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_resolve_key_archived_project(client: AsyncClient, db_session: AsyncSession) -> None:
     pub_key = "archived_proj_key_22222"
     await create_fixture_tenant(
         db_session,
@@ -245,9 +237,7 @@ async def test_resolve_key_suspended_workspace(
 
 
 @pytest.mark.asyncio
-async def test_resolve_key_deleted_workspace(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_resolve_key_deleted_workspace(client: AsyncClient, db_session: AsyncSession) -> None:
     pub_key = "deleted_ws_key_44444"
     await create_fixture_tenant(
         db_session,
@@ -314,6 +304,7 @@ async def test_resolve_key_unconfigured_service_secret(
 def test_settings_fails_when_secret_not_configured(monkeypatch: pytest.MonkeyPatch) -> None:
     """Verifies that Settings refuses to initialize when no internal secret is provided."""
     from pydantic import ValidationError
+
     from app.core.config import Settings
 
     monkeypatch.delenv("CONTROL_PLANE_INTERNAL_SERVICE_SECRET", raising=False)
@@ -325,9 +316,7 @@ def test_settings_fails_when_secret_not_configured(monkeypatch: pytest.MonkeyPat
 
 
 @pytest.mark.asyncio
-async def test_resolve_key_rejects_user_jwt(
-    client: AsyncClient, db_session: AsyncSession
-) -> None:
+async def test_resolve_key_rejects_user_jwt(client: AsyncClient, db_session: AsyncSession) -> None:
     """Verifies user JWTs cannot be used to authenticate internal endpoints."""
     user, ws, _, _ = await create_fixture_tenant(
         db_session,

@@ -1,6 +1,7 @@
-from typing import AsyncIterator, Callable
-import pytest
+from collections.abc import AsyncIterator, Callable
+
 import httpx
+import pytest
 
 from app.core.config import Settings
 from app.main import create_app
@@ -79,4 +80,3 @@ async def app_with_mock(
         yield client, mock_upstream
 
     await mock_client.aclose()
-

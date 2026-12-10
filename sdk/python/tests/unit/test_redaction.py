@@ -58,4 +58,3 @@ def test_redact_headers():
     assert cleaned["x-api-key"] == "[REDACTED]"
     assert cleaned["content-type"] == "application/json"
     assert cleaned["user-agent"] == "test-agent"
-

@@ -145,4 +145,3 @@ class AlertRuleRepository:
         )
         result = await self.session.execute(query)
         return result.scalars().all()
-

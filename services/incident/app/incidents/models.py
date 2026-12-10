@@ -11,7 +11,9 @@ from app.core.db import Base
 class Incident(Base):
     __tablename__ = "incidents"
     __table_args__ = (
-        Index("ix_incidents_workspace_project_created_at", "workspace_id", "project_id", "created_at"),
+        Index(
+            "ix_incidents_workspace_project_created_at", "workspace_id", "project_id", "created_at"
+        ),
         {"schema": "incidents"},
     )
 

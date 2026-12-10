@@ -68,9 +68,7 @@ class SMTPEmailSender:
         except Exception as exc:
             # Never log the raw code
             logger.error("Failed to send verification email to %s: %s", to_email, exc)
-            raise EmailDeliveryError(
-                f"Failed to send verification email to {to_email}"
-            ) from exc
+            raise EmailDeliveryError(f"Failed to send verification email to {to_email}") from exc
 
 
 _default_sender = SMTPEmailSender()
@@ -79,4 +77,3 @@ _default_sender = SMTPEmailSender()
 def get_email_sender() -> EmailSender:
     """FastAPI dependency provider for EmailSender."""
     return _default_sender
-

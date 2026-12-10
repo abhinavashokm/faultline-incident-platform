@@ -1,6 +1,6 @@
 import json
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Protocol
 from uuid import UUID
 
@@ -17,8 +17,7 @@ DEFAULT_HEARTBEAT_TTL_SECONDS = 180
 
 
 class HeartbeatStore(Protocol):
-    async def is_allowed(self, project_id: UUID) -> tuple[bool, int]:
-        ...
+    async def is_allowed(self, project_id: UUID) -> tuple[bool, int]: ...
 
     async def record_heartbeat(
         self,
@@ -26,16 +25,14 @@ class HeartbeatStore(Protocol):
         workspace_id: UUID,
         project_id: UUID,
         payload: SdkHeartbeatRequest,
-    ) -> None:
-        ...
+    ) -> None: ...
 
     async def get_sdk_health(
         self,
         *,
         workspace_id: UUID,
         project_id: UUID,
-    ) -> SdkHealthResponse:
-        ...
+    ) -> SdkHealthResponse: ...
 
 
 class RedisHeartbeatStore:
@@ -89,7 +86,7 @@ class RedisHeartbeatStore:
         project_id: UUID,
         payload: SdkHeartbeatRequest,
     ) -> None:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         data = {
             "instance_id": str(payload.instance_id),
             "environment": payload.environment.strip().lower() or "production",
@@ -166,7 +163,7 @@ class FakeHeartbeatStore:
         project_id: UUID,
         payload: SdkHeartbeatRequest,
     ) -> None:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         expires_at = now + timedelta(seconds=self.ttl_seconds)
         info = SdkInstanceInfo(
             instance_id=payload.instance_id,
@@ -185,7 +182,7 @@ class FakeHeartbeatStore:
         workspace_id: UUID,
         project_id: UUID,
     ) -> SdkHealthResponse:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         active: list[SdkInstanceInfo] = []
         expired_keys: list[tuple[UUID, UUID, UUID]] = []
         for key, (info, expires_at) in self._entries.items():

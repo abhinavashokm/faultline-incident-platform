@@ -13,9 +13,7 @@ from app.core.db import Base
 database_url = DatabaseSettings().database_url
 
 
-def include_name(
-    name: str | None, type_: str, _parent_names: Mapping[str, str]
-) -> bool:
+def include_name(name: str | None, type_: str, _parent_names: Mapping[str, str]) -> bool:
     return type_ != "schema" or name == "incidents"
 
 

@@ -1,7 +1,7 @@
 import asyncio
 import os
 import uuid
-from typing import AsyncIterator
+from collections.abc import AsyncIterator
 
 # Provide test default for internal service token before app/settings load
 os.environ.setdefault("CONTROL_PLANE_SERVICE_TOKEN", "test-internal-token")

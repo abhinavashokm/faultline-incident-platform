@@ -1,7 +1,5 @@
 import contextvars
-import json
 import logging
-from typing import Any
 
 request_id_var: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
 
@@ -80,4 +78,3 @@ def log_kafka_failure(
         project_id,
         repr(error),
     )
-

@@ -1,6 +1,6 @@
 import hashlib
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import jwt
@@ -8,7 +8,6 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
 from app.core.config import settings
-from app.core.security import generate_otp, hash_otp, verify_otp
 
 
 class AuthError(Exception):
@@ -56,9 +55,7 @@ class VerificationHourlyCapExceeded(AuthError):
 
 
 password_hasher = PasswordHasher()
-DUMMY_PASSWORD_HASH: str = password_hasher.hash(
-    "faultline-dummy-password-for-timing-mitigation"
-)
+DUMMY_PASSWORD_HASH: str = password_hasher.hash("faultline-dummy-password-for-timing-mitigation")
 
 
 def hash_password(password: str) -> str:
@@ -115,9 +112,9 @@ def create_access_token(
     if ttl is None:
         ttl = timedelta(minutes=settings.access_token_ttl_minutes)
     if now is None:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
     elif now.tzinfo is None:
-        now = now.replace(tzinfo=timezone.utc)
+        now = now.replace(tzinfo=UTC)
 
     exp = now + ttl
     payload: dict[str, Any] = {

@@ -1,12 +1,9 @@
-import asyncio
 import logging
-from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.config import settings
 from app.delivery.delivery_repository import DeliveryRepository
-from app.delivery.email import EmailSender, SMTPEmailSender, mask_email
+from app.delivery.email import SMTPEmailSender, mask_email
 from app.delivery.senders import ChannelSender, EmailChannelSender
 from app.delivery.webhook import WebhookChannelSender
 
@@ -33,7 +30,7 @@ class OutboxDeliveryService:
 
     async def process_batch(self, limit: int = 50) -> int:
         """Process a single batch of pending deliveries.
-        
+
         Returns the number of processed deliveries.
         """
         async with self.session_factory() as session:
@@ -84,7 +81,9 @@ class OutboxDeliveryService:
                         "Delivery %s failed to channel %s (%s): %s",
                         delivery.id,
                         channel.id,
-                        mask_email(channel.destination) if channel.channel_type == "email" else channel.channel_type,
+                        mask_email(channel.destination)
+                        if channel.channel_type == "email"
+                        else channel.channel_type,
                         error_msg,
                     )
                     await repo.record_attempt(
