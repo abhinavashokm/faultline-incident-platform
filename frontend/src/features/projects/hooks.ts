@@ -7,7 +7,8 @@ import {
   deleteProjectApi,
   getProjectApiKeyApi,
   rotateProjectApiKeyApi,
-  checkFirstEventStatusApi,
+  getProjectTelemetryStatusApi,
+  getProjectSdkHealthApi,
 } from "./api";
 import { CreateProjectFormData } from "./schemas";
 import { Project, ProjectApiKeyResponse, ProjectUpdate } from "./types";
@@ -142,10 +143,28 @@ export function useDeleteProject() {
   });
 }
 
-export function useLiveEventStatus(projectId?: string) {
+interface PollingOptions {
+  refetchInterval?: number | false;
+}
+
+export function useProjectTelemetryStatus(projectId?: string, options?: PollingOptions) {
+  const { isReady, isAuthenticated } = useAuth();
+
   return useQuery({
-    queryKey: ["live-event-status", projectId],
-    queryFn: () => checkFirstEventStatusApi(projectId),
-    refetchInterval: 3000,
+    queryKey: ["project-telemetry-status", projectId],
+    queryFn: ({ signal }) => getProjectTelemetryStatusApi(projectId!, signal),
+    enabled: isReady && isAuthenticated && Boolean(projectId),
+    refetchInterval: options?.refetchInterval ?? 30_000,
+  });
+}
+
+export function useProjectSdkHealth(projectId?: string, options?: PollingOptions) {
+  const { isReady, isAuthenticated } = useAuth();
+
+  return useQuery({
+    queryKey: ["project-sdk-health", projectId],
+    queryFn: ({ signal }) => getProjectSdkHealthApi(projectId!, signal),
+    enabled: isReady && isAuthenticated && Boolean(projectId),
+    refetchInterval: options?.refetchInterval ?? 30_000,
   });
 }

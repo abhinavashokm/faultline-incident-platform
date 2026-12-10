@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import Depends, Header, Request
 import redis.asyncio as redis
 
+from app.adapters.heartbeat_store import HeartbeatStore
 from app.adapters.kafka import KafkaProducerAdapter
 from app.adapters.key_resolver import ProjectKeyResolver
 from app.adapters.redis_limiter import RateLimiter
@@ -44,6 +45,10 @@ def get_rate_limiter(request: Request) -> RateLimiter:
 
 def get_key_resolver(request: Request) -> ProjectKeyResolver:
     return getattr(request.app.state, "key_resolver", None)
+
+
+def get_heartbeat_store(request: Request) -> HeartbeatStore:
+    return getattr(request.app.state, "heartbeat_store", None)
 
 
 def get_concurrency_semaphore(request: Request) -> asyncio.Semaphore:

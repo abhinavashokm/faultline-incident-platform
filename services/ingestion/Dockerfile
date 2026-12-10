@@ -15,7 +15,9 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 WORKDIR /build
 
-# Install shared lib: faultline-events
+# Install shared libs: faultline-auth and faultline-events
+COPY libs/faultline-auth /build/libs/faultline-auth
+RUN pip install /build/libs/faultline-auth
 COPY libs/events /build/libs/events
 RUN pip install /build/libs/events
 

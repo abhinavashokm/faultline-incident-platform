@@ -36,12 +36,25 @@ export interface SdkConfig {
   apiKey: string;
 }
 
-export interface LiveStatusEvent {
-  status: "waiting" | "received";
-  event?: {
-    id: string;
-    title: string;
-    timestamp: string;
-    ip: string;
-  };
+export interface TelemetryStatusResponse {
+  lastTelemetryAt: string | null;
+  lastErrorAt: string | null;
+  lastPerfAt: string | null;
+}
+
+export interface SdkInstanceInfo {
+  instanceId: string;
+  environment: string;
+  release: string | null;
+  service: string | null;
+  sdkVersion: string | null;
+  queueDepth: number;
+  lastHeartbeatAt: string;
+}
+
+export interface SdkHealthResponse {
+  status: "connected" | "disconnected";
+  activeInstances: number;
+  lastHeartbeatAt: string | null;
+  instances: SdkInstanceInfo[];
 }

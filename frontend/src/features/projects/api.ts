@@ -1,6 +1,12 @@
-import { apiClient, delay } from "@/lib/api-client";
+import { apiClient } from "@/lib/api-client";
 import { CreateProjectFormData } from "./schemas";
-import { Project, ProjectApiKeyResponse, LiveStatusEvent, ProjectUpdate } from "./types";
+import {
+  Project,
+  ProjectApiKeyResponse,
+  ProjectUpdate,
+  TelemetryStatusResponse,
+  SdkHealthResponse,
+} from "./types";
 
 export async function listProjectsApi(): Promise<Project[]> {
   return apiClient.get<Project[]>("/api/v1/projects");
@@ -41,17 +47,6 @@ export async function rotateProjectApiKeyApi(projectId: string): Promise<Project
   return apiClient.post<ProjectApiKeyResponse>(`/api/v1/projects/${projectId}/api-key/rotate`);
 }
 
-export async function checkFirstEventStatusApi(
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _projectId?: string
-): Promise<LiveStatusEvent> {
-  await delay(400);
-
-  return {
-    status: "waiting",
-  };
-}
-
 type ReleaseKeyStatus = { keyPrefix: string | null };
 type ReleaseKeyResult = { keyPrefix: string; token: string };
 
@@ -65,4 +60,24 @@ export async function createReleaseKeyApi(projectId: string): Promise<ReleaseKey
 
 export async function rotateReleaseKeyApi(projectId: string): Promise<ReleaseKeyResult> {
   return apiClient.post<ReleaseKeyResult>(`/api/v1/projects/${projectId}/release-keys/rotate`);
+}
+
+export async function getProjectTelemetryStatusApi(
+  projectId: string,
+  signal?: AbortSignal
+): Promise<TelemetryStatusResponse> {
+  return apiClient.get<TelemetryStatusResponse>(
+    `/api/v1/projects/${projectId}/telemetry/status`,
+    { signal }
+  );
+}
+
+export async function getProjectSdkHealthApi(
+  projectId: string,
+  signal?: AbortSignal
+): Promise<SdkHealthResponse> {
+  return apiClient.get<SdkHealthResponse>(
+    `/api/v1/projects/${projectId}/sdk-health`,
+    { signal }
+  );
 }

@@ -1,20 +1,24 @@
 "use client";
 
-import React, { type ReactNode, useState } from "react";
+import React, { type ReactNode, useEffect, useState } from "react";
 import {
   Copy,
   Check,
   Eye,
   EyeOff,
-  Loader2,
-  Terminal,
   KeyRound,
-  ExternalLink,
+  RefreshCw,
 } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { Project } from "@/features/projects/types";
-import { useProjectApiKey, useLiveEventStatus } from "@/features/projects/hooks";
+import {
+  useProjectApiKey,
+  useProjectSdkHealth,
+  useProjectTelemetryStatus,
+} from "@/features/projects/hooks";
 import {
   getPlatformConfig,
   interpolateSnippets,
@@ -29,10 +33,41 @@ interface ProjectSetupContentProps {
 export function ProjectSetupContent({ project, actions, footerActions }: ProjectSetupContentProps) {
   const [copiedSection, setCopiedSection] = useState<string | null>(null);
   const [showDsn, setShowDsn] = useState<boolean>(false);
+  const [slowPoll, setSlowPoll] = useState<boolean>(false);
 
   // Fetch the real DSN via GET /api/v1/projects/{id}/api-key
   const { data: apiKeyData, isLoading: isKeyLoading } = useProjectApiKey(project.id);
-  useLiveEventStatus(project.id);
+  const refetchInterval = slowPoll ? 30_000 : 4000;
+  const {
+    data: sdkHealth,
+    isLoading: isHealthLoading,
+    isFetching: isHealthFetching,
+    isError: isHealthError,
+    refetch: refetchHealth,
+  } = useProjectSdkHealth(project.id, { refetchInterval });
+  const {
+    data: telemetryStatus,
+    isLoading: isTelemetryLoading,
+    isFetching: isTelemetryFetching,
+    isError: isTelemetryError,
+    refetch: refetchTelemetry,
+  } = useProjectTelemetryStatus(project.id, { refetchInterval });
+
+  const isSdkConnected =
+    !isHealthError && sdkHealth?.status === "connected" && sdkHealth.activeInstances > 0;
+  const hasTelemetry = !isTelemetryError && Boolean(telemetryStatus?.lastTelemetryAt);
+  const isSdkDisconnected = !isHealthError && !isSdkConnected && hasTelemetry;
+  const activeInstances = sdkHealth?.activeInstances ?? 0;
+  const isChecking = isHealthFetching || isTelemetryFetching;
+  const isStatusLoading = isHealthLoading && isTelemetryLoading;
+
+  useEffect(() => {
+    setSlowPoll(isSdkConnected);
+  }, [isSdkConnected]);
+
+  const handleRefresh = () => {
+    void Promise.all([refetchHealth(), refetchTelemetry()]);
+  };
 
   const rawDsn = apiKeyData?.dsn || project.dsn || "";
   const platformConfig = getPlatformConfig(project.platform);
@@ -82,22 +117,74 @@ export function ProjectSetupContent({ project, actions, footerActions }: Project
       {/* Live Status Banner */}
       <div className="rounded-lg border border-border bg-card p-4 shadow-level-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="relative flex h-3 w-3 items-center justify-center">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-warning opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-warning"></span>
-          </div>
+          {isStatusLoading ? (
+            <Skeleton className="h-3 w-3 rounded-full shrink-0" />
+          ) : isSdkConnected ? (
+            <div className="relative flex h-3 w-3 shrink-0 items-center justify-center">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-success" />
+            </div>
+          ) : isSdkDisconnected || isHealthError ? (
+            <div className="relative flex h-3 w-3 shrink-0 items-center justify-center">
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-text-muted" />
+            </div>
+          ) : (
+            <div className="relative flex h-3 w-3 shrink-0 items-center justify-center">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-warning opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-warning" />
+            </div>
+          )}
+
           <div>
             <div className="text-body-sm font-medium text-text-primary">
-              Waiting for first event...
+              {isStatusLoading
+                ? "Checking SDK connection..."
+                : isSdkConnected
+                  ? `SDK connected${activeInstances > 1 ? ` (${activeInstances} instances)` : ""}`
+                  : isSdkDisconnected
+                    ? "SDK disconnected"
+                    : isHealthError
+                      ? "Unable to check SDK connection"
+                      : "Waiting for SDK connection..."}
             </div>
             <div className="text-label-sm text-text-secondary">
-              The status updates automatically when your application triggers its first captured error or trace.
+              {isStatusLoading
+                ? "Verifying whether your application has connected."
+                : isSdkConnected
+                  ? "Your application is connected and sending heartbeats to Faultline."
+                  : isSdkDisconnected
+                    ? "No active SDK heartbeats detected. Start your application to reconnect."
+                    : isHealthError
+                      ? "Could not reach the SDK health endpoint. Click refresh to retry."
+                      : "The status updates automatically when your application initializes the SDK."}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-label-sm font-mono text-text-muted">
-          <span>Polling stream</span>
+        <div className="flex items-center gap-3 shrink-0">
+          <span className="text-label-sm font-mono text-text-muted">
+            {isChecking
+              ? "Checking..."
+              : isSdkConnected
+                ? "Connected"
+                : isSdkDisconnected
+                  ? "Disconnected"
+                  : "Waiting for SDK connection"}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={handleRefresh}
+            disabled={isChecking}
+            aria-label="Refresh SDK status"
+            title="Refresh SDK status"
+          >
+            <RefreshCw
+              className={cn("h-3.5 w-3.5", isChecking && "animate-spin")}
+              aria-hidden="true"
+            />
+          </Button>
         </div>
       </div>
 

@@ -7,13 +7,16 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from faultline_auth import configure_auth
 import redis.asyncio as redis
 
+from app.adapters.heartbeat_store import RedisHeartbeatStore
 from app.adapters.kafka import AIOKafkaProducerAdapter
 from app.adapters.key_resolver import CachedHttpProjectKeyResolver
 from app.adapters.redis_limiter import RedisRateLimiter
 from app.api.events import router as events_router
 from app.api.health import router as health_router
+from app.api.heartbeat import router as heartbeat_router
 from app.api.performance import router as performance_router
 from app.core.config import settings
 from app.core.logging import setup_logging
@@ -27,6 +30,7 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     logger.info("Initializing Ingestion Service resources...")
+    configure_auth()
 
     # 1. Initialize Redis connection pool
     redis_client = redis.from_url(
@@ -53,6 +57,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         limit=settings.rate_limit_requests,
         window_seconds=settings.rate_limit_window_seconds,
     )
+    heartbeat_store = RedisHeartbeatStore(redis_client=redis_client)
     key_resolver = CachedHttpProjectKeyResolver(
         redis_client=redis_client,
         http_client=http_client,
@@ -74,6 +79,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.http_client = http_client
     app.state.kafka_producer = kafka_producer
     app.state.rate_limiter = rate_limiter
+    app.state.heartbeat_store = heartbeat_store
     app.state.key_resolver = key_resolver
     app.state.concurrency_semaphore = semaphore
 
@@ -135,6 +141,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(events_router, prefix="/api/v1")
     app.include_router(performance_router, prefix="/api/v1")
+    app.include_router(heartbeat_router, prefix="/api/v1")
 
     return app
 

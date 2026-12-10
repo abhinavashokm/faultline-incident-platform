@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-from faultline.constants import EVENTS_ENDPOINT, PERFORMANCE_ENDPOINT
+from faultline.constants import EVENTS_ENDPOINT, HEARTBEAT_ENDPOINT, PERFORMANCE_ENDPOINT
 
 
 class DsnError(ValueError):
@@ -16,6 +16,7 @@ class Dsn:
     api_key: str
     ingest_url: str
     performance_url: str
+    heartbeat_url: str = ""
 
 
 def parse_dsn(dsn_str: str) -> Dsn:
@@ -55,22 +56,26 @@ def parse_dsn(dsn_str: str) -> Dsn:
     if not host_part:
         raise DsnError("Invalid DSN: host cannot be empty")
 
-    # Construct the base ingest URL (/api/v1/events) and performance URL (/api/v1/ingest/performance)
+    # Construct the base ingest URL, performance URL, and heartbeat URL
     base_path = parsed.path.rstrip("/")
     if base_path.endswith(EVENTS_ENDPOINT):
         ingest_url = f"{parsed.scheme}://{host_part}{base_path}"
         prefix = base_path[:-len(EVENTS_ENDPOINT)]
         performance_url = f"{parsed.scheme}://{host_part}{prefix}{PERFORMANCE_ENDPOINT}"
+        heartbeat_url = f"{parsed.scheme}://{host_part}{prefix}{HEARTBEAT_ENDPOINT}"
     elif base_path:
         ingest_url = f"{parsed.scheme}://{host_part}{base_path}{EVENTS_ENDPOINT}"
         performance_url = f"{parsed.scheme}://{host_part}{base_path}{PERFORMANCE_ENDPOINT}"
+        heartbeat_url = f"{parsed.scheme}://{host_part}{base_path}{HEARTBEAT_ENDPOINT}"
     else:
         ingest_url = f"{parsed.scheme}://{host_part}{EVENTS_ENDPOINT}"
         performance_url = f"{parsed.scheme}://{host_part}{PERFORMANCE_ENDPOINT}"
+        heartbeat_url = f"{parsed.scheme}://{host_part}{HEARTBEAT_ENDPOINT}"
 
     return Dsn(
         raw_dsn=dsn_str,
         api_key=api_key,
         ingest_url=ingest_url,
         performance_url=performance_url,
+        heartbeat_url=heartbeat_url,
     )

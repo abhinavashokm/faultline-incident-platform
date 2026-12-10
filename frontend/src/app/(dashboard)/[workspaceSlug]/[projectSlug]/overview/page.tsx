@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
+import { ProjectSdkStatusCard } from "@/features/projects/components/project-sdk-status-card";
 
 export default function OverviewPage({
   params,
@@ -15,6 +16,8 @@ export default function OverviewPage({
       <h1 className="text-headline-md font-semibold tracking-tight text-text-primary">
         Overview
       </h1>
+
+      <ProjectSdkStatusCard projectSlug={projectSlug} />
 
       <div className="rounded-lg border border-border bg-card p-8 shadow-level-1">
         <p className="text-body-sm text-text-secondary">
