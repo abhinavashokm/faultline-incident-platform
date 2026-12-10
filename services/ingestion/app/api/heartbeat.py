@@ -43,7 +43,7 @@ async def ingest_heartbeat(
         raise AuthenticationError("Missing project key")
 
     try:
-        resolved = await key_resolver.resolve_key(project_api_key)
+        resolved = await key_resolver.resolve(project_api_key)
     except InvalidKeyError as exc:
         raise AuthenticationError("Invalid or revoked project key") from exc
     except KeyResolverUnavailableError as exc:
