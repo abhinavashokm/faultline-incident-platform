@@ -49,8 +49,9 @@ setup-dev:
 	python3 -m venv .venv
 	.venv/bin/pip install --upgrade pip
 	.venv/bin/pip install \
-		-e ./libs/faultline-auth \
-		-e ./libs/events \
+		-e "./libs/faultline-auth[dev]" \
+		-e "./libs/events[dev]" \
+		-e "./sdk/python[dev]" \
 		-e "./services/alerting[dev]" \
 		-e "./services/control-plane[dev]" \
 		-e "./services/gateway[dev]" \
@@ -67,7 +68,7 @@ lint:
 ## Run Pyright type checking across all services
 typecheck:
 	@if [ ! -x .venv/bin/pyright ]; then $(MAKE) setup-dev; fi
-	@set -e; for target in libs/faultline-auth services/alerting services/control-plane services/gateway services/incident services/ingestion services/processing; do \
+	@set -e; for target in libs/events libs/faultline-auth sdk/python services/alerting services/control-plane services/gateway services/incident services/ingestion services/processing; do \
 		echo "=== Pyright: $$target ==="; \
 		(cd "$$target" && ../../.venv/bin/pyright); \
 	done

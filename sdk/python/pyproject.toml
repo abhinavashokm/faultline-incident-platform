@@ -13,6 +13,8 @@ dependencies = []
 [project.optional-dependencies]
 dev = [
     "pytest>=8",
+    "ruff",
+    "pyright",
 ]
 
 [tool.setuptools.packages.find]
@@ -24,4 +26,10 @@ faultline = ["py.typed"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.pyright]
+typeCheckingMode = "basic"
+pythonVersion = "3.12"
+include = ["src"]
+exclude = ["**/__pycache__"]
 
