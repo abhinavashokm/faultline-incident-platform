@@ -1,9 +1,8 @@
-import { apiClient, delay } from "@/lib/api-client";
+import { apiClient } from "@/lib/api-client";
 import { CreateProjectFormData } from "./schemas";
 import {
   Project,
   ProjectApiKeyResponse,
-  LiveStatusEvent,
   ProjectUpdate,
   TelemetryStatusResponse,
   SdkHealthResponse,
@@ -46,17 +45,6 @@ export async function getProjectApiKeyApi(projectId: string): Promise<ProjectApi
 
 export async function rotateProjectApiKeyApi(projectId: string): Promise<ProjectApiKeyResponse> {
   return apiClient.post<ProjectApiKeyResponse>(`/api/v1/projects/${projectId}/api-key/rotate`);
-}
-
-export async function checkFirstEventStatusApi(
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _projectId?: string
-): Promise<LiveStatusEvent> {
-  await delay(400);
-
-  return {
-    status: "waiting",
-  };
 }
 
 type ReleaseKeyStatus = { keyPrefix: string | null };

@@ -36,16 +36,6 @@ export interface SdkConfig {
   apiKey: string;
 }
 
-export interface LiveStatusEvent {
-  status: "waiting" | "received";
-  event?: {
-    id: string;
-    title: string;
-    timestamp: string;
-    ip: string;
-  };
-}
-
 export interface TelemetryStatusResponse {
   lastTelemetryAt: string | null;
   lastErrorAt: string | null;
