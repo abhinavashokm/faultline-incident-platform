@@ -220,7 +220,11 @@ export function WebhookChannelForm({
             control={control}
             name="auth.type"
             render={({ field }) => (
-              <div className="flex flex-wrap gap-2">
+              <div
+                className="flex flex-wrap gap-2"
+                role="radiogroup"
+                aria-invalid={!!authChoiceError}
+              >
                 {authOptions
                   .filter(
                     ({ value }) => value !== "keep" || (editingChannel && !destinationChanged),
@@ -238,7 +242,6 @@ export function WebhookChannelForm({
                         checked={field.value === value}
                         ref={value === "none" ? field.ref : undefined}
                         onBlur={field.onBlur}
-                        aria-invalid={!!authChoiceError}
                         onChange={() => {
                           resetField("auth.name", { defaultValue: "" });
                           resetField("auth.value", { defaultValue: "" });

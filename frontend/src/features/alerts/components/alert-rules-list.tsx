@@ -245,8 +245,8 @@ export function AlertRulesList({ rules, onDeleteRule, onToggleRule }: AlertRules
 
             <p className="text-sm text-muted-foreground">
               Are you sure you want to delete the alert rule{" "}
-              <strong className="text-foreground">"{ruleToDelete.name}"</strong>? Notifications
-              configured for this rule will no longer trigger.
+              <strong className="text-foreground">&ldquo;{ruleToDelete.name}&rdquo;</strong>?
+              Notifications configured for this rule will no longer trigger.
             </p>
 
             <div className="flex items-center justify-end gap-3 pt-2 border-t border-border">

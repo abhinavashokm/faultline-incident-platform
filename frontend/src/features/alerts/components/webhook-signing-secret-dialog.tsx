@@ -63,7 +63,7 @@ export function WebhookSigningSecretDialog({ secret, onClose }: Props) {
           </div>
           <div className="flex justify-end border-t border-border bg-muted/30 px-6 py-4">
             <Dialog.Close asChild>
-              <Button type="button">I've saved it</Button>
+              <Button type="button">I&apos;ve saved it</Button>
             </Dialog.Close>
           </div>
         </Dialog.Content>

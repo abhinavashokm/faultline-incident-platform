@@ -61,6 +61,7 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
     handleSubmit,
     control,
     watch,
+    reset,
     formState: { errors, isValid },
   } = form;
 
