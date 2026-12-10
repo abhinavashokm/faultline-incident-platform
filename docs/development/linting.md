@@ -69,3 +69,34 @@ pre-commit install
 # Optional: run against all files
 pre-commit run --all-files
 ```
+
+## Frontend linting
+
+The `frontend/` Next.js app uses **ESLint** (`eslint-config-next`), **Prettier**, and **TypeScript** (`tsc --noEmit`).
+
+From `frontend/` (after `npm install`):
+
+```bash
+# Run ESLint
+npm run lint
+
+# Auto-fix ESLint issues
+npm run lint:fix
+
+# Check Prettier formatting
+npm run format:check
+
+# Format files with Prettier
+npm run format
+
+# Run TypeScript type checking
+npm run typecheck
+```
+
+Or from the repository root using the `Makefile`:
+
+```bash
+make lint-web
+make format-web
+make typecheck-web
+```

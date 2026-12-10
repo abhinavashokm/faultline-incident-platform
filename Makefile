@@ -1,4 +1,4 @@
-.PHONY: up down logs ps rebuild migrate psql test reset-db setup-dev lint typecheck
+.PHONY: up down logs ps rebuild migrate psql test reset-db setup-dev lint typecheck lint-web format-web typecheck-web
 
 COMPOSE = docker compose
 
@@ -72,3 +72,15 @@ typecheck:
 		echo "=== Pyright: $$target ==="; \
 		(cd "$$target" && "$(CURDIR)/.venv/bin/pyright" --pythonpath "$(CURDIR)/.venv/bin/python"); \
 	done
+
+## Run ESLint on the frontend
+lint-web:
+	cd frontend && npm run lint
+
+## Check Prettier formatting on the frontend
+format-web:
+	cd frontend && npm run format:check
+
+## Run TypeScript type checking on the frontend
+typecheck-web:
+	cd frontend && npm run typecheck
