@@ -70,5 +70,5 @@ typecheck:
 	@if [ ! -x .venv/bin/pyright ]; then $(MAKE) setup-dev; fi
 	@set -e; for target in libs/events libs/faultline-auth sdk/python services/alerting services/control-plane services/gateway services/incident services/ingestion services/processing; do \
 		echo "=== Pyright: $$target ==="; \
-		(cd "$$target" && ../../.venv/bin/pyright); \
+		(cd "$$target" && "$(CURDIR)/.venv/bin/pyright" --pythonpath "$(CURDIR)/.venv/bin/python"); \
 	done
