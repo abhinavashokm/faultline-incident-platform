@@ -4,6 +4,30 @@
 
 This repository uses **Ruff** (linting and formatting) and **Pyright** (static type checking in `basic` mode).
 
+### Quick Start (Makefile)
+
+From the repository root, you can set up a single shared `.venv` and run Ruff or Pyright across all services:
+
+```bash
+# First-time setup (creates .venv and installs all services + dev tools)
+make setup-dev
+
+# Run Ruff lint + format checks
+make lint
+
+# Run Pyright across libs/faultline-auth and all services
+make typecheck
+```
+
+### Local Environment Strategy
+
+`make setup-dev` creates a **single `.venv` at the repository root** for local linting, type checking, and IDE diagnostics rather than separate per-service virtual environments:
+
+- **Runtime & CI remain isolated per service:** Docker Compose builds each service in its own container, and `.github/workflows/lint.yml` runs Pyright in an isolated matrix job per service.
+- **Compatible dependencies:** All services currently share compatible dependency bounds (e.g., `fastapi>=0.115`, `sqlalchemy[asyncio]>=2.0`, `pydantic>=2.0`), so one root `.venv` avoids 7 separate local setups on every fresh clone.
+- **Per-service resolution:** `make typecheck` `cd`s into each service directory before running `pyright`, so each service's `pyproject.toml` (`[tool.pyright]`) and `app/` package resolve cleanly.
+- **When to split:** If two services ever require conflicting versions of the same dependency, switch to per-service `.venv`s (e.g., `services/<name>/.venv`).
+
 ### Ruff (Repo Root)
 
 Ruff is configured once at the repository root in `ruff.toml`.

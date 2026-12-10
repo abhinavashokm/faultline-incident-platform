@@ -1,4 +1,4 @@
-.PHONY: up down logs ps rebuild migrate psql test reset-db
+.PHONY: up down logs ps rebuild migrate psql test reset-db setup-dev lint typecheck
 
 COMPOSE = docker compose
 
@@ -43,3 +43,31 @@ reset-db:
 	@read _confirm
 	$(COMPOSE) down -v
 	$(COMPOSE) up -d postgres
+
+## Create root .venv and install all services + dev tools (ruff, pyright)
+setup-dev:
+	python3 -m venv .venv
+	.venv/bin/pip install --upgrade pip
+	.venv/bin/pip install \
+		-e ./libs/faultline-auth \
+		-e ./libs/events \
+		-e "./services/alerting[dev]" \
+		-e "./services/control-plane[dev]" \
+		-e "./services/gateway[dev]" \
+		-e "./services/incident[dev]" \
+		-e "./services/ingestion[dev]" \
+		-e "./services/processing[dev]"
+
+## Run Ruff lint and format checks across the repo
+lint:
+	@if [ ! -x .venv/bin/ruff ]; then $(MAKE) setup-dev; fi
+	.venv/bin/ruff check .
+	.venv/bin/ruff format --check .
+
+## Run Pyright type checking across all services
+typecheck:
+	@if [ ! -x .venv/bin/pyright ]; then $(MAKE) setup-dev; fi
+	@set -e; for target in libs/faultline-auth services/alerting services/control-plane services/gateway services/incident services/ingestion services/processing; do \
+		echo "=== Pyright: $$target ==="; \
+		(cd "$$target" && ../../.venv/bin/pyright); \
+	done
