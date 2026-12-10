@@ -1,0 +1,20 @@
+target-version = "py312"
+line-length = 100
+
+exclude = [
+    ".venv",
+    "venv",
+    "__pycache__",
+    "**/alembic/versions",
+    ".local",
+    "node_modules",
+]
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC"]
+
+[lint.isort]
+known-first-party = ["faultline", "app"]
+
+[lint.per-file-ignores]
+"**/tests/**" = ["E501", "S101"]

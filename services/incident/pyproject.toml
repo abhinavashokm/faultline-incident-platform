@@ -19,3 +19,16 @@ dependencies = [
 
 [tool.setuptools.packages.find]
 include = ["app*"]
+
+[project.optional-dependencies]
+dev = [
+    "ruff",
+    "pyright",
+]
+
+[tool.pyright]
+typeCheckingMode = "basic"
+pythonVersion = "3.12"
+include = ["app"]
+exclude = ["alembic", "**/__pycache__"]
+extraPaths = ["../../libs/faultline-auth/src"]
