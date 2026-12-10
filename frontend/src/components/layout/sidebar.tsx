@@ -46,8 +46,7 @@ export function Sidebar({
   const { data: projects } = useListProjects();
 
   const routeProjectSlug = params?.projectSlug as string | undefined;
-  const currentProjectSlug =
-    routeProjectSlug || (projects && projects[0]?.slug) || "";
+  const currentProjectSlug = routeProjectSlug || (projects && projects[0]?.slug) || "";
 
   const basePrefix = currentProjectSlug
     ? `/${workspaceSlug}/${currentProjectSlug}`
@@ -131,7 +130,7 @@ export function Sidebar({
           // Mobile state
           isMobileOpen ? "translate-x-0 w-60 shadow-level-3" : "-translate-x-full",
           // Tablet & Desktop state
-          "md:translate-x-0 md:w-14 lg:w-60"
+          "md:translate-x-0 md:w-14 lg:w-60",
         )}
       >
         {/* Brand Header */}
@@ -180,7 +179,7 @@ export function Sidebar({
                   "group flex items-center gap-3 rounded-md px-2.5 py-2 text-body-sm font-medium transition-colors md:justify-center md:px-0 lg:justify-start lg:px-2.5",
                   isActive
                     ? "bg-primary-tint text-primary font-semibold"
-                    : "text-text-secondary hover:bg-canvas hover:text-text-primary"
+                    : "text-text-secondary hover:bg-canvas hover:text-text-primary",
                 )}
                 aria-current={isActive ? "page" : undefined}
                 title={item.name}
@@ -188,7 +187,7 @@ export function Sidebar({
                 <Icon
                   className={cn(
                     "h-4 w-4 shrink-0 transition-colors",
-                    isActive ? "text-primary" : "text-text-secondary group-hover:text-text-primary"
+                    isActive ? "text-primary" : "text-text-secondary group-hover:text-text-primary",
                   )}
                 />
 

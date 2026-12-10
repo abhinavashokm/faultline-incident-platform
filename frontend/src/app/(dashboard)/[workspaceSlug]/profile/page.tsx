@@ -58,10 +58,18 @@ function PersonalInformationForm({ user }: { user: CurrentUserResponse }) {
             Your email address is read-only.
           </p>
         </div>
-        {update.isError && <p role="alert" className="text-body-sm text-error">{update.error.message}</p>}
+        {update.isError && (
+          <p role="alert" className="text-body-sm text-error">
+            {update.error.message}
+          </p>
+        )}
       </fieldset>
       <footer className="flex justify-end rounded-b-lg border-t bg-canvas px-5 py-4 sm:px-6">
-        <Button type="submit" className="bg-blue-700 text-white hover:bg-blue-800 active:bg-blue-800" disabled={!canSave}>
+        <Button
+          type="submit"
+          className="bg-blue-700 text-white hover:bg-blue-800 active:bg-blue-800"
+          disabled={!canSave}
+        >
           {update.isPending ? "Saving…" : "Save changes"}
         </Button>
       </footer>
@@ -77,22 +85,34 @@ export default function PersonalSettingsPage() {
     <div className="mx-auto w-full max-w-2xl space-y-5">
       <header>
         <h1 className="text-headline-md">Personal information</h1>
-        <p className="mt-1 text-body-sm text-text-secondary">Manage your account name and view your email address.</p>
+        <p className="mt-1 text-body-sm text-text-secondary">
+          Manage your account name and view your email address.
+        </p>
       </header>
       {isReady && !isAuthenticated ? (
         <div className="space-y-3 rounded-lg border bg-card p-5">
-          <p className="text-body-sm text-text-secondary">Sign in to view your personal information.</p>
-          <Button variant="outline" size="sm" asChild><Link href="/login">Sign in</Link></Button>
+          <p className="text-body-sm text-text-secondary">
+            Sign in to view your personal information.
+          </p>
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/login">Sign in</Link>
+          </Button>
         </div>
       ) : profile.data ? (
         <PersonalInformationForm key={profile.data.id} user={profile.data} />
       ) : profile.isError ? (
         <div className="space-y-3 rounded-lg border bg-card p-5">
-          <p role="alert" className="text-body-sm text-error">Couldn’t load your personal information.</p>
-          <Button type="button" variant="outline" size="sm" onClick={() => void profile.refetch()}>Try again</Button>
+          <p role="alert" className="text-body-sm text-error">
+            Couldn’t load your personal information.
+          </p>
+          <Button type="button" variant="outline" size="sm" onClick={() => void profile.refetch()}>
+            Try again
+          </Button>
         </div>
       ) : (
-        <p role="status" className="text-body-sm text-text-secondary">Loading personal information…</p>
+        <p role="status" className="text-body-sm text-text-secondary">
+          Loading personal information…
+        </p>
       )}
     </div>
   );

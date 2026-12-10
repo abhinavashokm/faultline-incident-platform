@@ -44,7 +44,9 @@ export function KpiCardsSection({
 
   if (isLoading) {
     return (
-      <div className={`grid grid-cols-2 sm:grid-cols-3 ${hideErrorsCount ? "lg:grid-cols-5" : "lg:grid-cols-6"} gap-3.5`}>
+      <div
+        className={`grid grid-cols-2 sm:grid-cols-3 ${hideErrorsCount ? "lg:grid-cols-5" : "lg:grid-cols-6"} gap-3.5`}
+      >
         {Array.from({ length: cardCount }).map((_, i) => (
           <div
             key={i}
@@ -66,7 +68,9 @@ export function KpiCardsSection({
             <AlertCircle className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="text-xs font-semibold text-text-primary">Failed to load performance metrics</h4>
+            <h4 className="text-xs font-semibold text-text-primary">
+              Failed to load performance metrics
+            </h4>
             <p className="text-[11px] text-text-secondary">
               {(error as any)?.detail || error.message || "Summary calculation unavailable"}
             </p>
@@ -87,9 +91,7 @@ export function KpiCardsSection({
 
   const items = [
     { label: "Requests", value: formatNumber(data?.request_count ?? 0) },
-    ...(hideErrorsCount
-      ? []
-      : [{ label: "Errors", value: formatNumber(data?.error_count ?? 0) }]),
+    ...(hideErrorsCount ? [] : [{ label: "Errors", value: formatNumber(data?.error_count ?? 0) }]),
     {
       label: "Error rate",
       value: `${(data?.error_rate ?? 0).toFixed(2)}%`,
@@ -110,15 +112,20 @@ export function KpiCardsSection({
             <AlertTriangle className="w-4 h-4" />
           </div>
           <div>
-            <h4 className="text-xs font-semibold text-text-primary">No telemetry found for this project</h4>
+            <h4 className="text-xs font-semibold text-text-primary">
+              No telemetry found for this project
+            </h4>
             <p className="text-[11px] text-text-secondary">
-              No performance data has been received yet. Check if something is wrong with your SDK setup or ingestion configuration.
+              No performance data has been received yet. Check if something is wrong with your SDK
+              setup or ingestion configuration.
             </p>
           </div>
         </div>
       )}
 
-      <div className={`grid grid-cols-2 sm:grid-cols-3 ${hideErrorsCount ? "lg:grid-cols-5" : "lg:grid-cols-6"} gap-3.5`}>
+      <div
+        className={`grid grid-cols-2 sm:grid-cols-3 ${hideErrorsCount ? "lg:grid-cols-5" : "lg:grid-cols-6"} gap-3.5`}
+      >
         {items.map((item) => (
           <div
             key={item.label}

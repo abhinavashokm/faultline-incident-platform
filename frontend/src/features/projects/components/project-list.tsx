@@ -25,14 +25,21 @@ export function ProjectList({ workspaceSlug }: { workspaceSlug: string }) {
   const deleteProject = useDeleteProject();
   const workspacePath = `/${workspaceSlug}`;
   const role = currentUser?.memberships?.find(
-    (membership) => membership.workspace_id === currentUser.workspace?.id
+    (membership) => membership.workspace_id === currentUser.workspace?.id,
   )?.role;
   const canManageProjects = role === "owner" || role === "admin";
 
   return (
     <section aria-labelledby="projects-heading">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
-        <h1 id="projects-heading" ref={headingRef} tabIndex={-1} className="text-headline-md font-semibold tracking-tight">Projects</h1>
+        <h1
+          id="projects-heading"
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-headline-md font-semibold tracking-tight"
+        >
+          Projects
+        </h1>
         {isAuthenticated && canManageProjects && (
           <Button asChild>
             <Link href={`${workspacePath}/projects/new`}>
@@ -52,11 +59,15 @@ export function ProjectList({ workspaceSlug }: { workspaceSlug: string }) {
         </div>
       ) : !isAuthenticated ? (
         <Card className="p-8 text-center">
-          <Button asChild><Link href="/login">Sign in to view projects</Link></Button>
+          <Button asChild>
+            <Link href="/login">Sign in to view projects</Link>
+          </Button>
         </Card>
       ) : isError ? (
         <Card className="space-y-3 p-8 text-center">
-          <p role="alert" className="text-body-sm text-text-secondary">Couldn’t load projects.</p>
+          <p role="alert" className="text-body-sm text-text-secondary">
+            Couldn’t load projects.
+          </p>
           <Button variant="secondary" disabled={isFetching} onClick={() => void refetch()}>
             Try again
           </Button>
@@ -120,7 +131,9 @@ export function ProjectList({ workspaceSlug }: { workspaceSlug: string }) {
                   </Badge>
                 )}
                 {project.description && (
-                  <p className="mt-3 break-words text-body-sm text-text-secondary">{project.description}</p>
+                  <p className="mt-3 break-words text-body-sm text-text-secondary">
+                    {project.description}
+                  </p>
                 )}
               </Card>
             </li>
@@ -145,11 +158,13 @@ export function ProjectList({ workspaceSlug }: { workspaceSlug: string }) {
           }}
         >
           <p className="break-words">
-            <strong>{projectToDelete.name}</strong> will be archived and removed from the project list.
-            You can’t restore it from the app or reuse its slug.
+            <strong>{projectToDelete.name}</strong> will be archived and removed from the project
+            list. You can’t restore it from the app or reuse its slug.
           </p>
           {deleteProject.isError && (
-            <p role="alert" className="mt-3 text-error">{deleteProject.error.message}</p>
+            <p role="alert" className="mt-3 text-error">
+              {deleteProject.error.message}
+            </p>
           )}
         </ConfirmationDialog>
       )}

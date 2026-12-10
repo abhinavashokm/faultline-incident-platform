@@ -9,7 +9,7 @@ export function GlobalLoadingScreen() {
       <div className="relative flex flex-col items-center">
         {/* Pulsing glow behind the logo */}
         <div className="absolute -inset-4 rounded-full bg-primary/10 blur-xl animate-pulse" />
-        
+
         {/* Logo with smooth pulse animation */}
         <div className="relative flex items-center justify-center">
           <LogoMark size={48} className="animate-pulse" />

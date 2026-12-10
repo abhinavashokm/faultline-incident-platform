@@ -49,9 +49,7 @@ export function EventHeader({
               #{currentIndex} of {totalCount} {currentIndex === 1 ? "(Newest)" : ""}
             </span>
           ) : (
-            <span className="font-mono text-text-muted text-[11px]">
-              (Direct link)
-            </span>
+            <span className="font-mono text-text-muted text-[11px]">(Direct link)</span>
           )}
 
           <span className="text-border hidden sm:inline">•</span>
@@ -122,12 +120,8 @@ export function EventHeader({
               {event.eventType}
             </Badge>
           )}
-          <span className="font-mono text-[12px] text-text-muted">
-            Occurred: {occurredDate}
-          </span>
-          <span className="text-text-muted font-mono text-[11px]">
-            (Received: {receivedDate})
-          </span>
+          <span className="font-mono text-[12px] text-text-muted">Occurred: {occurredDate}</span>
+          <span className="text-text-muted font-mono text-[11px]">(Received: {receivedDate})</span>
         </div>
 
         <h2 className="text-headline-sm font-semibold text-text-primary tracking-tight break-words">

@@ -16,10 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { IssueFilterBar } from "@/features/issues/components/issue-filter-bar";
 import { IssueTable } from "@/features/issues/components/issue-table";
-import {
-  useIssuesList,
-  useBulkUpdateIssueStatus,
-} from "@/features/issues/hooks";
+import { useIssuesList, useBulkUpdateIssueStatus } from "@/features/issues/hooks";
 import { IssueFilterParams, IssueStatus } from "@/features/issues/types";
 import { useProjectBySlug } from "@/features/projects/hooks";
 import { ProjectNotFound } from "@/features/projects/components/project-not-found";
@@ -86,9 +83,7 @@ export default function IssuesListPage() {
   };
 
   const handleToggleSelect = (id: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
-    );
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
   };
 
   const handleToggleSelectAll = () => {
@@ -108,7 +103,7 @@ export default function IssuesListPage() {
         onSuccess: () => {
           setSelectedIds([]);
         },
-      }
+      },
     );
   };
 
@@ -157,22 +152,16 @@ export default function IssuesListPage() {
       </div>
 
       {/* Filter Bar */}
-      <IssueFilterBar
-        filters={filters}
-        onFilterChange={handleFilterChange}
-      />
+      <IssueFilterBar filters={filters} onFilterChange={handleFilterChange} />
 
       {/* ERROR STATE */}
       {isError && (
         <Alert variant="destructive" className="shadow-level-2">
           <AlertCircle className="h-5 w-5" />
-          <AlertTitle className="text-body-md font-semibold">
-            Unable to load issues
-          </AlertTitle>
+          <AlertTitle className="text-body-md font-semibold">Unable to load issues</AlertTitle>
           <AlertDescription className="mt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span>
-              {(error as any)?.message ||
-                "Failed to query the processing issues repository."}
+              {(error as any)?.message || "Failed to query the processing issues repository."}
             </span>
             <Button
               variant="secondary"
@@ -206,9 +195,7 @@ export default function IssuesListPage() {
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-tint border border-primary-subdued text-primary mb-3">
                 <AlertOctagon className="h-6 w-6" />
               </div>
-              <h3 className="text-headline-sm font-semibold text-text-primary">
-                No issues found
-              </h3>
+              <h3 className="text-headline-sm font-semibold text-text-primary">No issues found</h3>
               <p className="text-body-sm text-text-secondary max-w-sm mx-auto mt-1 mb-5">
                 {`There are currently no ${filters.status} issues for this project.`}
               </p>
@@ -272,4 +259,3 @@ export default function IssuesListPage() {
     </div>
   );
 }
-

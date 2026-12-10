@@ -6,12 +6,7 @@ export interface AuthErrorAlertProps extends React.HTMLAttributes<HTMLDivElement
   error?: React.ReactNode;
 }
 
-export function AuthErrorAlert({
-  error,
-  className,
-  children,
-  ...props
-}: AuthErrorAlertProps) {
+export function AuthErrorAlert({ error, className, children, ...props }: AuthErrorAlertProps) {
   let content: React.ReactNode = error || children;
 
   if (!content) {
@@ -34,7 +29,7 @@ export function AuthErrorAlert({
       role="alert"
       className={cn(
         "mb-4 flex items-center gap-2 rounded-md border border-red-200/50 bg-red-50/50 p-2.5 text-xs text-red-500 font-normal dark:border-red-900/30 dark:bg-red-950/20 dark:text-red-400",
-        className
+        className,
       )}
       {...props}
     >

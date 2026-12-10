@@ -5,15 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Bell,
-  Check,
-  Info,
-  Loader2,
-  AlertCircle,
-  Radio,
-  Sparkles,
-} from "lucide-react";
+import { Bell, Check, Info, Loader2, AlertCircle, Radio, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,7 +34,10 @@ interface CreateAlertRuleFormProps {
 }
 
 export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleFormProps) {
-  const { workspaceSlug, projectSlug } = useParams<{ workspaceSlug: string; projectSlug: string }>();
+  const { workspaceSlug, projectSlug } = useParams<{
+    workspaceSlug: string;
+    projectSlug: string;
+  }>();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -112,8 +107,7 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
       void queryClient.invalidateQueries({ queryKey: ["alert-rules", projectId, workspaceSlug] });
       router.replace(`/${workspaceSlug}/${projectSlug}/alerts/rules`);
     } catch (err: unknown) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Failed to create alert rule";
+      const errorMessage = err instanceof Error ? err.message : "Failed to create alert rule";
       setSubmitError(errorMessage);
       toast({
         title: "Submission failed",
@@ -138,9 +132,7 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
       <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between border-b pb-4">
           <div>
-            <h2 className="text-headline-sm font-semibold text-text-primary">
-              Rule Type
-            </h2>
+            <h2 className="text-headline-sm font-semibold text-text-primary">Rule Type</h2>
             <p className="text-body-sm text-text-secondary mt-0.5">
               Select the telemetry trigger event that will activate this alert rule.
             </p>
@@ -158,11 +150,7 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
             name="rule_type"
             control={control}
             render={({ field }) => (
-              <Select
-                value={field.value}
-                onValueChange={field.onChange}
-                disabled={isSubmitting}
-              >
+              <Select value={field.value} onValueChange={field.onChange} disabled={isSubmitting}>
                 <SelectTrigger id="rule-type" className="w-full h-11 bg-surface-container-lowest">
                   <SelectValue placeholder="Select rule type" />
                 </SelectTrigger>
@@ -189,7 +177,8 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
               <code className="text-code-sm font-mono text-[11px] bg-surface-container px-1 py-0.5 rounded">
                 new_issue
               </code>
-              ): Triggers immediately when a brand new, previously unseen error fingerprint or issue group occurs in this project.
+              ): Triggers immediately when a brand new, previously unseen error fingerprint or issue
+              group occurs in this project.
             </div>
           </div>
         </div>
@@ -198,9 +187,7 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
       {/* Section 2: General Configuration */}
       <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-6">
         <div>
-          <h2 className="text-headline-sm font-semibold text-text-primary">
-            Rule Configuration
-          </h2>
+          <h2 className="text-headline-sm font-semibold text-text-primary">Rule Configuration</h2>
           <p className="text-body-sm text-text-secondary mt-0.5">
             Define notification targets, severity, and delivery criteria.
           </p>
@@ -239,9 +226,7 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
               <Label className="text-label-md font-medium text-text-primary">
                 Notification Channels <span className="text-error">*</span>
               </Label>
-              <span className="text-[11px] text-text-muted">
-                At least 1 required
-              </span>
+              <span className="text-[11px] text-text-muted">At least 1 required</span>
             </div>
             <Controller
               name="channel_ids"
@@ -257,12 +242,11 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
               )}
             />
             {errors.channel_ids ? (
-              <p className="text-body-sm text-error mt-1">
-                {errors.channel_ids.message}
-              </p>
+              <p className="text-body-sm text-error mt-1">{errors.channel_ids.message}</p>
             ) : (
               <p className="text-body-sm text-text-muted">
-                Select one or more configured channels where incident notifications will be delivered.
+                Select one or more configured channels where incident notifications will be
+                delivered.
               </p>
             )}
           </div>
@@ -271,7 +255,8 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
             {/* 3. Environment */}
             <div className="space-y-2">
               <Label htmlFor="environment" className="text-label-md font-medium text-text-primary">
-                Environment <span className="text-text-muted font-normal text-body-sm">(Optional)</span>
+                Environment{" "}
+                <span className="text-text-muted font-normal text-body-sm">(Optional)</span>
               </Label>
               <Input
                 id="environment"
@@ -280,12 +265,11 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
                 className={errors.environment ? "border-error focus-visible:ring-error" : ""}
               />
               {errors.environment ? (
-                <p className="text-body-sm text-error mt-1">
-                  {errors.environment.message}
-                </p>
+                <p className="text-body-sm text-error mt-1">{errors.environment.message}</p>
               ) : (
                 <p className="text-body-sm text-text-muted">
-                  Leave blank to apply across all environments. Lowercase only (e.g. <code>production</code>, <code>staging</code>).
+                  Leave blank to apply across all environments. Lowercase only (e.g.{" "}
+                  <code>production</code>, <code>staging</code>).
                 </p>
               )}
             </div>
@@ -293,7 +277,8 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
             {/* 4. Severity */}
             <div className="space-y-2">
               <Label htmlFor="severity" className="text-label-md font-medium text-text-primary">
-                Severity <span className="text-text-muted font-normal text-body-sm">(Optional)</span>
+                Severity{" "}
+                <span className="text-text-muted font-normal text-body-sm">(Optional)</span>
               </Label>
               <Controller
                 name="severity"

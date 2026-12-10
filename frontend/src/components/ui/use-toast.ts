@@ -12,8 +12,7 @@ type State = {
 };
 
 type Action =
-  | { type: "ADD_TOAST"; toast: ToastProps }
-  | { type: "DISMISS_TOAST"; toastId?: string };
+  { type: "ADD_TOAST"; toast: ToastProps } | { type: "DISMISS_TOAST"; toastId?: string };
 
 const toastTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
 
@@ -36,11 +35,7 @@ function dispatch(action: Action) {
   listeners.forEach((listener) => listener(memoryState));
 }
 
-export function toast({
-  title,
-  description,
-  variant = "default",
-}: Omit<ToastProps, "id">) {
+export function toast({ title, description, variant = "default" }: Omit<ToastProps, "id">) {
   const id = Math.random().toString(36).substring(2, 9);
 
   dispatch({
@@ -72,4 +67,3 @@ export function useToast() {
     dismiss: (toastId?: string) => dispatch({ type: "DISMISS_TOAST", toastId }),
   };
 }
-

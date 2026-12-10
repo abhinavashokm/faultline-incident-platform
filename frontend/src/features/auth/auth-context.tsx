@@ -1,20 +1,9 @@
 "use client";
 
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import {
-  clearAccessToken,
-  refreshAccessToken,
-  setRefreshFailureHandler,
-} from "@/lib/api-client";
+import { clearAccessToken, refreshAccessToken, setRefreshFailureHandler } from "@/lib/api-client";
 import { logoutApi } from "./api";
 
 // ---------------------------------------------------------------------------
@@ -99,9 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider
-      value={{ isReady, isAuthenticated, onLoginSuccess, logout }}
-    >
+    <AuthContext.Provider value={{ isReady, isAuthenticated, onLoginSuccess, logout }}>
       {children}
     </AuthContext.Provider>
   );

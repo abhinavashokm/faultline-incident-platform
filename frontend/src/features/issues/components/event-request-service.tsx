@@ -17,7 +17,9 @@ export function EventRequestService({
   statusCode,
   service,
 }: EventRequestServiceProps) {
-  const hasRequestData = Boolean(httpMethod || routeTemplate || statusCode !== null && statusCode !== undefined);
+  const hasRequestData = Boolean(
+    httpMethod || routeTemplate || (statusCode !== null && statusCode !== undefined),
+  );
   const hasServiceData = Boolean(service);
 
   if (!hasRequestData && !hasServiceData) {
@@ -51,9 +53,7 @@ export function EventRequestService({
                 </span>
               )}
               {routeTemplate && (
-                <span className="text-text-primary break-all">
-                  {routeTemplate}
-                </span>
+                <span className="text-text-primary break-all">{routeTemplate}</span>
               )}
               {statusCode !== null && statusCode !== undefined && (
                 <Badge
@@ -74,9 +74,7 @@ export function EventRequestService({
               <Server className="h-3 w-3" />
               Service
             </span>
-            <div className="text-text-primary font-medium">
-              {service}
-            </div>
+            <div className="text-text-primary font-medium">{service}</div>
           </div>
         )}
       </div>

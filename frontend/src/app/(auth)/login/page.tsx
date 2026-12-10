@@ -107,10 +107,7 @@ export default function LoginPage() {
       footerContent={
         <p>
           Don&apos;t have an account?{" "}
-          <Link
-            href="/signup"
-            className="font-medium text-primary hover:underline"
-          >
+          <Link href="/signup" className="font-medium text-primary hover:underline">
             Sign up
           </Link>
         </p>
@@ -175,11 +172,7 @@ export default function LoginPage() {
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary transition-colors focus:outline-none"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
                 <FormMessage />
@@ -194,9 +187,7 @@ export default function LoginPage() {
                 className="h-4 w-4 rounded border-border text-primary focus:ring-primary focus:ring-offset-0"
                 {...form.register("remember")}
               />
-              <span className="text-body-sm text-text-secondary">
-                Remember this device
-              </span>
+              <span className="text-body-sm text-text-secondary">Remember this device</span>
             </label>
 
             <button
@@ -208,11 +199,7 @@ export default function LoginPage() {
             </button>
           </div>
 
-          <Button
-            type="submit"
-            className="w-full h-10 gap-2 mt-2"
-            disabled={isPending}
-          >
+          <Button type="submit" className="w-full h-10 gap-2 mt-2" disabled={isPending}>
             {isPending ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />

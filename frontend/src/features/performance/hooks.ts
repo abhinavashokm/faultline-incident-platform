@@ -1,13 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import {
-  getFilters,
-  getSummary,
-  getTimeseries,
-  getEndpoints,
-  getEndpointDetail,
-} from "./api";
+import { getFilters, getSummary, getTimeseries, getEndpoints, getEndpointDetail } from "./api";
 import { PerformanceQueryParams } from "./types";
 
 export const performanceQueryKeys = {
@@ -35,7 +29,7 @@ export function usePerformanceFilters(projectId: string) {
 export function usePerformanceSummary(
   projectId: string,
   params: PerformanceQueryParams,
-  enabled: boolean = true
+  enabled: boolean = true,
 ) {
   return useQuery({
     queryKey: performanceQueryKeys.summary(projectId, params),
@@ -48,7 +42,7 @@ export function usePerformanceSummary(
 export function usePerformanceTimeseries(
   projectId: string,
   params: PerformanceQueryParams,
-  enabled: boolean = true
+  enabled: boolean = true,
 ) {
   return useQuery({
     queryKey: performanceQueryKeys.timeseries(projectId, params),
@@ -61,7 +55,7 @@ export function usePerformanceTimeseries(
 export function usePerformanceEndpoints(
   projectId: string,
   params: PerformanceQueryParams,
-  enabled: boolean = true
+  enabled: boolean = true,
 ) {
   return useQuery({
     queryKey: performanceQueryKeys.endpoints(projectId, params),
@@ -74,7 +68,7 @@ export function usePerformanceEndpoints(
 export function usePerformanceEndpointDetail(
   projectId: string,
   params: PerformanceQueryParams,
-  enabled: boolean = true
+  enabled: boolean = true,
 ) {
   return useQuery({
     queryKey: performanceQueryKeys.endpointDetail(projectId, params),

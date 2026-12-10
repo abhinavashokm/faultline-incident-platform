@@ -8,10 +8,7 @@ interface EventsFrequencyChartProps {
   totalEvents: number;
 }
 
-export function EventsFrequencyChart({
-  timeline,
-  totalEvents,
-}: EventsFrequencyChartProps) {
+export function EventsFrequencyChart({ timeline, totalEvents }: EventsFrequencyChartProps) {
   if (!timeline || timeline.length === 0) return null;
 
   const maxCount = Math.max(...timeline.map((t) => t.count), 1);
@@ -56,9 +53,7 @@ export function EventsFrequencyChart({
                 />
               </div>
 
-              <span className="font-mono text-[10px] text-text-muted">
-                {point.time}
-              </span>
+              <span className="font-mono text-[10px] text-text-muted">{point.time}</span>
             </div>
           );
         })}
@@ -66,4 +61,3 @@ export function EventsFrequencyChart({
     </div>
   );
 }
-

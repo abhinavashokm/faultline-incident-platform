@@ -21,11 +21,19 @@ export function ProjectNotFound({ slug, workspaceSlug, isArchived }: ProjectNotF
       <p className="text-body-sm text-text-secondary max-w-md mx-auto mt-2 mb-6">
         {isArchived ? (
           <>
-            The project <code className="font-mono text-text-primary px-1 py-0.5 bg-canvas rounded">{slug}</code> is archived. SDK ingestion and keys cannot be configured for archived projects.
+            The project{" "}
+            <code className="font-mono text-text-primary px-1 py-0.5 bg-canvas rounded">
+              {slug}
+            </code>{" "}
+            is archived. SDK ingestion and keys cannot be configured for archived projects.
           </>
         ) : (
           <>
-            No project matching <code className="font-mono text-text-primary px-1 py-0.5 bg-canvas rounded">{slug}</code> exists in this workspace.
+            No project matching{" "}
+            <code className="font-mono text-text-primary px-1 py-0.5 bg-canvas rounded">
+              {slug}
+            </code>{" "}
+            exists in this workspace.
           </>
         )}
       </p>

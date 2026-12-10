@@ -60,11 +60,12 @@ export default function AlertRulesPage() {
 
   const rules = data?.pages.flatMap((page) => page.items) ?? [];
   const isLoading = isProjectLoading || (Boolean(projectId) && isRulesLoading);
-  const loadError = isError && !data
-    ? error instanceof Error
-      ? error.message
-      : "Failed to load alert rules"
-    : null;
+  const loadError =
+    isError && !data
+      ? error instanceof Error
+        ? error.message
+        : "Failed to load alert rules"
+      : null;
 
   // Delete mutation
   const deleteMutation = useMutation({
@@ -81,8 +82,7 @@ export default function AlertRulesPage() {
       });
     },
     onError: (err: unknown) => {
-      const message =
-        err instanceof Error ? err.message : "Failed to delete alert rule";
+      const message = err instanceof Error ? err.message : "Failed to delete alert rule";
       toast({
         title: "Delete failed",
         description: message,
@@ -101,15 +101,12 @@ export default function AlertRulesPage() {
       queryClient.invalidateQueries({ queryKey: ["alert-rules", projectId] });
       toast({
         title: updated.enabled ? "Rule activated" : "Rule disabled",
-        description: `Rule "${updated.name}" is now ${
-          updated.enabled ? "active" : "disabled"
-        }.`,
+        description: `Rule "${updated.name}" is now ${updated.enabled ? "active" : "disabled"}.`,
         variant: "default",
       });
     },
     onError: (err: unknown) => {
-      const message =
-        err instanceof Error ? err.message : "Failed to update alert rule";
+      const message = err instanceof Error ? err.message : "Failed to update alert rule";
       toast({
         title: "Update failed",
         description: message,
@@ -136,20 +133,16 @@ export default function AlertRulesPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b pb-5">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            <Link
-              href={alertsHref}
-              className="hover:text-foreground transition-colors"
-            >
+            <Link href={alertsHref} className="hover:text-foreground transition-colors">
               Alerts
             </Link>
             <ChevronRight className="h-3 w-3" />
             <span className="text-primary font-semibold">Alert Rules</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Alert Rules
-          </h1>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Alert Rules</h1>
           <p className="text-sm text-muted-foreground max-w-2xl">
-            Configure automated rules to detect and dispatch notifications when error conditions occur in {projectSlug || "your project"}.
+            Configure automated rules to detect and dispatch notifications when error conditions
+            occur in {projectSlug || "your project"}.
           </p>
         </div>
         <div className="flex items-center gap-3 flex-shrink-0">
@@ -173,9 +166,7 @@ export default function AlertRulesPage() {
               <div className="text-lg font-semibold">
                 {isLoading ? "--" : `${rules.length} Loaded`}
               </div>
-              <div className="text-xs text-muted-foreground">
-                Alert rules loaded
-              </div>
+              <div className="text-xs text-muted-foreground">Alert rules loaded</div>
             </div>
           </div>
           <span className="px-2.5 py-0.5 rounded-full bg-muted text-xs font-medium text-muted-foreground">
@@ -190,9 +181,7 @@ export default function AlertRulesPage() {
             </div>
             <div>
               <div className="text-lg font-semibold">Real-time</div>
-              <div className="text-xs text-muted-foreground">
-                Evaluation latency
-              </div>
+              <div className="text-xs text-muted-foreground">Evaluation latency</div>
             </div>
           </div>
           <span className="px-2.5 py-0.5 rounded-full bg-muted text-xs font-mono text-muted-foreground">
@@ -207,9 +196,7 @@ export default function AlertRulesPage() {
             </div>
             <div>
               <div className="text-lg font-semibold">Deduplicated</div>
-              <div className="text-xs text-muted-foreground">
-                Fingerprint aggregation
-              </div>
+              <div className="text-xs text-muted-foreground">Fingerprint aggregation</div>
             </div>
           </div>
           <span className="px-2.5 py-0.5 rounded-full bg-muted text-xs font-mono text-muted-foreground">
@@ -238,12 +225,8 @@ export default function AlertRulesPage() {
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-error/10 text-error mb-4">
             <AlertTriangle className="h-7 w-7" />
           </div>
-          <h2 className="text-lg font-semibold text-foreground mb-1">
-            Failed to load alert rules
-          </h2>
-          <p className="text-sm text-muted-foreground max-w-md mb-6">
-            {loadError}
-          </p>
+          <h2 className="text-lg font-semibold text-foreground mb-1">Failed to load alert rules</h2>
+          <p className="text-sm text-muted-foreground max-w-md mb-6">{loadError}</p>
           <Button variant="outline" onClick={() => refetch()}>
             Retry
           </Button>
@@ -254,11 +237,10 @@ export default function AlertRulesPage() {
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-4">
             <Bell className="h-8 w-8" />
           </div>
-          <h2 className="text-lg font-semibold text-foreground mb-1">
-            No alert rules yet
-          </h2>
+          <h2 className="text-lg font-semibold text-foreground mb-1">No alert rules yet</h2>
           <p className="text-sm text-muted-foreground max-w-md mb-6">
-            Get notified when new issues and exceptions occur in your codebase by configuring your first rule.
+            Get notified when new issues and exceptions occur in your codebase by configuring your
+            first rule.
           </p>
           <Button asChild className="gap-2">
             <Link href={createRuleHref}>

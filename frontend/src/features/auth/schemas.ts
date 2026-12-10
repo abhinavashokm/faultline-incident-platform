@@ -5,9 +5,7 @@ export const loginSchema = z.object({
     .string()
     .min(1, "Work email is required")
     .email("Please enter a valid work email address"),
-  password: z
-    .string()
-    .min(1, "Password is required"),
+  password: z.string().min(1, "Password is required"),
   remember: z.boolean().default(false).optional(),
 });
 
@@ -15,10 +13,7 @@ export type LoginFormData = z.infer<typeof loginSchema>;
 
 export const signupSchema = z
   .object({
-    name: z
-      .string()
-      .min(2, "Full name must be at least 2 characters")
-      .max(64, "Name is too long"),
+    name: z.string().min(2, "Full name must be at least 2 characters").max(64, "Name is too long"),
     email: z
       .string()
       .min(1, "Work email is required")
@@ -45,4 +40,3 @@ export const verifyOtpSchema = z.object({
 });
 
 export type VerifyOtpFormData = z.infer<typeof verifyOtpSchema>;
-

@@ -79,9 +79,18 @@ const config: Config = {
       },
       fontSize: {
         "display-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "600" }],
-        "display-lg-mobile": ["24px", { lineHeight: "32px", letterSpacing: "-0.01em", fontWeight: "600" }],
-        "headline-md": ["24px", { lineHeight: "32px", letterSpacing: "-0.015em", fontWeight: "600" }],
-        "headline-sm": ["18px", { lineHeight: "26px", letterSpacing: "-0.01em", fontWeight: "600" }],
+        "display-lg-mobile": [
+          "24px",
+          { lineHeight: "32px", letterSpacing: "-0.01em", fontWeight: "600" },
+        ],
+        "headline-md": [
+          "24px",
+          { lineHeight: "32px", letterSpacing: "-0.015em", fontWeight: "600" },
+        ],
+        "headline-sm": [
+          "18px",
+          { lineHeight: "26px", letterSpacing: "-0.01em", fontWeight: "600" },
+        ],
         "title-md": ["15px", { lineHeight: "22px", fontWeight: "600" }],
         "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }],
         "body-sm": ["13px", { lineHeight: "18px", fontWeight: "400" }],

@@ -32,15 +32,16 @@ export function LatencyHistogram({
     return (
       <div className="bg-card p-6 rounded-2xl border border-error/30 text-center space-y-2">
         <AlertCircle className="w-6 h-6 text-error mx-auto" />
-        <h3 className="text-xs font-semibold text-text-primary">Failed to load latency distribution</h3>
+        <h3 className="text-xs font-semibold text-text-primary">
+          Failed to load latency distribution
+        </h3>
         <p className="text-[11px] text-text-secondary">{error.message}</p>
       </div>
     );
   }
 
   const buckets = distribution || [];
-  const totalCount =
-    totalSamples ?? buckets.reduce((acc, b) => acc + (b.count || 0), 0);
+  const totalCount = totalSamples ?? buckets.reduce((acc, b) => acc + (b.count || 0), 0);
 
   // Find last non-null boundary
   const boundaries = buckets.filter((b) => b.le_ms !== null).map((b) => b.le_ms as number);
@@ -79,7 +80,12 @@ export function LatencyHistogram({
         <div className="mt-6 h-48 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 12, right: 8, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e4ee" vertical={false} opacity={0.6} />
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke="#e2e4ee"
+                vertical={false}
+                opacity={0.6}
+              />
               <XAxis
                 dataKey="bucketLabel"
                 tick={{ fontSize: 11, fill: "#424754", fontFamily: "JetBrains Mono, monospace" }}

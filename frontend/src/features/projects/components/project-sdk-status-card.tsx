@@ -24,8 +24,7 @@ const STATUS_STYLES: Record<
 > = {
   connected: {
     label: "Connected",
-    pillClass:
-      "bg-success-container/70 text-success-foreground ring-1 ring-inset ring-success/25",
+    pillClass: "bg-success-container/70 text-success-foreground ring-1 ring-inset ring-success/25",
     dotClass: "bg-success",
     pulse: true,
   },
@@ -37,8 +36,7 @@ const STATUS_STYLES: Record<
   },
   waiting: {
     label: "Waiting for telemetry",
-    pillClass:
-      "bg-warning-container/70 text-warning-foreground ring-1 ring-inset ring-warning/25",
+    pillClass: "bg-warning-container/70 text-warning-foreground ring-1 ring-inset ring-warning/25",
     dotClass: "bg-warning",
     pulse: true,
   },
@@ -83,8 +81,7 @@ export function ProjectSdkStatusCard({ projectSlug }: ProjectSdkStatusCardProps)
   } = useProjectSdkHealth(project?.id);
 
   const isLoading =
-    isProjectLoading ||
-    (Boolean(project?.id) && isTelemetryLoading && isHealthLoading);
+    isProjectLoading || (Boolean(project?.id) && isTelemetryLoading && isHealthLoading);
 
   if (isLoading) {
     return (
@@ -136,15 +133,13 @@ export function ProjectSdkStatusCard({ projectSlug }: ProjectSdkStatusCardProps)
         </div>
 
         <div className="flex items-center gap-2.5">
-          <span className="text-body-sm font-medium text-text-primary">
-            SDK status
-          </span>
+          <span className="text-body-sm font-medium text-text-primary">SDK status</span>
 
           <span
             role="status"
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] leading-4 font-medium select-none",
-              presentation.pillClass
+              presentation.pillClass,
             )}
           >
             <span className="relative flex h-1.5 w-1.5 shrink-0 items-center justify-center">
@@ -153,20 +148,21 @@ export function ProjectSdkStatusCard({ projectSlug }: ProjectSdkStatusCardProps)
                   aria-hidden="true"
                   className={cn(
                     "absolute inline-flex h-full w-full animate-ping rounded-full opacity-60",
-                    presentation.dotClass
+                    presentation.dotClass,
                   )}
                 />
               )}
               <span
                 aria-hidden="true"
-                className={cn("relative inline-flex h-1.5 w-1.5 rounded-full", presentation.dotClass)}
+                className={cn(
+                  "relative inline-flex h-1.5 w-1.5 rounded-full",
+                  presentation.dotClass,
+                )}
               />
             </span>
             <span>
               {presentation.label}
-              {state === "connected" && activeInstances > 1
-                ? ` (${activeInstances})`
-                : ""}
+              {state === "connected" && activeInstances > 1 ? ` (${activeInstances})` : ""}
             </span>
           </span>
         </div>

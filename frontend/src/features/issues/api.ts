@@ -11,7 +11,7 @@ import {
 export async function listIssuesApi(
   projectId: string,
   filters: IssueFilterParams = {},
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<IssueListResponse> {
   const params: Record<string, string | number | undefined> = {};
 
@@ -34,17 +34,14 @@ export async function listIssuesApi(
   });
 }
 
-export async function getIssueDetailApi(
-  projectId: string,
-  issueId: string
-): Promise<IssueDetail> {
+export async function getIssueDetailApi(projectId: string, issueId: string): Promise<IssueDetail> {
   return apiClient.get<IssueDetail>(`/api/v1/projects/${projectId}/issues/${issueId}`);
 }
 
 export async function listIssueEventsApi(
   projectId: string,
   issueId: string,
-  options: { limit?: number; cursor?: string } = {}
+  options: { limit?: number; cursor?: string } = {},
 ): Promise<EventListResponse> {
   const params: Record<string, string | number | undefined> = {};
   if (options.limit) {
@@ -56,40 +53,37 @@ export async function listIssueEventsApi(
 
   return apiClient.get<EventListResponse>(
     `/api/v1/projects/${projectId}/issues/${issueId}/events`,
-    { params }
+    { params },
   );
 }
 
 export async function getEventDetailApi(
   projectId: string,
   issueId: string,
-  eventId: string
+  eventId: string,
 ): Promise<EventDetail> {
   return apiClient.get<EventDetail>(
-    `/api/v1/projects/${projectId}/issues/${issueId}/events/${eventId}`
+    `/api/v1/projects/${projectId}/issues/${issueId}/events/${eventId}`,
   );
 }
 
 export async function updateIssueStatusApi(
   projectId: string,
   issueId: string,
-  status: IssueStatus
+  status: IssueStatus,
 ): Promise<IssueDetail> {
-  return apiClient.patch<IssueDetail>(
-    `/api/v1/projects/${projectId}/issues/${issueId}`,
-    { status }
-  );
+  return apiClient.patch<IssueDetail>(`/api/v1/projects/${projectId}/issues/${issueId}`, {
+    status,
+  });
 }
 
 export async function bulkUpdateIssueStatusApi(
   projectId: string,
   issueIds: string[],
-  status: IssueStatus
+  status: IssueStatus,
 ): Promise<{ success: boolean; updatedCount: number }> {
   await Promise.all(
-    issueIds.map((id) =>
-      apiClient.patch(`/api/v1/projects/${projectId}/issues/${id}`, { status })
-    )
+    issueIds.map((id) => apiClient.patch(`/api/v1/projects/${projectId}/issues/${id}`, { status })),
   );
 
   return { success: true, updatedCount: issueIds.length };

@@ -40,18 +40,24 @@ export default function CreateIncidentPage({
             Back to Incidents
           </Link>
         </Button>
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-          Create incident
-        </h1>
-        <p className="text-sm text-muted-foreground">Record an incident and link the telemetry issues involved.</p>
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground">Create incident</h1>
+        <p className="text-sm text-muted-foreground">
+          Record an incident and link the telemetry issues involved.
+        </p>
       </header>
 
       {isLoading ? (
-        <p role="status" className="text-sm text-muted-foreground">Loading project…</p>
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading project…
+        </p>
       ) : isError ? (
-        <p role="alert" className="text-sm text-error">Couldn’t load the project.</p>
+        <p role="alert" className="text-sm text-error">
+          Couldn’t load the project.
+        </p>
       ) : project?.status !== "active" ? (
-        <p role="alert" className="text-sm text-error">This project is unavailable for incident creation.</p>
+        <p role="alert" className="text-sm text-error">
+          This project is unavailable for incident creation.
+        </p>
       ) : (
         <IncidentForm
           key={project.id}

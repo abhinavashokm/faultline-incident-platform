@@ -79,7 +79,7 @@ export function EventSection({ projectId, issueId }: EventSectionProps) {
       params.set("event", eventId);
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     },
-    [pathname, router, searchParams]
+    [pathname, router, searchParams],
   );
 
   // Prefetch adjacent events for instant navigation

@@ -44,10 +44,14 @@ export default function IssueDetailPage() {
 
   const [copiedFingerprint, setCopiedFingerprint] = useState(false);
 
-  const { data: issue, isLoading: isIssueLoading, isError, error, refetch, isFetching } = useIssueDetail(
-    project?.id,
-    issueId
-  );
+  const {
+    data: issue,
+    isLoading: isIssueLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useIssueDetail(project?.id, issueId);
 
   const {
     mutate: updateStatus,
@@ -163,13 +167,9 @@ export default function IssueDetailPage() {
             <span>Issues</span>
           </Link>
           <span className="text-text-muted">/</span>
-          <span className="font-mono text-text-muted">
-            {issue.id.slice(0, 8)}
-          </span>
+          <span className="font-mono text-text-muted">{issue.id.slice(0, 8)}</span>
           <span className="text-text-muted">/</span>
-          <span className="font-semibold text-text-primary">
-            {issue.exceptionType}
-          </span>
+          <span className="font-semibold text-text-primary">{issue.exceptionType}</span>
         </div>
 
         <Button
@@ -194,10 +194,10 @@ export default function IssueDetailPage() {
                   issue.status === "resolved"
                     ? "success"
                     : issue.status === "ignored"
-                    ? "neutral"
-                    : issue.level === "fatal"
-                    ? "error"
-                    : "warning"
+                      ? "neutral"
+                      : issue.level === "fatal"
+                        ? "error"
+                        : "warning"
                 }
                 showDot
               >
@@ -209,22 +209,16 @@ export default function IssueDetailPage() {
               {issue.title}
             </h1>
 
-            <div className="font-mono text-[12px] text-text-muted">
-              {issue.culprit}
-            </div>
+            <div className="font-mono text-[12px] text-text-muted">{issue.culprit}</div>
           </div>
 
           {/* Action Buttons: Resolve & Ignore */}
           <div className="flex items-center gap-2 shrink-0">
             {(() => {
-              const targetResolveStatus =
-                issue.status === "resolved" ? "unresolved" : "resolved";
-              const targetIgnoreStatus =
-                issue.status === "ignored" ? "unresolved" : "ignored";
-              const isResolvePending =
-                isUpdating && updatingVars?.status === targetResolveStatus;
-              const isIgnorePending =
-                isUpdating && updatingVars?.status === targetIgnoreStatus;
+              const targetResolveStatus = issue.status === "resolved" ? "unresolved" : "resolved";
+              const targetIgnoreStatus = issue.status === "ignored" ? "unresolved" : "ignored";
+              const isResolvePending = isUpdating && updatingVars?.status === targetResolveStatus;
+              const isIgnorePending = isUpdating && updatingVars?.status === targetIgnoreStatus;
 
               return (
                 <>
@@ -244,8 +238,8 @@ export default function IssueDetailPage() {
                       {isResolvePending
                         ? "Updating…"
                         : issue.status === "resolved"
-                        ? "Reopen Issue"
-                        : "Resolve"}
+                          ? "Reopen Issue"
+                          : "Resolve"}
                     </span>
                   </Button>
 
@@ -265,8 +259,8 @@ export default function IssueDetailPage() {
                       {isIgnorePending
                         ? "Updating…"
                         : issue.status === "ignored"
-                        ? "Unignore"
-                        : "Ignore"}
+                          ? "Unignore"
+                          : "Ignore"}
                     </span>
                   </Button>
                 </>
@@ -361,10 +355,7 @@ export default function IssueDetailPage() {
       </div>
 
       {/* Events Section: List + Selected Event Detail */}
-      {project?.id && (
-        <EventSection projectId={project.id} issueId={issue.id} />
-      )}
+      {project?.id && <EventSection projectId={project.id} issueId={issue.id} />}
     </div>
   );
 }
-

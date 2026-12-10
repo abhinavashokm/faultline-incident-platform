@@ -25,10 +25,7 @@ export function NotificationChannelSelect({
 
   React.useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
     }
@@ -79,7 +76,7 @@ export function NotificationChannelSelect({
             ? "border-error focus:ring-2 focus:ring-error/20"
             : "border-outline-variant/60 hover:border-outline focus:border-primary focus:ring-2 focus:ring-primary/20",
           disabled && "cursor-not-allowed opacity-50 bg-surface-dim",
-          isOpen && "ring-2 ring-primary/20 border-primary"
+          isOpen && "ring-2 ring-primary/20 border-primary",
         )}
       >
         <div className="flex flex-wrap items-center gap-1.5 flex-1 pr-2">
@@ -111,7 +108,7 @@ export function NotificationChannelSelect({
         <ChevronDown
           className={cn(
             "h-4 w-4 shrink-0 text-text-secondary transition-transform duration-200",
-            isOpen && "rotate-180"
+            isOpen && "rotate-180",
           )}
         />
       </div>
@@ -139,7 +136,7 @@ export function NotificationChannelSelect({
                     "flex items-center justify-between rounded-md px-3 py-2 text-body-sm cursor-pointer transition-colors select-none",
                     isSelected
                       ? "bg-primary/10 text-primary font-medium"
-                      : "text-text-primary hover:bg-canvas"
+                      : "text-text-primary hover:bg-canvas",
                   )}
                 >
                   <div className="flex items-center gap-2.5 min-w-0 pr-2">
@@ -148,15 +145,13 @@ export function NotificationChannelSelect({
                         "flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
                         isSelected
                           ? "border-primary bg-primary text-on-primary"
-                          : "border-outline-variant bg-surface-container-lowest"
+                          : "border-outline-variant bg-surface-container-lowest",
                       )}
                     >
                       {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
                     </div>
                     <div className="flex flex-col min-w-0">
-                      <span className="truncate font-medium text-on-surface">
-                        {channel.name}
-                      </span>
+                      <span className="truncate font-medium text-on-surface">{channel.name}</span>
                       <span className="truncate text-body-sm text-text-secondary text-[11px]">
                         {channel.destination}
                       </span>

@@ -5,11 +5,7 @@ import {
   ResendVerificationResponse,
   UserResponse,
 } from "./types";
-import {
-  LoginFormData,
-  SignupFormData,
-  VerifyOtpFormData,
-} from "./schemas";
+import { LoginFormData, SignupFormData, VerifyOtpFormData } from "./schemas";
 
 export async function loginApi(data: LoginFormData): Promise<AuthResponse> {
   const response = await apiClient.post<AuthResponse>("/api/v1/auth/login", {
@@ -31,10 +27,7 @@ export async function signupApi(data: SignupFormData): Promise<UserResponse> {
   });
 }
 
-export async function verifyOtpApi(
-  email: string,
-  data: VerifyOtpFormData
-): Promise<AuthResponse> {
+export async function verifyOtpApi(email: string, data: VerifyOtpFormData): Promise<AuthResponse> {
   const response = await apiClient.post<AuthResponse>("/api/v1/auth/verify-email", {
     email,
     code: data.code,
@@ -46,13 +39,10 @@ export async function verifyOtpApi(
   return response;
 }
 
-export async function resendOtpApi(
-  email: string
-): Promise<ResendVerificationResponse> {
-  return await apiClient.post<ResendVerificationResponse>(
-    "/api/v1/auth/resend-verification",
-    { email }
-  );
+export async function resendOtpApi(email: string): Promise<ResendVerificationResponse> {
+  return await apiClient.post<ResendVerificationResponse>("/api/v1/auth/resend-verification", {
+    email,
+  });
 }
 
 export async function fetchCurrentUserApi(): Promise<CurrentUserResponse> {
@@ -81,4 +71,3 @@ export async function logoutApi(): Promise<void> {
  * import refreshAccessToken from "@/lib/api-client" instead.
  */
 export { refreshAccessToken as refreshApi };
-

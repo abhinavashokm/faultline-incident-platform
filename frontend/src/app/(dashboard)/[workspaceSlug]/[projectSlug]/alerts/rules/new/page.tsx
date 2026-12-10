@@ -4,13 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  Radio,
-  Plus,
-  Loader2,
-  AlertTriangle,
-} from "lucide-react";
+import { ArrowLeft, Radio, Plus, Loader2, AlertTriangle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { CreateAlertRuleForm } from "@/features/alerts/components/create-alert-rule-form";
@@ -75,9 +69,7 @@ export default function CreateAlertRulePage() {
       {isLoading ? (
         <div className="flex min-h-[360px] flex-col items-center justify-center rounded-xl border border-dashed p-8 text-center animate-in fade-in-50">
           <Loader2 className="h-8 w-8 animate-spin text-primary mb-3" />
-          <p className="text-sm text-muted-foreground">
-            Loading notification channels...
-          </p>
+          <p className="text-sm text-muted-foreground">Loading notification channels...</p>
         </div>
       ) : loadError ? (
         /* Error State loading channels */
@@ -85,12 +77,8 @@ export default function CreateAlertRulePage() {
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-error/10 text-error mb-3">
             <AlertTriangle className="h-6 w-6" />
           </div>
-          <h2 className="text-lg font-semibold text-foreground mb-1">
-            Failed to load channels
-          </h2>
-          <p className="text-sm text-muted-foreground max-w-md mb-5">
-            {loadError}
-          </p>
+          <h2 className="text-lg font-semibold text-foreground mb-1">Failed to load channels</h2>
+          <p className="text-sm text-muted-foreground max-w-md mb-5">{loadError}</p>
           <Button variant="outline" onClick={() => refetch()}>
             Try again
           </Button>
@@ -105,7 +93,8 @@ export default function CreateAlertRulePage() {
             Add a notification channel first
           </h2>
           <p className="text-sm text-muted-foreground max-w-md mb-6">
-            Alert rules require at least one active notification channel to dispatch alerts. Configure an email or integration destination before creating rules.
+            Alert rules require at least one active notification channel to dispatch alerts.
+            Configure an email or integration destination before creating rules.
           </p>
           <Button className="gap-2" asChild>
             <Link href={channelsHref}>

@@ -27,11 +27,7 @@ export default function ProjectSetupPage() {
 
   if (isNotFound || !project) {
     return (
-      <ProjectNotFound
-        slug={projectSlug}
-        workspaceSlug={workspaceSlug}
-        isArchived={isArchived}
-      />
+      <ProjectNotFound slug={projectSlug} workspaceSlug={workspaceSlug} isArchived={isArchived} />
     );
   }
 

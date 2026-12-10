@@ -7,26 +7,19 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default:
-          "bg-canvas border border-border text-text-secondary",
-        error:
-          "bg-error-container text-error border border-error/20",
-        warning:
-          "bg-warning-container text-warning-foreground border border-warning/20",
-        success:
-          "bg-success-container text-success-foreground border border-success/20",
-        info:
-          "bg-info-container text-info border border-info/20",
-        ai:
-          "bg-ai-container text-ai-foreground border border-ai/20",
-        neutral:
-          "bg-muted text-text-secondary border border-border",
+        default: "bg-canvas border border-border text-text-secondary",
+        error: "bg-error-container text-error border border-error/20",
+        warning: "bg-warning-container text-warning-foreground border border-warning/20",
+        success: "bg-success-container text-success-foreground border border-success/20",
+        info: "bg-info-container text-info border border-info/20",
+        ai: "bg-ai-container text-ai-foreground border border-ai/20",
+        neutral: "bg-muted text-text-secondary border border-border",
       },
     },
     defaultVariants: {
       variant: "default",
     },
-  }
+  },
 );
 
 const dotColors: Record<string, string> = {
@@ -40,8 +33,7 @@ const dotColors: Record<string, string> = {
 };
 
 export interface BadgeProps
-  extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof badgeVariants> {
+  extends React.HTMLAttributes<HTMLDivElement>, VariantProps<typeof badgeVariants> {
   showDot?: boolean;
 }
 
@@ -53,7 +45,7 @@ function Badge({ className, variant = "default", showDot = true, children, ...pr
         <span
           className={cn(
             "h-1.5 w-1.5 rounded-full shrink-0",
-            dotColors[currentVariant] || "bg-current"
+            dotColors[currentVariant] || "bg-current",
           )}
         />
       )}
@@ -63,4 +55,3 @@ function Badge({ className, variant = "default", showDot = true, children, ...pr
 }
 
 export { Badge, badgeVariants };
-

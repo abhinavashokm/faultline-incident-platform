@@ -50,7 +50,10 @@ export async function rotateProjectApiKeyApi(projectId: string): Promise<Project
 type ReleaseKeyStatus = { keyPrefix: string | null };
 type ReleaseKeyResult = { keyPrefix: string; token: string };
 
-export async function getReleaseKeyApi(projectId: string, signal?: AbortSignal): Promise<ReleaseKeyStatus> {
+export async function getReleaseKeyApi(
+  projectId: string,
+  signal?: AbortSignal,
+): Promise<ReleaseKeyStatus> {
   return apiClient.get<ReleaseKeyStatus>(`/api/v1/projects/${projectId}/release-keys`, { signal });
 }
 
@@ -64,20 +67,16 @@ export async function rotateReleaseKeyApi(projectId: string): Promise<ReleaseKey
 
 export async function getProjectTelemetryStatusApi(
   projectId: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<TelemetryStatusResponse> {
-  return apiClient.get<TelemetryStatusResponse>(
-    `/api/v1/projects/${projectId}/telemetry/status`,
-    { signal }
-  );
+  return apiClient.get<TelemetryStatusResponse>(`/api/v1/projects/${projectId}/telemetry/status`, {
+    signal,
+  });
 }
 
 export async function getProjectSdkHealthApi(
   projectId: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<SdkHealthResponse> {
-  return apiClient.get<SdkHealthResponse>(
-    `/api/v1/projects/${projectId}/sdk-health`,
-    { signal }
-  );
+  return apiClient.get<SdkHealthResponse>(`/api/v1/projects/${projectId}/sdk-health`, { signal });
 }

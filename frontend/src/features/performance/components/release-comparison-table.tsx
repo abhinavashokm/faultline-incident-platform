@@ -46,7 +46,9 @@ export function ReleaseComparisonTable({
     return (
       <div className="bg-card p-6 rounded-2xl border border-error/30 text-center space-y-2">
         <AlertCircle className="w-6 h-6 text-error mx-auto" />
-        <h3 className="text-xs font-semibold text-text-primary">Failed to load release comparisons</h3>
+        <h3 className="text-xs font-semibold text-text-primary">
+          Failed to load release comparisons
+        </h3>
         <p className="text-[11px] text-text-secondary">{error.message}</p>
       </div>
     );
@@ -70,9 +72,7 @@ export function ReleaseComparisonTable({
             </span>
           </div>
         </div>
-        <div className="font-mono text-xs text-text-secondary">
-          {items.length} releases active
-        </div>
+        <div className="font-mono text-xs text-text-secondary">{items.length} releases active</div>
       </div>
 
       <div className="overflow-x-auto">
@@ -87,8 +87,7 @@ export function ReleaseComparisonTable({
           </thead>
           <tbody className="divide-y divide-border/40 font-mono">
             {items.map((item) => {
-              const isSelectedRelease =
-                activeReleaseFilter && activeReleaseFilter === item.release;
+              const isSelectedRelease = activeReleaseFilter && activeReleaseFilter === item.release;
               const isWorstP95 = items.length > 1 && item.p95_ms === worstP95;
               const isWorstErr = items.length > 1 && item.error_rate === worstErr && worstErr > 1;
 
@@ -120,7 +119,11 @@ export function ReleaseComparisonTable({
                     <div className="inline-flex items-center justify-end gap-1.5">
                       <span
                         className={`font-semibold ${
-                          isWorstErr ? "text-error" : item.error_rate > 1 ? "text-error/80" : "text-text-primary"
+                          isWorstErr
+                            ? "text-error"
+                            : item.error_rate > 1
+                              ? "text-error/80"
+                              : "text-text-primary"
                         }`}
                       >
                         {item.error_rate.toFixed(2)}%
@@ -144,7 +147,10 @@ export function ReleaseComparisonTable({
                         {formatLatency(item.p95_ms)}
                       </span>
                       {isWorstP95 && (
-                        <span title="Highest p95 latency (regression indicator)" className="inline-flex items-center">
+                        <span
+                          title="Highest p95 latency (regression indicator)"
+                          className="inline-flex items-center"
+                        >
                           <TrendingUp className="w-3.5 h-3.5 text-error" />
                         </span>
                       )}

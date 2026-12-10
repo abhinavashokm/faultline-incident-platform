@@ -68,8 +68,8 @@ function CustomTooltip({ active, payload, label, dataKey, formatter }: CustomToo
       rawVal === null || rawVal === undefined
         ? "No traffic"
         : formatter
-        ? formatter(rawVal)
-        : defaultFormatter(rawVal, dataKey);
+          ? formatter(rawVal)
+          : defaultFormatter(rawVal, dataKey);
 
     return (
       <div className="rounded-lg bg-[#131b2e] px-3 py-2 text-white shadow-xl border border-[#283044] text-xs font-mono select-none pointer-events-none z-50">
@@ -127,7 +127,12 @@ export function TimeseriesChart({
         <ResponsiveContainer width="100%" height="100%">
           {type === "bar" ? (
             <BarChart data={chartData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e4ee" vertical={false} opacity={0.6} />
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke="#e2e4ee"
+                vertical={false}
+                opacity={0.6}
+              />
               <XAxis
                 dataKey="formattedTime"
                 ticks={tickIndices}
@@ -155,7 +160,12 @@ export function TimeseriesChart({
             </BarChart>
           ) : (
             <LineChart data={chartData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e4ee" vertical={false} opacity={0.6} />
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke="#e2e4ee"
+                vertical={false}
+                opacity={0.6}
+              />
               <XAxis
                 dataKey="formattedTime"
                 ticks={tickIndices}
@@ -169,7 +179,8 @@ export function TimeseriesChart({
                 tickLine={false}
                 tickFormatter={(v) => {
                   if (dataKey === "error_rate") return `${v}%`;
-                  if (dataKey === "p95_ms") return v >= 1000 ? `${(v / 1000).toFixed(1)}s` : `${v}ms`;
+                  if (dataKey === "p95_ms")
+                    return v >= 1000 ? `${(v / 1000).toFixed(1)}s` : `${v}ms`;
                   return v;
                 }}
               />

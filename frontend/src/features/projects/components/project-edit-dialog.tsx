@@ -7,7 +7,14 @@ import { useForm } from "react-hook-form";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { toast } from "@/components/ui/use-toast";
 import { AuthErrorAlert } from "@/features/auth/components/auth-error-alert";
 import { useUpdateProject } from "../hooks";
@@ -57,7 +64,13 @@ export function ProjectEditDialog({ project }: { project: Project }) {
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Trigger asChild>
-        <Button type="button" size="icon" variant="ghost" aria-label={`Edit ${project.name}`} title="Edit project">
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          aria-label={`Edit ${project.name}`}
+          title="Edit project"
+        >
           <Pencil aria-hidden="true" className="h-4 w-4" />
         </Button>
       </Dialog.Trigger>
@@ -80,7 +93,12 @@ export function ProjectEditDialog({ project }: { project: Project }) {
                   <FormItem>
                     <FormLabel>Project name</FormLabel>
                     <FormControl>
-                      <Input {...field} autoComplete="off" maxLength={150} disabled={update.isPending} />
+                      <Input
+                        {...field}
+                        autoComplete="off"
+                        maxLength={150}
+                        disabled={update.isPending}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -106,10 +124,14 @@ export function ProjectEditDialog({ project }: { project: Project }) {
               />
               <div className="flex justify-end gap-2 border-t border-border pt-4">
                 <Dialog.Close asChild>
-                  <Button type="button" variant="secondary" disabled={update.isPending}>Cancel</Button>
+                  <Button type="button" variant="secondary" disabled={update.isPending}>
+                    Cancel
+                  </Button>
                 </Dialog.Close>
                 <Button type="submit" disabled={!isDirty || update.isPending}>
-                  {update.isPending && <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />}
+                  {update.isPending && (
+                    <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />
+                  )}
                   {update.isPending ? "Saving…" : "Save changes"}
                 </Button>
               </div>

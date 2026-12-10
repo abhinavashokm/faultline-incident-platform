@@ -10,12 +10,7 @@ interface EventMetadataProps {
   fingerprint?: string | null;
 }
 
-export function EventMetadata({
-  environment,
-  release,
-  userHash,
-  fingerprint,
-}: EventMetadataProps) {
+export function EventMetadata({ environment, release, userHash, fingerprint }: EventMetadataProps) {
   const [copiedFingerprint, setCopiedFingerprint] = useState(false);
   const [isDebugOpen, setIsDebugOpen] = useState(false);
 
@@ -44,9 +39,7 @@ export function EventMetadata({
               <span className="text-text-muted text-[11px] uppercase tracking-wider block font-medium">
                 Environment
               </span>
-              <span className="font-mono text-body-sm text-text-primary">
-                {environment}
-              </span>
+              <span className="font-mono text-body-sm text-text-primary">{environment}</span>
             </div>
           )}
 
@@ -55,7 +48,10 @@ export function EventMetadata({
               <span className="text-text-muted text-[11px] uppercase tracking-wider block font-medium">
                 Release
               </span>
-              <span className="font-mono text-body-sm text-text-primary truncate block" title={release}>
+              <span
+                className="font-mono text-body-sm text-text-primary truncate block"
+                title={release}
+              >
                 {release}
               </span>
             </div>
@@ -66,7 +62,10 @@ export function EventMetadata({
               <span className="text-text-muted text-[11px] uppercase tracking-wider block font-medium">
                 Anonymous User ID
               </span>
-              <span className="font-mono text-body-sm text-text-primary truncate block" title={userHash}>
+              <span
+                className="font-mono text-body-sm text-text-primary truncate block"
+                title={userHash}
+              >
                 {userHash}
               </span>
             </div>

@@ -41,7 +41,12 @@ interface TopbarProps {
   onNavigate?: (href: string) => void;
 }
 
-export function Topbar({ workspaceSlug, workspaceName, onMobileMenuToggle, onNavigate }: TopbarProps) {
+export function Topbar({
+  workspaceSlug,
+  workspaceName,
+  onMobileMenuToggle,
+  onNavigate,
+}: TopbarProps) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useParams();
@@ -195,14 +200,10 @@ export function Topbar({ workspaceSlug, workspaceName, onMobileMenuToggle, onNav
               </SelectTrigger>
               <SelectContent>
                 {projectsLoading && (
-                  <div className="py-2 px-3 text-body-sm text-text-muted">
-                    Loading projects...
-                  </div>
+                  <div className="py-2 px-3 text-body-sm text-text-muted">Loading projects...</div>
                 )}
                 {!projectsLoading && (!projects || projects.length === 0) && (
-                  <div className="py-2 px-3 text-body-sm text-text-muted">
-                    No projects found
-                  </div>
+                  <div className="py-2 px-3 text-body-sm text-text-muted">No projects found</div>
                 )}
                 {projects?.map((project) => (
                   <SelectItem key={project.id} value={project.slug}>

@@ -27,11 +27,7 @@ function getMethodBadgeClass(method: string) {
   }
 }
 
-export function EndpointHeader({
-  method,
-  route,
-  overviewBackUrl,
-}: EndpointHeaderProps) {
+export function EndpointHeader({ method, route, overviewBackUrl }: EndpointHeaderProps) {
   return (
     <div className="space-y-4">
       {/* Navigation Breadcrumb */}
@@ -63,17 +59,16 @@ export function EndpointHeader({
         <div className="flex items-center gap-3">
           <span
             className={`px-2.5 py-0.5 rounded-lg font-mono text-xs font-bold tracking-wide border ${getMethodBadgeClass(
-              method
+              method,
             )}`}
           >
             {method.toUpperCase()}
           </span>
-          <h1 className="font-mono text-2xl font-bold tracking-tight text-text-primary">
-            {route}
-          </h1>
+          <h1 className="font-mono text-2xl font-bold tracking-tight text-text-primary">{route}</h1>
         </div>
         <p className="text-xs text-text-secondary">
-          Endpoint metrics, latency distribution, and release performance for {method.toUpperCase()} {route}
+          Endpoint metrics, latency distribution, and release performance for {method.toUpperCase()}{" "}
+          {route}
         </p>
       </div>
     </div>

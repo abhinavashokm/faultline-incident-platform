@@ -9,7 +9,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "@/components/ui/use-toast";
 import { deleteIncident, incidentsQueryKey, listIncidents } from "@/features/incidents/api";
 import { useProjectBySlug } from "@/features/projects/hooks";
@@ -30,17 +36,25 @@ export default function IncidentsPage({
   });
 
   const queryClient = useQueryClient();
-  const [incidentToDelete, setIncidentToDelete] = useState<{ projectId: string; id: string; title: string }>();
+  const [incidentToDelete, setIncidentToDelete] = useState<{
+    projectId: string;
+    id: string;
+    title: string;
+  }>();
   const deleteTarget = incidentToDelete?.projectId === projectId ? incidentToDelete : undefined;
   const deletion = useMutation({
-    mutationFn: (target: NonNullable<typeof incidentToDelete>) => deleteIncident(target.projectId, target.id),
+    mutationFn: (target: NonNullable<typeof incidentToDelete>) =>
+      deleteIncident(target.projectId, target.id),
     onSuccess: async (_, target) => {
       const listKey = incidentsQueryKey(target.projectId);
       await queryClient.cancelQueries({ queryKey: listKey, exact: true });
       queryClient.setQueryData<Awaited<ReturnType<typeof listIncidents>>>(listKey, (items) =>
         items?.filter((incident) => incident.id !== target.id),
       );
-      queryClient.removeQueries({ queryKey: ["incident-detail", target.projectId, target.id], exact: true });
+      queryClient.removeQueries({
+        queryKey: ["incident-detail", target.projectId, target.id],
+        exact: true,
+      });
       void queryClient.invalidateQueries({ queryKey: listKey, exact: true });
       setIncidentToDelete(undefined);
       toast({ title: "Incident deleted", variant: "success" });
@@ -51,12 +65,21 @@ export default function IncidentsPage({
   const [severity, setSeverity] = useState("");
   const items = incidents.data ?? [];
   const statuses = [...new Set(items.map((incident) => incident.status))].sort();
-  const severities = [...new Set(["critical", "high", "medium", "low", ...items.map((incident) => incident.severity)])];
+  const severities = [
+    ...new Set([
+      "critical",
+      "high",
+      "medium",
+      "low",
+      ...items.map((incident) => incident.severity),
+    ]),
+  ];
   const searchTerm = search.trim().toLowerCase();
-  const filtered = items.filter((incident) =>
-    (!status || incident.status === status) &&
-    (!severity || incident.severity === severity) &&
-    incident.title.toLowerCase().includes(searchTerm),
+  const filtered = items.filter(
+    (incident) =>
+      (!status || incident.status === status) &&
+      (!severity || incident.severity === severity) &&
+      incident.title.toLowerCase().includes(searchTerm),
   );
 
   const loading = projectQuery.isLoading || incidents.isLoading;
@@ -72,10 +95,18 @@ export default function IncidentsPage({
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-headline-md font-semibold tracking-tight text-text-primary">Incidents</h1>
-          <p className="mt-0.5 text-body-sm text-text-secondary">Track and review incidents for this project.</p>
+          <h1 className="text-headline-md font-semibold tracking-tight text-text-primary">
+            Incidents
+          </h1>
+          <p className="mt-0.5 text-body-sm text-text-secondary">
+            Track and review incidents for this project.
+          </p>
         </div>
-        <Button size="sm" className="gap-2 bg-blue-700 font-semibold text-white hover:bg-blue-800 active:bg-blue-800" asChild>
+        <Button
+          size="sm"
+          className="gap-2 bg-blue-700 font-semibold text-white hover:bg-blue-800 active:bg-blue-800"
+          asChild
+        >
           <Link href={`${incidentsHref}/new`}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             Create incident
@@ -84,7 +115,10 @@ export default function IncidentsPage({
       </header>
 
       <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-2.5 shadow-level-1">
-        <Select value={status ? `status:${status}` : "all"} onValueChange={(value) => setStatus(value === "all" ? "" : value.slice(7))}>
+        <Select
+          value={status ? `status:${status}` : "all"}
+          onValueChange={(value) => setStatus(value === "all" ? "" : value.slice(7))}
+        >
           <SelectTrigger aria-label="Incident status" className="h-8 w-36 bg-canvas text-label-md">
             <SelectValue />
           </SelectTrigger>
@@ -97,19 +131,30 @@ export default function IncidentsPage({
             ))}
           </SelectContent>
         </Select>
-        <Select value={severity ? `severity:${severity}` : "all"} onValueChange={(value) => setSeverity(value === "all" ? "" : value.slice(9))}>
-          <SelectTrigger aria-label="Incident severity" className="h-8 w-36 bg-canvas text-label-md">
+        <Select
+          value={severity ? `severity:${severity}` : "all"}
+          onValueChange={(value) => setSeverity(value === "all" ? "" : value.slice(9))}
+        >
+          <SelectTrigger
+            aria-label="Incident severity"
+            className="h-8 w-36 bg-canvas text-label-md"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All severities</SelectItem>
             {severities.map((value) => (
-              <SelectItem key={value} value={`severity:${value}`} className="capitalize">{value}</SelectItem>
+              <SelectItem key={value} value={`severity:${value}`} className="capitalize">
+                {value}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <div className="relative w-full sm:ml-auto sm:w-64">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted" aria-hidden="true" />
+          <Search
+            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted"
+            aria-hidden="true"
+          />
           <Input
             type="search"
             aria-label="Search incidents by title"
@@ -121,12 +166,19 @@ export default function IncidentsPage({
         </div>
       </div>
 
-      <section aria-label="Project incidents" className="overflow-hidden rounded-lg border bg-card shadow-level-1">
+      <section
+        aria-label="Project incidents"
+        className="overflow-hidden rounded-lg border bg-card shadow-level-1"
+      >
         {loading ? (
-          <p role="status" className="px-5 py-14 text-center text-sm text-muted-foreground">Loading incidents…</p>
+          <p role="status" className="px-5 py-14 text-center text-sm text-muted-foreground">
+            Loading incidents…
+          </p>
         ) : error ? (
           <div className="space-y-3 px-5 py-14 text-center">
-            <p role="alert" className="text-sm text-muted-foreground">{error}</p>
+            <p role="alert" className="text-sm text-muted-foreground">
+              {error}
+            </p>
             {incidents.isError && (
               <Button variant="outline" size="sm" onClick={() => void incidents.refetch()}>
                 Try again
@@ -138,13 +190,19 @@ export default function IncidentsPage({
             <span className="grid h-10 w-10 place-items-center rounded-lg bg-primary-tint text-primary">
               <ClipboardList className="h-5 w-5" aria-hidden="true" />
             </span>
-            <p className="text-headline-sm">{items.length ? "No matching incidents" : "No incidents yet"}</p>
+            <p className="text-headline-sm">
+              {items.length ? "No matching incidents" : "No incidents yet"}
+            </p>
             {(searchTerm || status || severity) && (
-              <Button variant="secondary" size="sm" onClick={() => {
-                setSearch("");
-                setStatus("");
-                setSeverity("");
-              }}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setSearch("");
+                  setStatus("");
+                  setSeverity("");
+                }}
+              >
                 Clear filters
               </Button>
             )}
@@ -156,14 +214,21 @@ export default function IncidentsPage({
               <thead className="border-b bg-canvas text-label-sm uppercase text-text-secondary">
                 <tr>
                   {["Incident", "Severity", "Status", "Started"].map((column) => (
-                    <th key={column} scope="col" className="px-3.5 py-2.5 font-medium">{column}</th>
+                    <th key={column} scope="col" className="px-3.5 py-2.5 font-medium">
+                      {column}
+                    </th>
                   ))}
-                  <th scope="col" className="px-3.5 py-2.5 text-right font-medium">Actions</th>
+                  <th scope="col" className="px-3.5 py-2.5 text-right font-medium">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {filtered.map((incident) => (
-                  <tr key={incident.id} className="group relative cursor-pointer hover:bg-canvas focus-within:bg-canvas">
+                  <tr
+                    key={incident.id}
+                    className="group relative cursor-pointer hover:bg-canvas focus-within:bg-canvas"
+                  >
                     <th scope="row" className="min-w-48 px-3.5 py-3 font-medium">
                       <Link
                         href={`${incidentsHref}/${incident.id}`}
@@ -173,7 +238,15 @@ export default function IncidentsPage({
                       </Link>
                     </th>
                     <td className="px-3.5 py-3">
-                      <Badge variant={incident.severity === "critical" ? "error" : incident.severity === "high" ? "warning" : "neutral"}>
+                      <Badge
+                        variant={
+                          incident.severity === "critical"
+                            ? "error"
+                            : incident.severity === "high"
+                              ? "warning"
+                              : "neutral"
+                        }
+                      >
                         {incident.severity}
                       </Badge>
                     </td>
@@ -183,12 +256,18 @@ export default function IncidentsPage({
                       </Badge>
                     </td>
                     <td className="whitespace-nowrap px-3.5 py-3 text-text-secondary">
-                      <time dateTime={incident.startedAt}>{startedDate.format(new Date(incident.startedAt))}</time>
+                      <time dateTime={incident.startedAt}>
+                        {startedDate.format(new Date(incident.startedAt))}
+                      </time>
                     </td>
                     <td className="px-3.5 py-3">
                       <div className="relative z-10 ml-auto flex w-fit items-center gap-1">
                         <Button size="icon" variant="ghost" className="text-text-secondary" asChild>
-                          <Link href={`${incidentsHref}/${incident.id}/edit`} aria-label={`Edit ${incident.title}`} title="Edit incident">
+                          <Link
+                            href={`${incidentsHref}/${incident.id}/edit`}
+                            aria-label={`Edit ${incident.title}`}
+                            title="Edit incident"
+                          >
                             <Pencil className="h-4 w-4" aria-hidden="true" />
                           </Link>
                         </Button>
@@ -202,7 +281,11 @@ export default function IncidentsPage({
                           onClick={() => {
                             if (!projectId) return;
                             deletion.reset();
-                            setIncidentToDelete({ projectId, id: incident.id, title: incident.title });
+                            setIncidentToDelete({
+                              projectId,
+                              id: incident.id,
+                              title: incident.title,
+                            });
                           }}
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -225,9 +308,14 @@ export default function IncidentsPage({
           onConfirm={() => deletion.mutate(deleteTarget)}
         >
           <p className="break-words">
-            Permanently delete <strong>{deleteTarget.title}</strong>, its timeline, and its issue links?
+            Permanently delete <strong>{deleteTarget.title}</strong>, its timeline, and its issue
+            links?
           </p>
-          {deletion.isError && <p role="alert" className="mt-3 text-error">{deletion.error.message}</p>}
+          {deletion.isError && (
+            <p role="alert" className="mt-3 text-error">
+              {deletion.error.message}
+            </p>
+          )}
         </ConfirmationDialog>
       )}
     </div>

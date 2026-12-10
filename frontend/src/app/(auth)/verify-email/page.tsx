@@ -126,10 +126,10 @@ function VerifyEmailContent() {
         },
         onError: (err: any) => {
           setFormError(
-            err.message || "Invalid or expired verification code. Please check and try again."
+            err.message || "Invalid or expired verification code. Please check and try again.",
           );
         },
-      }
+      },
     );
   };
 

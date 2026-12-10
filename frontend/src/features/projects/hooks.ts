@@ -27,7 +27,13 @@ export function useListProjects() {
 
 export function useProjectBySlug(slug: string) {
   const { isReady, isAuthenticated } = useAuth();
-  const { data: projects, isLoading: isQueryLoading, isFetched, isError, error } = useListProjects();
+  const {
+    data: projects,
+    isLoading: isQueryLoading,
+    isFetched,
+    isError,
+    error,
+  } = useListProjects();
 
   const project = useMemo(() => {
     if (!projects) return undefined;
@@ -73,8 +79,8 @@ export function useRotateProjectApiKey(projectId: string) {
       queryClient.setQueryData(keyQuery, newKey);
       queryClient.setQueryData<Project[]>(["projects"], (projects) =>
         projects?.map((project) =>
-          project.id === projectId && project.dsn ? { ...project, dsn: newKey.dsn } : project
-        )
+          project.id === projectId && project.dsn ? { ...project, dsn: newKey.dsn } : project,
+        ),
       );
     },
   });
@@ -90,7 +96,9 @@ export function useCreateProject() {
       queryClient.setQueryData<Project[]>(["projects"], (old = []) => {
         const exists = old.some((p) => p.id === newProject.id || p.slug === newProject.slug);
         if (exists) {
-          return old.map((p) => (p.id === newProject.id || p.slug === newProject.slug ? newProject : p));
+          return old.map((p) =>
+            p.id === newProject.id || p.slug === newProject.slug ? newProject : p,
+          );
         }
         return [...old, newProject];
       });
@@ -118,9 +126,7 @@ export function useUpdateProject(projectId: string) {
     mutationFn: (data: ProjectUpdate) => updateProjectApi(projectId, data),
     onSuccess: (updatedProject) => {
       queryClient.setQueryData<Project[]>(["projects"], (projects) =>
-        projects?.map((project) =>
-          project.id === updatedProject.id ? updatedProject : project
-        )
+        projects?.map((project) => (project.id === updatedProject.id ? updatedProject : project)),
       );
       void queryClient.invalidateQueries({ queryKey: ["projects"] });
     },
@@ -135,7 +141,7 @@ export function useDeleteProject() {
     onSuccess: async (_, projectId) => {
       await queryClient.cancelQueries({ queryKey: ["projects"] });
       queryClient.setQueryData<Project[]>(["projects"], (projects) =>
-        projects?.filter((project) => project.id !== projectId)
+        projects?.filter((project) => project.id !== projectId),
       );
       queryClient.removeQueries({ queryKey: ["project-api-key", projectId] });
       void queryClient.invalidateQueries({ queryKey: ["projects"] });

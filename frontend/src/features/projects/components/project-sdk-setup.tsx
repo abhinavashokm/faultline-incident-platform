@@ -19,18 +19,30 @@ export function ProjectSdkSetup({ workspaceSlug, slug }: { workspaceSlug: string
       <nav aria-label="Breadcrumb" className="mb-4 text-body-sm">
         <ol className="flex items-baseline gap-2">
           <li>
-            <Link href={projectsPath} className="rounded-sm text-text-secondary hover:underline focus-visible:outline-primary">
+            <Link
+              href={projectsPath}
+              className="rounded-sm text-text-secondary hover:underline focus-visible:outline-primary"
+            >
               Projects
             </Link>
           </li>
-          <li aria-hidden="true" className="text-text-muted">/</li>
+          <li aria-hidden="true" className="text-text-muted">
+            /
+          </li>
           <li className="min-w-0 break-words font-mono">
-            <Link href={`${projectsPath}/${slug}`} className="rounded-sm text-text-secondary hover:underline focus-visible:outline-primary">
+            <Link
+              href={`${projectsPath}/${slug}`}
+              className="rounded-sm text-text-secondary hover:underline focus-visible:outline-primary"
+            >
               {slug}
             </Link>
           </li>
-          <li aria-hidden="true" className="text-text-muted">/</li>
-          <li aria-current="page" className="text-text-primary">Setup</li>
+          <li aria-hidden="true" className="text-text-muted">
+            /
+          </li>
+          <li aria-current="page" className="text-text-primary">
+            Setup
+          </li>
         </ol>
       </nav>
 
@@ -41,11 +53,15 @@ export function ProjectSdkSetup({ workspaceSlug, slug }: { workspaceSlug: string
         </div>
       ) : !isAuthenticated ? (
         <Card className="p-8 text-center">
-          <Button asChild><Link href="/login">Sign in to view SDK setup</Link></Button>
+          <Button asChild>
+            <Link href="/login">Sign in to view SDK setup</Link>
+          </Button>
         </Card>
       ) : isError ? (
         <Card className="space-y-3 p-8 text-center">
-          <p role="alert" className="text-body-sm text-text-secondary">Couldn’t load the project.</p>
+          <p role="alert" className="text-body-sm text-text-secondary">
+            Couldn’t load the project.
+          </p>
           <Button variant="secondary" disabled={isFetching} onClick={() => void refetch()}>
             Try again
           </Button>

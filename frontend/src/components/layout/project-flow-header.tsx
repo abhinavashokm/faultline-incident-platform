@@ -15,9 +15,7 @@ export function ProjectFlowHeader({ currentStep, workspaceName }: ProjectFlowHea
       <div className="max-w-5xl mx-auto flex items-center justify-between">
         <Logo size={26} />
         {currentStep && <ProjectStepper currentStep={currentStep} />}
-        <div className="text-label-sm text-text-secondary font-mono">
-          {workspaceName ?? "—"}
-        </div>
+        <div className="text-label-sm text-text-secondary font-mono">{workspaceName ?? "—"}</div>
       </div>
     </header>
   );

@@ -11,7 +11,10 @@ import {
   usePerformanceEndpointDetail,
 } from "@/features/performance/hooks";
 import { PerformanceQueryParams } from "@/features/performance/types";
-import { PerformanceFilterBar, PresetRange } from "@/features/performance/components/performance-filter-bar";
+import {
+  PerformanceFilterBar,
+  PresetRange,
+} from "@/features/performance/components/performance-filter-bar";
 import { EndpointHeader } from "@/features/performance/components/endpoint-header";
 import { KpiCardsSection } from "@/features/performance/components/kpi-cards-section";
 import { TimeseriesChartsSection } from "@/features/performance/components/timeseries-charts-section";
@@ -100,7 +103,15 @@ function EndpointDetailContent() {
     if (environment) p.set("environment", environment);
     if (release) p.set("release", release);
     return `/${workspaceSlug}/${routeProjectSlug || currentProject?.slug || ""}/performance?${p.toString()}`;
-  }, [workspaceSlug, routeProjectSlug, currentProject?.slug, activePreset, pinnedTimes, environment, release]);
+  }, [
+    workspaceSlug,
+    routeProjectSlug,
+    currentProject?.slug,
+    activePreset,
+    pinnedTimes,
+    environment,
+    release,
+  ]);
 
   // Update URL search params
   const updateUrlParams = useCallback(
@@ -124,7 +135,7 @@ function EndpointDetailContent() {
 
       router.replace(`?${current.toString()}`, { scroll: false });
     },
-    [router, searchParams]
+    [router, searchParams],
   );
 
   const handleSelectPreset = (preset: PresetRange) => {
@@ -187,7 +198,11 @@ function EndpointDetailContent() {
     error: timeseriesError,
     refetch: refetchTimeseries,
     isRefetching: isTimeseriesRefetching,
-  } = usePerformanceTimeseries(projectId, queryParams, Boolean(projectId && routeParam && methodParam));
+  } = usePerformanceTimeseries(
+    projectId,
+    queryParams,
+    Boolean(projectId && routeParam && methodParam),
+  );
 
   // 3) Parallel Call: Endpoint Detail (summary, distribution, status_counts, releases)
   const {
@@ -196,7 +211,11 @@ function EndpointDetailContent() {
     error: detailError,
     refetch: refetchDetail,
     isRefetching: isDetailRefetching,
-  } = usePerformanceEndpointDetail(projectId, queryParams, Boolean(projectId && routeParam && methodParam));
+  } = usePerformanceEndpointDetail(
+    projectId,
+    queryParams,
+    Boolean(projectId && routeParam && methodParam),
+  );
 
   // Redirect to endpoint list / overview page if no data exists for this endpoint
   const hasNoData =
@@ -234,7 +253,8 @@ function EndpointDetailContent() {
         </div>
         <h2 className="text-lg font-bold text-text-primary">Missing Required Parameters (422)</h2>
         <p className="text-xs text-text-secondary max-w-md mx-auto">
-          Both <code>route</code> and <code>method</code> must be provided as query parameters to view endpoint performance details.
+          Both <code>route</code> and <code>method</code> must be provided as query parameters to
+          view endpoint performance details.
         </p>
         <div className="pt-2">
           <Link
@@ -265,11 +285,7 @@ function EndpointDetailContent() {
     <div className="min-h-full bg-background">
       <div className="max-w-[1440px] mx-auto px-6 py-6 space-y-6">
         {/* Header with method badge, route, and back link */}
-        <EndpointHeader
-          method={methodParam}
-          route={routeParam}
-          overviewBackUrl={overviewBackUrl}
-        />
+        <EndpointHeader method={methodParam} route={routeParam} overviewBackUrl={overviewBackUrl} />
 
         {/* Reused FilterBar */}
         <PerformanceFilterBar

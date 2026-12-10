@@ -11,31 +11,52 @@ import { Label } from "@/components/ui/label";
 import type { NotificationChannel } from "../types";
 import type { UpdateWebhookChannelPayload } from "../api/alertRulesApi";
 
-const reservedHeaders = /^(?:host$|content-length$|content-type$|authorization$|connection$|transfer-encoding$|x-faultline-)/i;
+const reservedHeaders =
+  /^(?:host$|content-length$|content-type$|authorization$|connection$|transfer-encoding$|x-faultline-)/i;
 
 const webhookSchema = z.object({
-  name: z.string().trim().min(1, "Channel name is required.").max(150, "Use 150 characters or fewer."),
-  url: z.string().trim().min(1, "Webhook URL is required.").url("Enter a valid URL.").pipe(
-    z.string().refine((value) => {
-      const url = new URL(value);
-      return url.protocol === "https:" && !url.username && !url.password && !value.includes("#");
-    }, "Use an HTTPS URL without embedded credentials or a fragment."),
-  ),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Channel name is required.")
+    .max(150, "Use 150 characters or fewer."),
+  url: z
+    .string()
+    .trim()
+    .min(1, "Webhook URL is required.")
+    .url("Enter a valid URL.")
+    .pipe(
+      z.string().refine((value) => {
+        const url = new URL(value);
+        return url.protocol === "https:" && !url.username && !url.password && !value.includes("#");
+      }, "Use an HTTPS URL without embedded credentials or a fragment."),
+    ),
   enabled: z.boolean(),
   auth: z.discriminatedUnion("type", [
     z.object({ type: z.literal("none") }),
     z.object({ type: z.literal("keep") }),
     z.object({
       type: z.literal("bearer"),
-      value: z.string().refine((value) => value.trim().length > 0 && /^[ -~]+$/.test(value), "Enter a token using printable ASCII characters."),
+      value: z
+        .string()
+        .refine(
+          (value) => value.trim().length > 0 && /^[ -~]+$/.test(value),
+          "Enter a token using printable ASCII characters.",
+        ),
     }),
     z.object({
       type: z.literal("header"),
-      name: z.string()
+      name: z
+        .string()
         .min(1, "Header name is required.")
         .regex(/^[A-Za-z0-9-]+$/, "Use only letters, digits, and hyphens.")
         .refine((value) => !reservedHeaders.test(value), "This header name is reserved."),
-      value: z.string().refine((value) => value.trim().length > 0 && /^[ -~]+$/.test(value), "Enter a header value using printable ASCII characters."),
+      value: z
+        .string()
+        .refine(
+          (value) => value.trim().length > 0 && /^[ -~]+$/.test(value),
+          "Enter a header value using printable ASCII characters.",
+        ),
     }),
   ]),
 });
@@ -49,40 +70,45 @@ const authOptions: { value: WebhookFormData["auth"]["type"]; label: string }[] =
   { value: "header", label: "Custom header" },
 ];
 
-const SecretInput = forwardRef<HTMLInputElement, ComponentProps<typeof Input>>(
-  function SecretInput({ id, disabled, ...props }, ref) {
-    const [visible, setVisible] = useState(false);
-    return (
-      <div className="relative">
-        <Input
-          {...props}
-          ref={ref}
-          id={id}
-          disabled={disabled}
-          type={visible ? "text" : "password"}
-          autoComplete="off"
-          spellCheck={false}
-          className="pr-10"
-        />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          disabled={disabled}
-          aria-label={visible ? "Hide value" : "Show value"}
-          aria-controls={id}
-          className="absolute right-0 top-0 h-9 w-9"
-          onClick={() => setVisible(!visible)}
-        >
-          {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-        </Button>
-      </div>
-    );
-  },
-);
+const SecretInput = forwardRef<HTMLInputElement, ComponentProps<typeof Input>>(function SecretInput(
+  { id, disabled, ...props },
+  ref,
+) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <Input
+        {...props}
+        ref={ref}
+        id={id}
+        disabled={disabled}
+        type={visible ? "text" : "password"}
+        autoComplete="off"
+        spellCheck={false}
+        className="pr-10"
+      />
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        disabled={disabled}
+        aria-label={visible ? "Hide value" : "Show value"}
+        aria-controls={id}
+        className="absolute right-0 top-0 h-9 w-9"
+        onClick={() => setVisible(!visible)}
+      >
+        {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+      </Button>
+    </div>
+  );
+});
 
 function FieldError({ id, message }: { id: string; message?: string }) {
-  return message ? <p id={id} role="alert" className="text-xs text-error">{message}</p> : null;
+  return message ? (
+    <p id={id} role="alert" className="text-xs text-error">
+      {message}
+    </p>
+  ) : null;
 }
 
 type WebhookChannelFormProps = {
@@ -133,7 +159,11 @@ export function WebhookChannelForm({
       noValidate
       onSubmit={handleSubmit(async ({ name, url, enabled, auth }) => {
         if (editingChannel && url !== editingChannel.destination && auth.type === "keep") {
-          setError("auth.type", { message: "Choose None, Bearer token, or Custom header for the new URL." }, { shouldFocus: true });
+          setError(
+            "auth.type",
+            { message: "Choose None, Bearer token, or Custom header for the new URL." },
+            { shouldFocus: true },
+          );
           return;
         }
         await onSave({
@@ -167,7 +197,9 @@ export function WebhookChannelForm({
             placeholder="https://example.com/webhook"
             required
             aria-invalid={!!errors.url}
-            aria-describedby={errors.url ? "webhook-url-help webhook-url-error" : "webhook-url-help"}
+            aria-describedby={
+              errors.url ? "webhook-url-help webhook-url-error" : "webhook-url-help"
+            }
             {...register("url", { onChange: () => clearErrors("auth.type") })}
           />
           <p id="webhook-url-help" className="text-xs text-muted-foreground">
@@ -190,9 +222,14 @@ export function WebhookChannelForm({
             render={({ field }) => (
               <div className="flex flex-wrap gap-2">
                 {authOptions
-                  .filter(({ value }) => value !== "keep" || (editingChannel && !destinationChanged))
+                  .filter(
+                    ({ value }) => value !== "keep" || (editingChannel && !destinationChanged),
+                  )
                   .map(({ value, label }) => (
-                    <label key={value} className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-body-sm">
+                    <label
+                      key={value}
+                      className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-body-sm"
+                    >
                       <input
                         type="radio"
                         className="accent-primary"
@@ -233,7 +270,9 @@ export function WebhookChannelForm({
         )}
         {(authType === "bearer" || authType === "header") && (
           <div key={authType} className="space-y-1.5">
-            <Label htmlFor="webhook-auth-value">{authType === "bearer" ? "Token" : "Header value"}</Label>
+            <Label htmlFor="webhook-auth-value">
+              {authType === "bearer" ? "Token" : "Header value"}
+            </Label>
             <SecretInput
               id="webhook-auth-value"
               required
@@ -248,9 +287,20 @@ export function WebhookChannelForm({
 
         <Label className="flex w-fit cursor-pointer items-center gap-2.5">
           <span className="relative inline-flex">
-            <input type="checkbox" role="switch" className="peer sr-only" {...register("enabled")} />
-            <span aria-hidden="true" className="h-5 w-9 rounded-full bg-muted-foreground/50 transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-disabled:opacity-50" />
-            <span aria-hidden="true" className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform peer-checked:translate-x-4" />
+            <input
+              type="checkbox"
+              role="switch"
+              className="peer sr-only"
+              {...register("enabled")}
+            />
+            <span
+              aria-hidden="true"
+              className="h-5 w-9 rounded-full bg-muted-foreground/50 transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-disabled:opacity-50"
+            />
+            <span
+              aria-hidden="true"
+              className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white transition-transform peer-checked:translate-x-4"
+            />
           </span>
           Enabled
         </Label>

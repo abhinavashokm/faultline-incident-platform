@@ -1,9 +1,4 @@
-import {
-  useQuery,
-  useMutation,
-  useQueryClient,
-  useInfiniteQuery,
-} from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import {
   listIssuesApi,
   getIssueDetailApi,
@@ -14,10 +9,7 @@ import {
 } from "./api";
 import { IssueFilterParams, IssueStatus, EventListResponse, EventDetail } from "./types";
 
-export function useIssuesList(
-  projectId?: string,
-  filters: IssueFilterParams = {}
-) {
+export function useIssuesList(projectId?: string, filters: IssueFilterParams = {}) {
   return useQuery({
     queryKey: ["issues-list", projectId, filters],
     queryFn: () => listIssuesApi(projectId!, filters),
@@ -33,11 +25,7 @@ export function useIssueDetail(projectId?: string, issueId?: string) {
   });
 }
 
-export function useIssueEventsList(
-  projectId?: string,
-  issueId?: string,
-  limit: number = 25
-) {
+export function useIssueEventsList(projectId?: string, issueId?: string, limit: number = 25) {
   return useInfiniteQuery<EventListResponse>({
     queryKey: ["issue-events", projectId, issueId, limit],
     queryFn: ({ pageParam }) =>
@@ -47,18 +35,12 @@ export function useIssueEventsList(
       }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) =>
-      lastPage.meta.hasMore && lastPage.meta.nextCursor
-        ? lastPage.meta.nextCursor
-        : undefined,
+      lastPage.meta.hasMore && lastPage.meta.nextCursor ? lastPage.meta.nextCursor : undefined,
     enabled: Boolean(projectId && issueId),
   });
 }
 
-export function useEventDetail(
-  projectId?: string,
-  issueId?: string,
-  eventId?: string | null
-) {
+export function useEventDetail(projectId?: string, issueId?: string, eventId?: string | null) {
   return useQuery<EventDetail>({
     queryKey: ["event-detail", projectId, issueId, eventId],
     queryFn: () => getEventDetailApi(projectId!, issueId!, eventId!),
@@ -95,13 +77,8 @@ export function useBulkUpdateIssueStatus(projectId?: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      issueIds,
-      status,
-    }: {
-      issueIds: string[];
-      status: IssueStatus;
-    }) => bulkUpdateIssueStatusApi(projectId!, issueIds, status),
+    mutationFn: ({ issueIds, status }: { issueIds: string[]; status: IssueStatus }) =>
+      bulkUpdateIssueStatusApi(projectId!, issueIds, status),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["issues-list", projectId],
@@ -109,4 +86,3 @@ export function useBulkUpdateIssueStatus(projectId?: string) {
     },
   });
 }
-

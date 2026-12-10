@@ -129,7 +129,9 @@ export function PerformanceFilterBar({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-xs font-medium text-text-primary border border-border transition-colors disabled:opacity-50"
             title="Refresh metrics with current pinned time"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-primary" : "text-text-secondary"}`} />
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-primary" : "text-text-secondary"}`}
+            />
             <span>Refresh</span>
           </button>
         </div>

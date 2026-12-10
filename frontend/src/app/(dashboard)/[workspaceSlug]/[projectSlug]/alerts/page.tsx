@@ -18,29 +18,20 @@ export default function AlertsPage() {
       {/* Page Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b pb-5">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Alerts
-          </h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Alerts</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            View fired alerts and manage notification destinations for {projectSlug || "your project"}.
+            View fired alerts and manage notification destinations for{" "}
+            {projectSlug || "your project"}.
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-          <Button
-            variant="outline"
-            className="gap-2"
-            asChild
-          >
+          <Button variant="outline" className="gap-2" asChild>
             <Link href={channelsHref}>
               <Radio className="h-4 w-4" />
               Notification channels
             </Link>
           </Button>
-          <Button
-            variant="outline"
-            className="gap-2"
-            asChild
-          >
+          <Button variant="outline" className="gap-2" asChild>
             <Link href={rulesHref}>
               <SlidersHorizontal className="h-4 w-4" />
               Alert rules
@@ -58,7 +49,8 @@ export default function AlertsPage() {
           No alerts yet. Create a rule to get notified.
         </h2>
         <p className="text-sm text-muted-foreground max-w-md mb-6">
-          Set up automated alert rules to trigger when issues, spikes, or error regressions occur in real time.
+          Set up automated alert rules to trigger when issues, spikes, or error regressions occur in
+          real time.
         </p>
         <Button asChild className="gap-2">
           <Link href={`${rulesHref}/new`}>

@@ -40,7 +40,7 @@ export function IssueFilterBar({
                 "flex items-center gap-1.5 px-3 py-1 rounded text-label-md font-medium capitalize transition-all select-none",
                 isActive
                   ? "bg-card text-text-primary font-semibold shadow-level-1"
-                  : "text-text-secondary hover:text-text-primary"
+                  : "text-text-secondary hover:text-text-primary",
               )}
             >
               <span>{status}</span>
@@ -92,4 +92,3 @@ export function IssueFilterBar({
     </div>
   );
 }
-

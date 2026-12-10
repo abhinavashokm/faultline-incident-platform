@@ -14,7 +14,11 @@ import { ApiError } from "@/lib/api-client";
 
 type Incident = Awaited<ReturnType<typeof getIncident>>;
 
-function IncidentEditForm({ incident, projectId, detailHref }: {
+function IncidentEditForm({
+  incident,
+  projectId,
+  detailHref,
+}: {
   incident: Incident;
   projectId: string;
   detailHref: string;
@@ -22,15 +26,19 @@ function IncidentEditForm({ incident, projectId, detailHref }: {
   const router = useRouter();
   const queryClient = useQueryClient();
   const save = useMutation({
-    mutationFn: (values: IncidentFormValues) => updateIncidentDetails(projectId, incident.id, {
-      ...values,
-      description: values.description || null,
-    }),
+    mutationFn: (values: IncidentFormValues) =>
+      updateIncidentDetails(projectId, incident.id, {
+        ...values,
+        description: values.description || null,
+      }),
     retry: false,
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: incidentsQueryKey(projectId), exact: true }),
-        queryClient.invalidateQueries({ queryKey: ["incident-detail", projectId, incident.id], exact: true }),
+        queryClient.invalidateQueries({
+          queryKey: ["incident-detail", projectId, incident.id],
+          exact: true,
+        }),
       ]);
       toast({ title: "Incident updated", variant: "success" });
       router.replace(detailHref);
@@ -78,23 +86,40 @@ export default function EditIncidentPage({
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
       <header className="space-y-2">
         <Button variant="ghost" size="sm" className="-ml-2 gap-2" asChild>
-          <Link href={detailHref}><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to incident</Link>
+          <Link href={detailHref}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to incident
+          </Link>
         </Button>
         <h1 className="text-3xl font-semibold tracking-tight">Edit incident</h1>
       </header>
       {projectQuery.isLoading || detail.isLoading ? (
-        <p role="status" className="text-sm text-muted-foreground">Loading incident…</p>
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading incident…
+        </p>
       ) : projectQuery.isError || !projectId || unavailable || !detail.data ? (
         <div className="space-y-3 rounded-xl border bg-card p-5">
           <p role="alert" className="text-sm text-error">
-            {projectQuery.isError ? "Couldn’t load the project." : !projectId ? "Project not found." : unavailable ? "Incident not found." : "Couldn’t load the incident."}
+            {projectQuery.isError
+              ? "Couldn’t load the project."
+              : !projectId
+                ? "Project not found."
+                : unavailable
+                  ? "Incident not found."
+                  : "Couldn’t load the incident."}
           </p>
           {!projectQuery.isError && detail.isError && !unavailable && (
-            <Button variant="outline" size="sm" onClick={() => void detail.refetch()}>Try again</Button>
+            <Button variant="outline" size="sm" onClick={() => void detail.refetch()}>
+              Try again
+            </Button>
           )}
         </div>
       ) : (
-        <IncidentEditForm key={`${projectId}/${incidentId}`} incident={detail.data} projectId={projectId} detailHref={detailHref} />
+        <IncidentEditForm
+          key={`${projectId}/${incidentId}`}
+          incident={detail.data}
+          projectId={projectId}
+          detailHref={detailHref}
+        />
       )}
     </div>
   );

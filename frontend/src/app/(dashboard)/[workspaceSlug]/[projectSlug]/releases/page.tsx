@@ -37,29 +37,44 @@ function Timestamp({ value }: { value: string | null }) {
 }
 
 export default function ReleasesPage({ params }: { params: { projectSlug: string } }) {
-  const { project, isLoading, isError, isNotFound, isArchived } = useProjectBySlug(params.projectSlug);
+  const { project, isLoading, isError, isNotFound, isArchived } = useProjectBySlug(
+    params.projectSlug,
+  );
   const projectId = project?.id;
   const releases = useQuery({
     queryKey: ["project-releases", projectId],
-    queryFn: ({ signal }) => apiClient.get<Release[]>(`/api/v1/projects/${projectId}/releases`, { signal }),
+    queryFn: ({ signal }) =>
+      apiClient.get<Release[]>(`/api/v1/projects/${projectId}/releases`, { signal }),
     enabled: Boolean(projectId && !isArchived),
   });
 
   return (
     <section className="space-y-5" aria-labelledby="releases-heading">
-      <h1 id="releases-heading" className="text-headline-md font-semibold tracking-tight">Releases</h1>
+      <h1 id="releases-heading" className="text-headline-md font-semibold tracking-tight">
+        Releases
+      </h1>
       {isLoading ? (
-        <p role="status" className="text-body-sm text-text-secondary">Loading project…</p>
+        <p role="status" className="text-body-sm text-text-secondary">
+          Loading project…
+        </p>
       ) : isError ? (
-        <p role="alert" className="text-body-sm text-error">Couldn’t load the project.</p>
+        <p role="alert" className="text-body-sm text-error">
+          Couldn’t load the project.
+        </p>
       ) : isNotFound || isArchived || !project ? (
         <p className="text-body-sm text-text-secondary">Project not found.</p>
       ) : releases.isPending ? (
-        <p role="status" className="text-body-sm text-text-secondary">Loading releases…</p>
+        <p role="status" className="text-body-sm text-text-secondary">
+          Loading releases…
+        </p>
       ) : releases.isError ? (
         <Card className="flex flex-wrap items-center gap-3 p-5">
-          <p role="alert" className="text-body-sm text-error">Couldn’t load releases.</p>
-          <Button size="sm" variant="secondary" onClick={() => void releases.refetch()}>Try again</Button>
+          <p role="alert" className="text-body-sm text-error">
+            Couldn’t load releases.
+          </p>
+          <Button size="sm" variant="secondary" onClick={() => void releases.refetch()}>
+            Try again
+          </Button>
         </Card>
       ) : releases.data.length === 0 ? (
         <Card className="p-6">
@@ -71,8 +86,12 @@ export default function ReleasesPage({ params }: { params: { projectSlug: string
             <li key={release.id}>
               <Card className="p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="min-w-0 break-all font-mono text-headline-sm font-semibold">{release.version}</h2>
-                  <p className="text-body-sm text-text-secondary">Registered <Timestamp value={release.createdAt} /></p>
+                  <h2 className="min-w-0 break-all font-mono text-headline-sm font-semibold">
+                    {release.version}
+                  </h2>
+                  <p className="text-body-sm text-text-secondary">
+                    Registered <Timestamp value={release.createdAt} />
+                  </p>
                 </div>
                 <dl className="mt-3 grid gap-3 text-body-sm sm:grid-cols-2">
                   <div className="min-w-0">
@@ -89,14 +108,29 @@ export default function ReleasesPage({ params }: { params: { projectSlug: string
                     Deployment history ({release.deployments.length})
                   </summary>
                   {release.deployments.length === 0 ? (
-                    <p className="mt-3 text-body-sm text-text-secondary">No deployment attempts recorded.</p>
+                    <p className="mt-3 text-body-sm text-text-secondary">
+                      No deployment attempts recorded.
+                    </p>
                   ) : (
                     <div className="mt-3 overflow-x-auto">
                       <table className="w-full text-left text-body-sm">
                         <thead className="text-text-secondary">
                           <tr>
-                            {["Environment", "Status", "Registered", "Started", "Finished", "CI run"].map((label) => (
-                              <th key={label} scope="col" className="whitespace-nowrap px-2 py-1 font-medium">{label}</th>
+                            {[
+                              "Environment",
+                              "Status",
+                              "Registered",
+                              "Started",
+                              "Finished",
+                              "CI run",
+                            ].map((label) => (
+                              <th
+                                key={label}
+                                scope="col"
+                                className="whitespace-nowrap px-2 py-1 font-medium"
+                              >
+                                {label}
+                              </th>
                             ))}
                           </tr>
                         </thead>
@@ -105,13 +139,25 @@ export default function ReleasesPage({ params }: { params: { projectSlug: string
                             <tr key={deployment.id} className="border-t border-border">
                               <td className="px-2 py-2">
                                 {deployment.environment}
-                                {deployment.kind === "rollback" && <span className="ml-2 text-text-secondary">(rollback)</span>}
+                                {deployment.kind === "rollback" && (
+                                  <span className="ml-2 text-text-secondary">(rollback)</span>
+                                )}
                               </td>
-                              <td className="whitespace-nowrap px-2 py-2 capitalize">{deployment.status.replaceAll("_", " ")}</td>
-                              <td className="whitespace-nowrap px-2 py-2"><Timestamp value={deployment.createdAt} /></td>
-                              <td className="whitespace-nowrap px-2 py-2"><Timestamp value={deployment.startedAt} /></td>
-                              <td className="whitespace-nowrap px-2 py-2"><Timestamp value={deployment.finishedAt} /></td>
-                              <td className="px-2 py-2 font-mono">{deployment.externalRunId ?? "—"}</td>
+                              <td className="whitespace-nowrap px-2 py-2 capitalize">
+                                {deployment.status.replaceAll("_", " ")}
+                              </td>
+                              <td className="whitespace-nowrap px-2 py-2">
+                                <Timestamp value={deployment.createdAt} />
+                              </td>
+                              <td className="whitespace-nowrap px-2 py-2">
+                                <Timestamp value={deployment.startedAt} />
+                              </td>
+                              <td className="whitespace-nowrap px-2 py-2">
+                                <Timestamp value={deployment.finishedAt} />
+                              </td>
+                              <td className="px-2 py-2 font-mono">
+                                {deployment.externalRunId ?? "—"}
+                              </td>
                             </tr>
                           ))}
                         </tbody>

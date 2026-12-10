@@ -32,8 +32,13 @@ export function ProjectDsn({ projectId, canRotate }: { projectId: string; canRot
   }
 
   return (
-    <section aria-labelledby="ingestion-dsn-heading" className="space-y-3 border-t border-border px-6 py-5">
-      <h2 id="ingestion-dsn-heading" className="text-label-md font-semibold">Ingestion DSN</h2>
+    <section
+      aria-labelledby="ingestion-dsn-heading"
+      className="space-y-3 border-t border-border px-6 py-5"
+    >
+      <h2 id="ingestion-dsn-heading" className="text-label-md font-semibold">
+        Ingestion DSN
+      </h2>
       {apiKey.isPending ? (
         <div role="status">
           <span className="sr-only">Loading ingestion DSN…</span>
@@ -41,8 +46,15 @@ export function ProjectDsn({ projectId, canRotate }: { projectId: string; canRot
         </div>
       ) : apiKey.isError ? (
         <div className="flex flex-wrap items-center gap-3">
-          <p role="alert" className="text-body-sm text-text-secondary">Couldn’t load the ingestion DSN.</p>
-          <Button variant="secondary" size="sm" disabled={apiKey.isFetching} onClick={() => void apiKey.refetch()}>
+          <p role="alert" className="text-body-sm text-text-secondary">
+            Couldn’t load the ingestion DSN.
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={apiKey.isFetching}
+            onClick={() => void apiKey.refetch()}
+          >
             Try again
           </Button>
         </div>
@@ -55,8 +67,18 @@ export function ProjectDsn({ projectId, canRotate }: { projectId: string; canRot
       )}
       <div className="flex flex-wrap gap-2">
         {dsn && !apiKey.isError && (
-          <Button type="button" variant="secondary" size="sm" className="gap-2" onClick={() => setRevealed(!revealed)}>
-            {revealed ? <EyeOff aria-hidden="true" className="h-4 w-4" /> : <Eye aria-hidden="true" className="h-4 w-4" />}
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="gap-2"
+            onClick={() => setRevealed(!revealed)}
+          >
+            {revealed ? (
+              <EyeOff aria-hidden="true" className="h-4 w-4" />
+            ) : (
+              <Eye aria-hidden="true" className="h-4 w-4" />
+            )}
             {revealed ? "Hide DSN" : "Reveal DSN"}
           </Button>
         )}
@@ -86,10 +108,15 @@ export function ProjectDsn({ projectId, canRotate }: { projectId: string; canRot
           onConfirm={confirmRotation}
         >
           <p>
-            Rotation replaces the current DSN. The old DSN stops working once the ingestion cache expires.
-            Update every application using it with the new DSN to avoid interrupting event ingestion.
+            Rotation replaces the current DSN. The old DSN stops working once the ingestion cache
+            expires. Update every application using it with the new DSN to avoid interrupting event
+            ingestion.
           </p>
-          {rotation.isError && <p role="alert" className="mt-3 text-error">{rotation.error.message}</p>}
+          {rotation.isError && (
+            <p role="alert" className="mt-3 text-error">
+              {rotation.error.message}
+            </p>
+          )}
         </ConfirmationDialog>
       )}
     </section>

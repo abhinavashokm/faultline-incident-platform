@@ -17,7 +17,5 @@ export const RESERVED_PROJECT_SLUGS = [
 export type ReservedProjectSlug = (typeof RESERVED_PROJECT_SLUGS)[number];
 
 export function isReservedProjectSlug(slug: string): boolean {
-  return RESERVED_PROJECT_SLUGS.includes(
-    slug.toLowerCase() as ReservedProjectSlug
-  );
+  return RESERVED_PROJECT_SLUGS.includes(slug.toLowerCase() as ReservedProjectSlug);
 }

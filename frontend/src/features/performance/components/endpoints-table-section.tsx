@@ -99,7 +99,7 @@ export function EndpointsTableSection({
     if (search.trim()) {
       const q = search.trim().toLowerCase();
       items = items.filter(
-        (it) => it.route.toLowerCase().includes(q) || it.method.toLowerCase().includes(q)
+        (it) => it.route.toLowerCase().includes(q) || it.method.toLowerCase().includes(q),
       );
     }
 
@@ -113,7 +113,9 @@ export function EndpointsTableSection({
           : (bVal as string).localeCompare(aVal as string);
       }
 
-      return sortDir === "asc" ? (aVal as number) - (bVal as number) : (bVal as number) - (aVal as number);
+      return sortDir === "asc"
+        ? (aVal as number) - (bVal as number)
+        : (bVal as number) - (aVal as number);
     });
 
     return items;
@@ -199,9 +201,7 @@ export function EndpointsTableSection({
       {data?.truncated && (
         <div className="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-900/60 px-4 py-2.5 flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-          <span>
-            Showing top 500 of {data.total} endpoints (sorted by p95 latency descending)
-          </span>
+          <span>Showing top 500 of {data.total} endpoints (sorted by p95 latency descending)</span>
         </div>
       )}
 
@@ -263,7 +263,9 @@ export function EndpointsTableSection({
               <th
                 onClick={() => handleSort("p95_ms")}
                 className={`py-3 px-4 text-right cursor-pointer ${
-                  sortCol === "p95_ms" ? "text-primary font-bold bg-primary/5" : "hover:text-text-primary"
+                  sortCol === "p95_ms"
+                    ? "text-primary font-bold bg-primary/5"
+                    : "hover:text-text-primary"
                 }`}
               >
                 p95 {renderSortIcon("p95_ms")}
@@ -286,8 +288,10 @@ export function EndpointsTableSection({
               if (filterQueryParams?.from) searchParamsObj.set("from", filterQueryParams.from);
               if (filterQueryParams?.to) searchParamsObj.set("to", filterQueryParams.to);
               if (filterQueryParams?.range) searchParamsObj.set("range", filterQueryParams.range);
-              if (filterQueryParams?.environment) searchParamsObj.set("environment", filterQueryParams.environment);
-              if (filterQueryParams?.release) searchParamsObj.set("release", filterQueryParams.release);
+              if (filterQueryParams?.environment)
+                searchParamsObj.set("environment", filterQueryParams.environment);
+              if (filterQueryParams?.release)
+                searchParamsObj.set("release", filterQueryParams.release);
 
               const targetUrl = `/${workspaceSlug}/${projectSlug}/performance/endpoint?${searchParamsObj.toString()}`;
 
@@ -314,7 +318,7 @@ export function EndpointsTableSection({
                   <td className="py-3 px-4">
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${getMethodBadgeStyle(
-                        item.method
+                        item.method,
                       )}`}
                     >
                       {item.method}

@@ -130,9 +130,7 @@ export function EventDetailPanel({
       />
 
       {/* Generic Context Viewer */}
-      {event.context && (
-        <EventContextViewer context={event.context} />
-      )}
+      {event.context && <EventContextViewer context={event.context} />}
     </div>
   );
 }

@@ -23,4 +23,3 @@ export const bulkUpdateIssueStatusSchema = z.object({
 });
 
 export type BulkUpdateIssueStatusInput = z.infer<typeof bulkUpdateIssueStatusSchema>;
-

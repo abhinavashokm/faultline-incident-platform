@@ -26,7 +26,7 @@ export function getRecommendedIntervalSeconds(fromIso: string, toIso: string): n
 export async function getFilters(projectId: string): Promise<PerformanceFilterOptions> {
   return apiClient.get<PerformanceFilterOptions>(
     `/api/v1/projects/${projectId}/performance/filters`,
-    { transformCase: false }
+    { transformCase: false },
   );
 }
 
@@ -38,7 +38,7 @@ export async function getFilters(projectId: string): Promise<PerformanceFilterOp
  */
 export async function getSummary(
   projectId: string,
-  params: PerformanceQueryParams
+  params: PerformanceQueryParams,
 ): Promise<PerformanceSummary> {
   const queryParams: Record<string, string | undefined> = {
     from: params.from,
@@ -50,7 +50,7 @@ export async function getSummary(
   try {
     return await apiClient.get<PerformanceSummary>(
       `/api/v1/projects/${projectId}/performance/summary`,
-      { params: queryParams, transformCase: false }
+      { params: queryParams, transformCase: false },
     );
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
@@ -74,7 +74,7 @@ export async function getSummary(
  */
 export async function getTimeseries(
   projectId: string,
-  params: PerformanceQueryParams
+  params: PerformanceQueryParams,
 ): Promise<PerformanceTimeseries> {
   const queryParams: Record<string, string | undefined> = {
     from: params.from,
@@ -88,7 +88,7 @@ export async function getTimeseries(
   try {
     return await apiClient.get<PerformanceTimeseries>(
       `/api/v1/projects/${projectId}/performance/timeseries`,
-      { params: queryParams, transformCase: false }
+      { params: queryParams, transformCase: false },
     );
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
@@ -107,7 +107,7 @@ export async function getTimeseries(
  */
 export async function getEndpoints(
   projectId: string,
-  params: PerformanceQueryParams
+  params: PerformanceQueryParams,
 ): Promise<PerformanceEndpointsResponse> {
   const queryParams: Record<string, string | undefined> = {
     from: params.from,
@@ -119,7 +119,7 @@ export async function getEndpoints(
   try {
     return await apiClient.get<PerformanceEndpointsResponse>(
       `/api/v1/projects/${projectId}/performance/endpoints`,
-      { params: queryParams, transformCase: false }
+      { params: queryParams, transformCase: false },
     );
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
@@ -138,7 +138,7 @@ export async function getEndpoints(
  */
 export async function getEndpointDetail(
   projectId: string,
-  params: PerformanceQueryParams
+  params: PerformanceQueryParams,
 ): Promise<EndpointDetailResponse> {
   const queryParams: Record<string, string | undefined> = {
     route: params.route,
@@ -151,6 +151,6 @@ export async function getEndpointDetail(
 
   return apiClient.get<EndpointDetailResponse>(
     `/api/v1/projects/${projectId}/performance/endpoint-detail`,
-    { params: queryParams, transformCase: false }
+    { params: queryParams, transformCase: false },
   );
 }

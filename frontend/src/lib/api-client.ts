@@ -4,7 +4,7 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     public message: string,
-    public details?: Record<string, unknown>
+    public details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = "ApiError";
@@ -86,10 +86,12 @@ function extractErrorMessage(errorData: any, fallback: string): string {
   }
   if (Array.isArray(detail)) {
     // FastAPI/Pydantic validation error list: [{ type, loc, msg, input }, ...]
-    return detail
-      .map((item) => (typeof item === "string" ? item : item?.msg || JSON.stringify(item)))
-      .filter(Boolean)
-      .join(", ") || fallback;
+    return (
+      detail
+        .map((item) => (typeof item === "string" ? item : item?.msg || JSON.stringify(item)))
+        .filter(Boolean)
+        .join(", ") || fallback
+    );
   }
   if (typeof detail === "object" && detail !== null) {
     return detail.msg || detail.message || JSON.stringify(detail);
@@ -142,15 +144,10 @@ export async function refreshAccessToken(): Promise<string> {
 // ---------------------------------------------------------------------------
 
 function buildAuthHeaders(): Record<string, string> {
-  return memoryAccessToken
-    ? { Authorization: `Bearer ${memoryAccessToken}` }
-    : {};
+  return memoryAccessToken ? { Authorization: `Bearer ${memoryAccessToken}` } : {};
 }
 
-async function handleResponse<T>(
-  response: Response,
-  transformCase: boolean = true
-): Promise<T> {
+async function handleResponse<T>(response: Response, transformCase: boolean = true): Promise<T> {
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
     const message = extractErrorMessage(errorData, response.statusText);
@@ -187,8 +184,7 @@ export const apiClient = {
     if (options?.params) {
       Object.entries(options.params).forEach(([key, val]) => {
         if (val !== undefined) {
-          const transformedKey =
-            options.transformCase !== false ? camelToSnakeCase(key) : key;
+          const transformedKey = options.transformCase !== false ? camelToSnakeCase(key) : key;
           url.searchParams.append(transformedKey, String(val));
         }
       });
@@ -214,11 +210,7 @@ export const apiClient = {
     return handleResponse<T>(response, options?.transformCase ?? true);
   },
 
-  async post<T>(
-    path: string,
-    body?: unknown,
-    options?: RequestOptions
-  ): Promise<T> {
+  async post<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T> {
     const transform = options?.transformCase ?? true;
     const transformedBody =
       transform && body !== undefined && body !== null && typeof body === "object"
@@ -246,11 +238,7 @@ export const apiClient = {
     return handleResponse<T>(response, transform);
   },
 
-  async patch<T>(
-    path: string,
-    body?: unknown,
-    options?: RequestOptions
-  ): Promise<T> {
+  async patch<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T> {
     const transform = options?.transformCase ?? true;
     const transformedBody =
       transform && body !== undefined && body !== null && typeof body === "object"
@@ -278,10 +266,7 @@ export const apiClient = {
     return handleResponse<T>(response, transform);
   },
 
-  async delete<T = void>(
-    path: string,
-    options?: RequestOptions
-  ): Promise<T> {
+  async delete<T = void>(path: string, options?: RequestOptions): Promise<T> {
     const response = await fetch(buildUrl(path), {
       credentials: "include",
       ...options,
@@ -301,4 +286,3 @@ export const apiClient = {
     return handleResponse<T>(response, options?.transformCase ?? true);
   },
 };
-

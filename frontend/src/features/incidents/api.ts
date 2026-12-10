@@ -57,7 +57,9 @@ export function getIncident(projectId: string, incidentId: string, signal: Abort
 }
 
 export function deleteIncident(projectId: string, incidentId: string) {
-  return apiClient.delete(`/api/v1/projects/${projectId}/incidents/${encodeURIComponent(incidentId)}`);
+  return apiClient.delete(
+    `/api/v1/projects/${projectId}/incidents/${encodeURIComponent(incidentId)}`,
+  );
 }
 
 type UpdateIncidentDetailsPayload = {

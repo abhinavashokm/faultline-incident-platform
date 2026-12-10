@@ -19,21 +19,15 @@ export function Toaster() {
             t.variant === "destructive"
               ? "border-error/30 bg-error-container text-error"
               : t.variant === "success"
-              ? "border-success/30 bg-success-container text-success-foreground"
-              : "border-border bg-card text-text-primary"
+                ? "border-success/30 bg-success-container text-success-foreground"
+                : "border-border bg-card text-text-primary",
           )}
         >
-          {t.variant === "destructive" && (
-            <AlertCircle className="h-5 w-5 shrink-0 text-error" />
-          )}
-          {t.variant === "success" && (
-            <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />
-          )}
+          {t.variant === "destructive" && <AlertCircle className="h-5 w-5 shrink-0 text-error" />}
+          {t.variant === "success" && <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />}
           <div className="flex-1">
             {t.title && <div className="font-semibold text-body-sm">{t.title}</div>}
-            {t.description && (
-              <div className="text-body-sm opacity-90 mt-0.5">{t.description}</div>
-            )}
+            {t.description && <div className="text-body-sm opacity-90 mt-0.5">{t.description}</div>}
           </div>
           <button
             onClick={() => dismiss(t.id)}
@@ -47,4 +41,3 @@ export function Toaster() {
     </div>
   );
 }
-

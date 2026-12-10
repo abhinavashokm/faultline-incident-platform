@@ -61,7 +61,10 @@ export const createAlertRuleSchema = z.object({
   environment: z
     .string()
     .trim()
-    .regex(/^[a-z0-9_-]+$/, "Environment must be lowercase and contain only letters, numbers, underscores, or hyphens")
+    .regex(
+      /^[a-z0-9_-]+$/,
+      "Environment must be lowercase and contain only letters, numbers, underscores, or hyphens",
+    )
     .or(z.literal(""))
     .optional(),
   severity: z.enum(["info", "warning", "critical"] as const),

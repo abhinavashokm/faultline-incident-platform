@@ -10,7 +10,10 @@ import {
   usePerformanceEndpoints,
 } from "@/features/performance/hooks";
 import { PerformanceQueryParams } from "@/features/performance/types";
-import { PerformanceFilterBar, PresetRange } from "@/features/performance/components/performance-filter-bar";
+import {
+  PerformanceFilterBar,
+  PresetRange,
+} from "@/features/performance/components/performance-filter-bar";
 import { KpiCardsSection } from "@/features/performance/components/kpi-cards-section";
 import { TimeseriesChartsSection } from "@/features/performance/components/timeseries-charts-section";
 import { EndpointsTableSection } from "@/features/performance/components/endpoints-table-section";
@@ -70,12 +73,8 @@ function PerformanceOverviewContent() {
   });
 
   // Custom range input fields
-  const [customFrom, setCustomFrom] = useState(
-    pinnedTimes.from.slice(0, 16)
-  );
-  const [customTo, setCustomTo] = useState(
-    pinnedTimes.to.slice(0, 16)
-  );
+  const [customFrom, setCustomFrom] = useState(pinnedTimes.from.slice(0, 16));
+  const [customTo, setCustomTo] = useState(pinnedTimes.to.slice(0, 16));
 
   // Validate custom date range (from < to, max 7 days)
   const rangeValidationError = useMemo(() => {
@@ -111,7 +110,7 @@ function PerformanceOverviewContent() {
 
       router.replace(`?${current.toString()}`, { scroll: false });
     },
-    [router, searchParams]
+    [router, searchParams],
   );
 
   // Handle Preset selection
@@ -201,8 +200,7 @@ function PerformanceOverviewContent() {
     refetchEndpoints();
   };
 
-  const isRefreshing =
-    isSummaryRefetching || isTimeseriesRefetching || isEndpointsRefetching;
+  const isRefreshing = isSummaryRefetching || isTimeseriesRefetching || isEndpointsRefetching;
 
   // 404 Project Not Found State
   if (!isProjectsLoading && !currentProject) {
@@ -221,9 +219,7 @@ function PerformanceOverviewContent() {
       <div className="max-w-[1440px] mx-auto px-6 py-6 space-y-6">
         {/* Header */}
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-text-primary">
-            Performance
-          </h1>
+          <h1 className="text-2xl font-bold tracking-tight text-text-primary">Performance</h1>
           <p className="text-sm text-text-secondary">
             Endpoint latency and error rates for {currentProject?.name || "your project"}
           </p>

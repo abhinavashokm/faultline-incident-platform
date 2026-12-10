@@ -50,7 +50,7 @@ export function IssueTable({
       aria-busy={isRefetching || undefined}
       className={cn(
         "rounded-lg border border-border bg-card shadow-level-1 overflow-hidden transition-opacity",
-        isRefetching && "opacity-60 pointer-events-none"
+        isRefetching && "opacity-60 pointer-events-none",
       )}
     >
       {/* Bulk Action Header Bar (visible when items selected) */}
@@ -77,9 +77,7 @@ export function IssueTable({
                 <CheckCircle2 className="h-3.5 w-3.5 text-success" />
               )}
               <span>
-                {isBulkLoading && pendingBulkStatus === "resolved"
-                  ? "Updating…"
-                  : "Mark Resolved"}
+                {isBulkLoading && pendingBulkStatus === "resolved" ? "Updating…" : "Mark Resolved"}
               </span>
             </Button>
 
@@ -97,9 +95,7 @@ export function IssueTable({
                 <EyeOff className="h-3.5 w-3.5" />
               )}
               <span>
-                {isBulkLoading && pendingBulkStatus === "ignored"
-                  ? "Updating…"
-                  : "Ignore"}
+                {isBulkLoading && pendingBulkStatus === "ignored" ? "Updating…" : "Ignore"}
               </span>
             </Button>
           </div>
@@ -144,14 +140,11 @@ export function IssueTable({
                     "h-11 transition-colors cursor-pointer text-body-sm select-none",
                     isSelected
                       ? "bg-primary-tint border-l-2 border-primary"
-                      : "bg-card hover:bg-canvas"
+                      : "bg-card hover:bg-canvas",
                   )}
                 >
                   {/* Checkbox column */}
-                  <td
-                    className="py-2 px-3.5 text-center"
-                    onClick={(e) => e.stopPropagation()}
-                  >
+                  <td className="py-2 px-3.5 text-center" onClick={(e) => e.stopPropagation()}>
                     <input
                       type="checkbox"
                       checked={isSelected}
@@ -210,10 +203,10 @@ export function IssueTable({
                         issue.status === "resolved"
                           ? "success"
                           : issue.status === "ignored"
-                          ? "neutral"
-                          : issue.level === "fatal"
-                          ? "error"
-                          : "warning"
+                            ? "neutral"
+                            : issue.level === "fatal"
+                              ? "error"
+                              : "warning"
                       }
                       showDot
                     >
@@ -229,4 +222,3 @@ export function IssueTable({
     </div>
   );
 }
-

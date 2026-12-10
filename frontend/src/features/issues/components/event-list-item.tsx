@@ -30,11 +30,7 @@ function formatRelativeTime(dateString: string): string {
   }
 }
 
-export function EventListItemRow({
-  event,
-  isSelected,
-  onSelect,
-}: EventListItemRowProps) {
+export function EventListItemRow({ event, isSelected, onSelect }: EventListItemRowProps) {
   const relativeTime = formatRelativeTime(event.occurredAt);
   const occurredDate = new Date(event.occurredAt).toLocaleString();
   const receivedDate = new Date(event.receivedAt).toLocaleString();
@@ -57,7 +53,7 @@ export function EventListItemRow({
         "w-full text-left p-3.5 transition-colors border-b border-border flex flex-col gap-1.5 focus:outline-none focus:bg-canvas/80",
         isSelected
           ? "bg-primary/5 border-l-4 border-l-primary pl-[10px]"
-          : "hover:bg-canvas/60 border-l-4 border-l-transparent"
+          : "hover:bg-canvas/60 border-l-4 border-l-transparent",
       )}
     >
       {/* Top Row: Primary Title and Relative Time */}
@@ -65,7 +61,7 @@ export function EventListItemRow({
         <span
           className={cn(
             "text-body-sm font-medium truncate flex-1 min-w-0",
-            isSelected ? "text-primary font-semibold" : "text-text-primary"
+            isSelected ? "text-primary font-semibold" : "text-text-primary",
           )}
           title={primaryTitle}
         >

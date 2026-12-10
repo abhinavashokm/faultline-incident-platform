@@ -18,7 +18,7 @@ export function ProjectDetail({ workspaceSlug, slug }: { workspaceSlug: string; 
   const project = projects?.find((item) => item.slug === slug);
   const projectsPath = `/${workspaceSlug}/projects`;
   const role = currentUser?.memberships?.find(
-    (membership) => membership.workspace_id === currentUser.workspace?.id
+    (membership) => membership.workspace_id === currentUser.workspace?.id,
   )?.role;
   const canManageKeys = role === "owner" || role === "admin";
 
@@ -27,11 +27,16 @@ export function ProjectDetail({ workspaceSlug, slug }: { workspaceSlug: string; 
       <nav aria-label="Breadcrumb" className="mb-4 text-body-sm">
         <ol className="flex items-baseline gap-2">
           <li>
-            <Link href={projectsPath} className="rounded-sm text-text-secondary hover:underline focus-visible:outline-primary">
+            <Link
+              href={projectsPath}
+              className="rounded-sm text-text-secondary hover:underline focus-visible:outline-primary"
+            >
               Projects
             </Link>
           </li>
-          <li aria-hidden="true" className="text-text-muted">/</li>
+          <li aria-hidden="true" className="text-text-muted">
+            /
+          </li>
           <li aria-current="page" className="min-w-0 break-words font-mono text-text-primary">
             {slug}
           </li>
@@ -45,11 +50,15 @@ export function ProjectDetail({ workspaceSlug, slug }: { workspaceSlug: string; 
         </div>
       ) : !isAuthenticated ? (
         <Card className="p-8 text-center">
-          <Button asChild><Link href="/login">Sign in to view project details</Link></Button>
+          <Button asChild>
+            <Link href="/login">Sign in to view project details</Link>
+          </Button>
         </Card>
       ) : isError ? (
         <Card className="space-y-3 p-8 text-center">
-          <p role="alert" className="text-body-sm text-text-secondary">Couldn’t load the project.</p>
+          <p role="alert" className="text-body-sm text-text-secondary">
+            Couldn’t load the project.
+          </p>
           <Button variant="secondary" disabled={isFetching} onClick={() => void refetch()}>
             Try again
           </Button>
@@ -61,14 +70,20 @@ export function ProjectDetail({ workspaceSlug, slug }: { workspaceSlug: string; 
       ) : (
         <Card>
           <header className="border-b border-border p-6">
-            <h1 className="break-words text-headline-md font-semibold tracking-tight">{project.name}</h1>
-            <p className="mt-1 break-words font-mono text-label-sm text-text-muted">{project.slug}</p>
+            <h1 className="break-words text-headline-md font-semibold tracking-tight">
+              {project.name}
+            </h1>
+            <p className="mt-1 break-words font-mono text-label-sm text-text-muted">
+              {project.slug}
+            </p>
           </header>
           <dl className="grid gap-5 p-6 sm:grid-cols-2">
             <div>
               <dt className="text-label-md font-semibold">Platform</dt>
               <dd className="mt-1 break-words text-body-sm text-text-secondary">
-                {project.platform ? PLATFORM_REGISTRY[project.platform]?.label ?? project.platform : "Unspecified"}
+                {project.platform
+                  ? (PLATFORM_REGISTRY[project.platform]?.label ?? project.platform)
+                  : "Unspecified"}
               </dd>
             </div>
             <div>
@@ -83,7 +98,9 @@ export function ProjectDetail({ workspaceSlug, slug }: { workspaceSlug: string; 
             </div>
           </dl>
           <ProjectDsn key={project.id} projectId={project.id} canRotate={canManageKeys} />
-          {canManageKeys && <ProjectReleaseKey key={`release-${project.id}`} projectId={project.id} />}
+          {canManageKeys && (
+            <ProjectReleaseKey key={`release-${project.id}`} projectId={project.id} />
+          )}
           <div className="flex flex-wrap gap-2 border-t border-border px-6 py-4">
             <Button asChild>
               <Link href={`/${workspaceSlug}/${project.slug}/overview`}>Open project</Link>

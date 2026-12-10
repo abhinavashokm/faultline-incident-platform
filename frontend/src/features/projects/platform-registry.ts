@@ -30,7 +30,8 @@ export const PLATFORM_REGISTRY: Record<string, PlatformConfig> = {
       },
       {
         title: "2. Initialize SDK and attach middleware",
-        description: "Configure your DSN and attach FaultlineFastAPIMiddleware to capture unhandled exceptions.",
+        description:
+          "Configure your DSN and attach FaultlineFastAPIMiddleware to capture unhandled exceptions.",
         code: `from fastapi import FastAPI
 import faultline
 from faultline.integrations.fastapi import FaultlineFastAPIMiddleware

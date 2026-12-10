@@ -107,4 +107,3 @@ export interface IssueListResponse {
   items: IssueListItem[];
   meta: PaginationMeta;
 }
-

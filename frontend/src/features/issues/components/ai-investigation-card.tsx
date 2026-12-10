@@ -31,7 +31,8 @@ export function AiInvestigationCard({
               </span>
             </div>
             <p className="text-body-sm text-text-secondary mt-0.5">
-              Synthesize telemetry anomalies, exception traces, and git commits to determine probable cause.
+              Synthesize telemetry anomalies, exception traces, and git commits to determine
+              probable cause.
             </p>
           </div>
         </div>
@@ -87,9 +88,7 @@ export function AiInvestigationCard({
             <AlertOctagon className="h-4 w-4 text-error" />
             <span>Likely Cause</span>
           </h4>
-          <p className="text-text-secondary leading-relaxed pl-5">
-            {investigation.likelyCause}
-          </p>
+          <p className="text-text-secondary leading-relaxed pl-5">{investigation.likelyCause}</p>
         </div>
 
         {/* Recommended Fix */}
@@ -108,12 +107,9 @@ export function AiInvestigationCard({
           <span className="text-[11px] font-mono font-semibold uppercase text-text-muted block mb-1">
             Immediate Mitigation Strategy
           </span>
-          <p className="text-text-secondary text-[13px]">
-            {investigation.mitigationPlan}
-          </p>
+          <p className="text-text-secondary text-[13px]">{investigation.mitigationPlan}</p>
         </div>
       </div>
     </div>
   );
 }
-

@@ -23,7 +23,12 @@ export function WebhookSigningSecretDialog({ secret, onClose }: Props) {
   }
 
   return (
-    <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
+    <Dialog.Root
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm animate-in fade-in-50" />
         <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-border bg-card shadow-2xl animate-in zoom-in-95">
@@ -37,14 +42,23 @@ export function WebhookSigningSecretDialog({ secret, onClose }: Props) {
           </div>
           <div className="space-y-4 p-6">
             <div className="flex gap-2">
-              <Input aria-label="Signing secret" className="min-w-0 font-mono" value={secret} readOnly />
+              <Input
+                aria-label="Signing secret"
+                className="min-w-0 font-mono"
+                value={secret}
+                readOnly
+              />
               <Button type="button" variant="outline" onClick={copySecret}>
                 {copyStatus === "copied" ? "Copied" : "Copy"}
               </Button>
             </div>
-            <div className="sr-only" role="status">{copyStatus === "copied" && "Copied"}</div>
+            <div className="sr-only" role="status">
+              {copyStatus === "copied" && "Copied"}
+            </div>
             {copyStatus === "failed" && (
-              <p className="text-xs text-error" role="alert">Copy failed. Select the secret and copy it manually.</p>
+              <p className="text-xs text-error" role="alert">
+                Copy failed. Select the secret and copy it manually.
+              </p>
             )}
           </div>
           <div className="flex justify-end border-t border-border bg-muted/30 px-6 py-4">

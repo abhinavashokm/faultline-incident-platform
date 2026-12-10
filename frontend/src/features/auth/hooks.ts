@@ -1,5 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { loginApi, signupApi, verifyOtpApi, resendOtpApi, fetchCurrentUserApi, updateCurrentUserNameApi } from "./api";
+import {
+  loginApi,
+  signupApi,
+  verifyOtpApi,
+  resendOtpApi,
+  fetchCurrentUserApi,
+  updateCurrentUserNameApi,
+} from "./api";
 import { LoginFormData, SignupFormData, VerifyOtpFormData } from "./schemas";
 import { useAuth } from "./auth-context";
 
@@ -50,7 +57,7 @@ export function useUpdateCurrentUserName() {
       await queryClient.cancelQueries({ queryKey: currentUserQueryKey, exact: true });
       queryClient.setQueryData<Awaited<ReturnType<typeof fetchCurrentUserApi>>>(
         currentUserQueryKey,
-        (current) => current?.id === profile.id ? { ...current, ...profile } : current,
+        (current) => (current?.id === profile.id ? { ...current, ...profile } : current),
       );
     },
   });

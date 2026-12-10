@@ -4,93 +4,93 @@
 
 @layer base {
   :root {
-    --canvas: #F8FAFC;
-    --card: #FFFFFF;
-    --card-foreground: #0F172A;
-    --border: #E2E8F0;
-    --border-hover: #CBD5E1;
+    --canvas: #f8fafc;
+    --card: #ffffff;
+    --card-foreground: #0f172a;
+    --border: #e2e8f0;
+    --border-hover: #cbd5e1;
 
-    --primary: #2563EB;
-    --primary-hover: #1D4ED8;
-    --primary-tint: #EFF6FF;
-    --primary-subdued: #DBEAFE;
-    --primary-foreground: #FFFFFF;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-tint: #eff6ff;
+    --primary-subdued: #dbeafe;
+    --primary-foreground: #ffffff;
 
-    --error: #EF4444;
-    --error-foreground: #B91C1C;
-    --error-container: #FEE2E2;
+    --error: #ef4444;
+    --error-foreground: #b91c1c;
+    --error-container: #fee2e2;
 
-    --destructive: #EF4444;
-    --destructive-foreground: #FFFFFF;
-    --destructive-container: #FEE2E2;
+    --destructive: #ef4444;
+    --destructive-foreground: #ffffff;
+    --destructive-container: #fee2e2;
 
-    --warning: #F59E0B;
-    --warning-foreground: #B45309;
-    --warning-container: #FEF3C7;
+    --warning: #f59e0b;
+    --warning-foreground: #b45309;
+    --warning-container: #fef3c7;
 
-    --success: #10B981;
-    --success-foreground: #065F46;
-    --success-container: #D1FAE5;
+    --success: #10b981;
+    --success-foreground: #065f46;
+    --success-container: #d1fae5;
 
-    --info: #06B6D4;
-    --info-foreground: #155E75;
-    --info-container: #CFFAFE;
+    --info: #06b6d4;
+    --info-foreground: #155e75;
+    --info-container: #cffafe;
 
-    --ai: #8B5CF6;
-    --ai-foreground: #6D28D9;
-    --ai-container: #EDE9FE;
+    --ai: #8b5cf6;
+    --ai-foreground: #6d28d9;
+    --ai-container: #ede9fe;
 
-    --text-primary: #0F172A;
+    --text-primary: #0f172a;
     --text-secondary: #475569;
-    --text-muted: #64748B;
+    --text-muted: #64748b;
 
-    --muted: #F1F5F9;
-    --ring: #3B82F6;
+    --muted: #f1f5f9;
+    --ring: #3b82f6;
   }
 
   .dark {
-    --canvas: #0B0F19;
+    --canvas: #0b0f19;
     --card: #111827;
-    --card-foreground: #F8FAFC;
-    --border: #1F2937;
+    --card-foreground: #f8fafc;
+    --border: #1f2937;
     --border-hover: #374151;
 
-    --primary: #3B82F6;
-    --primary-hover: #2563EB;
-    --primary-tint: #1E293B;
-    --primary-subdued: #1D283A;
-    --primary-foreground: #FFFFFF;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --primary-tint: #1e293b;
+    --primary-subdued: #1d283a;
+    --primary-foreground: #ffffff;
 
-    --error: #F87171;
-    --error-foreground: #FCA5A5;
-    --error-container: #450A0A;
+    --error: #f87171;
+    --error-foreground: #fca5a5;
+    --error-container: #450a0a;
 
-    --destructive: #F87171;
-    --destructive-foreground: #FFFFFF;
-    --destructive-container: #450A0A;
+    --destructive: #f87171;
+    --destructive-foreground: #ffffff;
+    --destructive-container: #450a0a;
 
-    --warning: #FBBF24;
-    --warning-foreground: #FDE68A;
-    --warning-container: #451A03;
+    --warning: #fbbf24;
+    --warning-foreground: #fde68a;
+    --warning-container: #451a03;
 
-    --success: #34D399;
-    --success-foreground: #A7F3D0;
-    --success-container: #064E3B;
+    --success: #34d399;
+    --success-foreground: #a7f3d0;
+    --success-container: #064e3b;
 
-    --info: #38BDF8;
-    --info-foreground: #BAE6FD;
-    --info-container: #082F49;
+    --info: #38bdf8;
+    --info-foreground: #bae6fd;
+    --info-container: #082f49;
 
-    --ai: #A78BFA;
-    --ai-foreground: #DDD6FE;
-    --ai-container: #2E1065;
+    --ai: #a78bfa;
+    --ai-foreground: #ddd6fe;
+    --ai-container: #2e1065;
 
-    --text-primary: #F8FAFC;
-    --text-secondary: #94A3B8;
-    --text-muted: #94A3B8;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --text-muted: #94a3b8;
 
-    --muted: #1E293B;
-    --ring: #3B82F6;
+    --muted: #1e293b;
+    --ring: #3b82f6;
   }
 
   [data-theme="admin"] {
@@ -109,7 +109,9 @@
   body {
     background-color: var(--canvas);
     color: var(--text-primary);
-    font-feature-settings: "rlig" 1, "calt" 1;
+    font-feature-settings:
+      "rlig" 1,
+      "calt" 1;
   }
 
   /* Monospace tabular numbers across metric and table values */
@@ -117,4 +119,3 @@
     font-variant-numeric: tabular-nums;
   }
 }
-

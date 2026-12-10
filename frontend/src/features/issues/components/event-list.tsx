@@ -57,9 +57,7 @@ export function EventList({
   if (isError) {
     return (
       <div className="rounded-lg border border-border bg-card p-6 shadow-level-1 text-center space-y-3">
-        <p className="text-body-sm text-error">
-          Failed to load issue events.
-        </p>
+        <p className="text-body-sm text-error">Failed to load issue events.</p>
         <Button
           variant="secondary"
           size="sm"
@@ -76,9 +74,7 @@ export function EventList({
   if (events.length === 0) {
     return (
       <div className="rounded-lg border border-border bg-card p-8 shadow-level-1 text-center">
-        <p className="text-body-sm text-text-secondary">
-          No events recorded for this issue.
-        </p>
+        <p className="text-body-sm text-text-secondary">No events recorded for this issue.</p>
       </div>
     );
   }
@@ -88,9 +84,7 @@ export function EventList({
       {/* Header bar */}
       <div className="px-3.5 py-2.5 bg-canvas/40 border-b border-border flex items-center justify-between text-label-sm text-text-secondary">
         <span className="font-semibold text-text-primary">Events</span>
-        <span className="font-mono text-[11px] text-text-muted">
-          {events.length} loaded
-        </span>
+        <span className="font-mono text-[11px] text-text-muted">{events.length} loaded</span>
       </div>
 
       {/* List items */}

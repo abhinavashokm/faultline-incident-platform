@@ -112,11 +112,12 @@ export default function NotificationChannelsPage() {
       setChannelToDelete(null);
       toast({ title: "Channel deleted", variant: "success" });
     },
-    onError: (err: unknown) => toast({
-      title: "Channel deletion failed",
-      description: err instanceof Error ? err.message : "Could not delete the channel",
-      variant: "destructive",
-    }),
+    onError: (err: unknown) =>
+      toast({
+        title: "Channel deletion failed",
+        description: err instanceof Error ? err.message : "Could not delete the channel",
+        variant: "destructive",
+      }),
   });
 
   const saveEmailChannelMutation = useMutation({
@@ -289,10 +290,7 @@ export default function NotificationChannelsPage() {
           </p>
         </div>
         <div className="flex items-center gap-3 flex-shrink-0">
-          <Button
-            onClick={() => setIsModalOpen(true)}
-            className="gap-2"
-          >
+          <Button onClick={() => setIsModalOpen(true)} className="gap-2">
             <Plus className="h-4 w-4" />
             Add Channel
           </Button>
@@ -337,17 +335,17 @@ export default function NotificationChannelsPage() {
           <p className="text-sm text-muted-foreground max-w-md mb-6">
             Add an email address or webhook to receive alerts.
           </p>
-          <Button
-            onClick={() => setIsModalOpen(true)}
-            className="gap-2"
-          >
+          <Button onClick={() => setIsModalOpen(true)} className="gap-2">
             <Plus className="h-4 w-4" />
             Add Channel
           </Button>
         </div>
       ) : (
         /* Channels Table */
-        <section aria-label="Notification channels" className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+        <section
+          aria-label="Notification channels"
+          className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+        >
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-3">
             <span className="text-sm font-medium text-foreground">
               {channels.length} {channels.length === 1 ? "channel" : "channels"}
@@ -358,28 +356,46 @@ export default function NotificationChannelsPage() {
             <table className="w-full min-w-[640px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
-                  <th scope="col" className="px-4 py-3 font-medium">Channel</th>
-                  <th scope="col" className="px-4 py-3 font-medium">Destination</th>
-                  <th scope="col" className="px-4 py-3 font-medium">Status</th>
-                  <th scope="col" className="px-4 py-3 font-medium">Created</th>
-                  <th scope="col" className="px-4 py-3 text-right font-medium">Actions</th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Channel
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Destination
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Status
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    Created
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-sm">
                 {channels.map((channel) => {
                   const channelType = channel.channelType ?? channel.channel_type;
                   const isWebhook = channelType === "webhook";
-                  const destination = isWebhook ? new URL(channel.destination).host : channel.destination;
+                  const destination = isWebhook
+                    ? new URL(channel.destination).host
+                    : channel.destination;
                   const createdAt = channel.createdAt || channel.created_at;
                   return (
                     <tr key={channel.id} className="hover:bg-muted/30 transition-colors">
                       <td className="py-4 px-4 font-medium text-foreground">
                         <div className="flex items-center gap-2.5">
                           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                            {isWebhook ? <Webhook className="h-4 w-4" /> : <Mail className="h-4 w-4" />}
+                            {isWebhook ? (
+                              <Webhook className="h-4 w-4" />
+                            ) : (
+                              <Mail className="h-4 w-4" />
+                            )}
                           </div>
                           <div>
-                            <div className="break-words font-medium text-foreground">{channel.name}</div>
+                            <div className="break-words font-medium text-foreground">
+                              {channel.name}
+                            </div>
                             <div className="text-xs font-normal text-muted-foreground">
                               {isWebhook ? "Webhook" : "Email"}
                             </div>
@@ -387,7 +403,9 @@ export default function NotificationChannelsPage() {
                         </div>
                       </td>
                       <td className="px-4 py-4 text-muted-foreground">
-                        <span className="block max-w-56 truncate" title={destination}>{destination}</span>
+                        <span className="block max-w-56 truncate" title={destination}>
+                          {destination}
+                        </span>
                       </td>
                       <td className="py-4 px-4 whitespace-nowrap">
                         <span
@@ -428,7 +446,8 @@ export default function NotificationChannelsPage() {
                             aria-label={`Test ${channel.name}`}
                             disabled={!projectId || testChannelMutation.isPending}
                             onClick={() => {
-                              if (projectId) testChannelMutation.mutate({ projectId, channelId: channel.id });
+                              if (projectId)
+                                testChannelMutation.mutate({ projectId, channelId: channel.id });
                             }}
                           >
                             {testChannelMutation.isPending &&
@@ -541,7 +560,9 @@ export default function NotificationChannelsPage() {
                     >
                       <div className="flex items-center justify-between w-full">
                         <Mail className="h-5 w-5 text-primary" />
-                        {channelType === "email" && <span className="w-2 h-2 rounded-full bg-primary" />}
+                        {channelType === "email" && (
+                          <span className="w-2 h-2 rounded-full bg-primary" />
+                        )}
                       </div>
                       <div>
                         <div className="text-sm font-semibold text-foreground">Email</div>
@@ -582,7 +603,9 @@ export default function NotificationChannelsPage() {
                     >
                       <div className="flex items-center justify-between w-full">
                         <Webhook className="h-5 w-5 text-primary" />
-                        {channelType === "webhook" && <span className="w-2 h-2 rounded-full bg-primary" />}
+                        {channelType === "webhook" && (
+                          <span className="w-2 h-2 rounded-full bg-primary" />
+                        )}
                       </div>
                       <div>
                         <div className="text-sm font-semibold text-foreground">Webhook</div>
@@ -591,7 +614,6 @@ export default function NotificationChannelsPage() {
                     </button>
                   </div>
                 </div>
-
               )}
               {/* Email Form Panel */}
               {channelType === "email" && (
@@ -632,7 +654,11 @@ export default function NotificationChannelsPage() {
                       <input
                         id="recipientEmail"
                         type="email"
-                        placeholder={editingChannel ? "Recipient email address" : "Add email address and press enter..."}
+                        placeholder={
+                          editingChannel
+                            ? "Recipient email address"
+                            : "Add email address and press enter..."
+                        }
                         value={recipientEmail}
                         onChange={(e) => setRecipientEmail(e.target.value)}
                         onKeyDown={editingChannel ? undefined : handleAddRecipient}
@@ -683,9 +709,7 @@ export default function NotificationChannelsPage() {
                 className="min-w-32 gap-2"
                 aria-busy={isSubmitting}
               >
-                {isSubmitting && (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                )}
+                {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                 {isSubmitting ? "Saving…" : "Save channel"}
               </Button>
             </div>
@@ -699,11 +723,12 @@ export default function NotificationChannelsPage() {
           pending={deleteChannelMutation.isPending}
           onCancel={() => setChannelToDelete(null)}
           onConfirm={() => {
-            if (projectId) deleteChannelMutation.mutate({ projectId, channelId: channelToDelete.id });
+            if (projectId)
+              deleteChannelMutation.mutate({ projectId, channelId: channelToDelete.id });
           }}
         >
-          Deleting <strong>{channelToDelete.name}</strong> also removes its alert rule
-          associations, queued deliveries, and delivery history.
+          Deleting <strong>{channelToDelete.name}</strong> also removes its alert rule associations,
+          queued deliveries, and delivery history.
         </ConfirmationDialog>
       )}
       {webhookConfirmation && webhookConfirmation.projectId === projectId && (

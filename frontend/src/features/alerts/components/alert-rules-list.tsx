@@ -1,14 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  Bell,
-  Trash2,
-  AlertTriangle,
-  Loader2,
-  CheckCircle2,
-  Clock,
-} from "lucide-react";
+import { Bell, Trash2, AlertTriangle, Loader2, CheckCircle2, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AlertRule } from "../types";
@@ -19,11 +12,7 @@ interface AlertRulesListProps {
   onToggleRule?: (id: string) => Promise<void> | void;
 }
 
-export function AlertRulesList({
-  rules,
-  onDeleteRule,
-  onToggleRule,
-}: AlertRulesListProps) {
+export function AlertRulesList({ rules, onDeleteRule, onToggleRule }: AlertRulesListProps) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [ruleToDelete, setRuleToDelete] = useState<AlertRule | null>(null);
@@ -95,10 +84,7 @@ export function AlertRulesList({
               {rules.map((rule) => {
                 const isDeleting = deletingId === rule.id;
                 return (
-                  <tr
-                    key={rule.id}
-                    className="hover:bg-muted/30 transition-colors group"
-                  >
+                  <tr key={rule.id} className="hover:bg-muted/30 transition-colors group">
                     {/* Name */}
                     <td className="py-4 px-4 font-medium text-foreground">
                       <div className="flex items-center gap-2.5">
@@ -148,9 +134,7 @@ export function AlertRulesList({
                               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-muted text-[11px] font-medium text-foreground border border-border/50"
                             >
                               <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                              <span className="truncate max-w-[120px]">
-                                {channel.name}
-                              </span>
+                              <span className="truncate max-w-[120px]">{channel.name}</span>
                             </span>
                           ))
                         )}
@@ -159,10 +143,7 @@ export function AlertRulesList({
 
                     {/* Severity */}
                     <td className="py-4 px-4 whitespace-nowrap">
-                      <Badge
-                        variant={getSeverityBadgeVariant(rule.severity)}
-                        showDot={true}
-                      >
+                      <Badge variant={getSeverityBadgeVariant(rule.severity)} showDot={true}>
                         {rule.severity}
                       </Badge>
                     </td>
@@ -257,21 +238,15 @@ export function AlertRulesList({
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-foreground">
-                  Delete Alert Rule
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  This action cannot be undone.
-                </p>
+                <h3 className="text-lg font-semibold text-foreground">Delete Alert Rule</h3>
+                <p className="text-xs text-muted-foreground">This action cannot be undone.</p>
               </div>
             </div>
 
             <p className="text-sm text-muted-foreground">
               Are you sure you want to delete the alert rule{" "}
-              <strong className="text-foreground">
-                "{ruleToDelete.name}"
-              </strong>
-              ? Notifications configured for this rule will no longer trigger.
+              <strong className="text-foreground">"{ruleToDelete.name}"</strong>? Notifications
+              configured for this rule will no longer trigger.
             </p>
 
             <div className="flex items-center justify-end gap-3 pt-2 border-t border-border">
@@ -291,9 +266,7 @@ export function AlertRulesList({
                 className="min-w-32 gap-2"
                 aria-busy={deletingId === ruleToDelete.id}
               >
-                {deletingId === ruleToDelete.id && (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                )}
+                {deletingId === ruleToDelete.id && <Loader2 className="h-4 w-4 animate-spin" />}
                 {deletingId === ruleToDelete.id ? "Deleting…" : "Delete rule"}
               </Button>
             </div>

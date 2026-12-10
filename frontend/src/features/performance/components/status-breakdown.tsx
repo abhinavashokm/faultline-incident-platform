@@ -9,7 +9,13 @@ interface StatusBreakdownProps {
   error?: Error | null;
 }
 
-function getStatusDetails(code: string): { label: string; description: string; color: string; badge: string; bg: string } {
+function getStatusDetails(code: string): {
+  label: string;
+  description: string;
+  color: string;
+  badge: string;
+  bg: string;
+} {
   const c = parseInt(code, 10);
   if (c >= 200 && c < 300) {
     return {
@@ -31,7 +37,12 @@ function getStatusDetails(code: string): { label: string; description: string; c
   }
   if (c >= 400 && c < 500) {
     return {
-      label: code === "404" ? "404 Not Found" : code === "422" ? "422 Unprocessable" : `${code} Bad Request`,
+      label:
+        code === "404"
+          ? "404 Not Found"
+          : code === "422"
+            ? "422 Unprocessable"
+            : `${code} Bad Request`,
       description: "Client error responses",
       color: "#f59e0b", // amber-500
       badge: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
@@ -39,7 +50,12 @@ function getStatusDetails(code: string): { label: string; description: string; c
     };
   }
   return {
-    label: code === "500" ? "500 Internal Error" : code === "504" ? "504 Gateway Timeout" : `${code} Server Error`,
+    label:
+      code === "500"
+        ? "500 Internal Error"
+        : code === "504"
+          ? "504 Gateway Timeout"
+          : `${code} Server Error`,
     description: "Server/runtime errors",
     color: "#ba1a1a", // red-600 / error
     badge: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
@@ -47,11 +63,7 @@ function getStatusDetails(code: string): { label: string; description: string; c
   };
 }
 
-export function StatusBreakdown({
-  statusCounts,
-  isLoading,
-  error,
-}: StatusBreakdownProps) {
+export function StatusBreakdown({ statusCounts, isLoading, error }: StatusBreakdownProps) {
   if (isLoading) {
     return (
       <div className="bg-card p-5 rounded-2xl border border-border shadow-xs animate-pulse space-y-4">
@@ -177,19 +189,17 @@ export function StatusBreakdown({
                       className="w-2 h-2 rounded-full flex-shrink-0"
                       style={{ backgroundColor: meta.color }}
                     />
-                    <span className="font-mono font-semibold text-text-primary">
-                      {code}
-                    </span>
+                    <span className="font-mono font-semibold text-text-primary">{code}</span>
                     <span className="text-[11px] text-text-secondary hidden sm:inline">
                       {meta.description}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-3 font-mono">
-                    <span className="text-text-primary tabular-nums">
-                      {count.toLocaleString()}
-                    </span>
-                    <span className={`font-semibold px-1.5 py-0.5 rounded text-[11px] ${meta.badge}`}>
+                    <span className="text-text-primary tabular-nums">{count.toLocaleString()}</span>
+                    <span
+                      className={`font-semibold px-1.5 py-0.5 rounded text-[11px] ${meta.badge}`}
+                    >
                       {percentage}%
                     </span>
                   </div>

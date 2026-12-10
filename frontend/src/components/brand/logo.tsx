@@ -2,7 +2,10 @@ import React from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-interface LogoMarkProps extends Omit<React.ComponentPropsWithoutRef<typeof Image>, "src" | "alt" | "width" | "height"> {
+interface LogoMarkProps extends Omit<
+  React.ComponentPropsWithoutRef<typeof Image>,
+  "src" | "alt" | "width" | "height"
+> {
   className?: string;
   size?: number;
 }
@@ -42,7 +45,7 @@ export function Logo({
         <span
           className={cn(
             "font-sans font-semibold tracking-tight text-text-primary text-[17px] leading-none",
-            wordmarkClassName
+            wordmarkClassName,
           )}
         >
           Faultline
@@ -51,4 +54,3 @@ export function Logo({
     </div>
   );
 }
-

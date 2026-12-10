@@ -27,6 +27,7 @@ This module implements the **Performance Overview** screen according to the Stit
 ## Backend API Integration
 
 All 5 functions dispatch real network requests using `apiClient` with proper `Authorization: Bearer <token>` headers to:
+
 - `GET /api/v1/projects/{project_id}/performance/filters`
 - `GET /api/v1/projects/{project_id}/performance/summary`
 - `GET /api/v1/projects/{project_id}/performance/timeseries`

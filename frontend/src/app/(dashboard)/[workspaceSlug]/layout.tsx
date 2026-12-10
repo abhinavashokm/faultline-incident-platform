@@ -11,11 +11,7 @@ import { useCurrentUser } from "@/features/auth/hooks";
 import { useListProjects } from "@/features/projects/hooks";
 import DashboardLoading from "./loading";
 
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const params = useParams();
   const pathname = usePathname();
@@ -42,21 +38,33 @@ export default function DashboardLayout({
   const projectPath = `/${workspaceSlug}/projects/${params.slug}`;
   const isProjectDetail = typeof params.slug === "string" && pathname === projectPath;
   const isProjectsSetup = typeof params.slug === "string" && pathname === `${projectPath}/setup`;
-  const isProjectSdkSetup = typeof params.slug === "string" && pathname === `${projectPath}/sdk-setup`;
-  const isFocusedFlow = isProjectsList || isProjectDetail || isProjectsNew || isProjectsSetup || isProjectSdkSetup;
+  const isProjectSdkSetup =
+    typeof params.slug === "string" && pathname === `${projectPath}/sdk-setup`;
+  const isFocusedFlow =
+    isProjectsList || isProjectDetail || isProjectsNew || isProjectsSetup || isProjectSdkSetup;
 
   // If the workspace has no projects, redirect to the new project creation page.
   // Use router.replace so the previous dashboard URL is not left in history.
   // Avoid redirecting if the user is already in the project shell.
   useEffect(() => {
-    if (!projectsLoading && projects && projects.length === 0 && !isFocusedFlow && !isPersonalSettings) {
+    if (
+      !projectsLoading &&
+      projects &&
+      projects.length === 0 &&
+      !isFocusedFlow &&
+      !isPersonalSettings
+    ) {
       router.replace(`/${workspaceSlug}/projects/new`);
     }
   }, [projectsLoading, projects, isFocusedFlow, isPersonalSettings, workspaceSlug, router]);
 
   // Show a full-page spinner while loading or while the zero-projects redirect is pending
-  const handlesProjectLoading = isProjectsList || isProjectDetail || isProjectSdkSetup || isPersonalSettings;
-  if (!handlesProjectLoading && (projectsLoading || (!isFocusedFlow && projects && projects.length === 0))) {
+  const handlesProjectLoading =
+    isProjectsList || isProjectDetail || isProjectSdkSetup || isPersonalSettings;
+  if (
+    !handlesProjectLoading &&
+    (projectsLoading || (!isFocusedFlow && projects && projects.length === 0))
+  ) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-canvas">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -69,13 +77,8 @@ export default function DashboardLayout({
     const currentStep = isProjectsNew ? 1 : isProjectsSetup ? 2 : undefined;
     return (
       <div className="min-h-screen bg-canvas text-text-primary flex flex-col justify-between">
-        <ProjectFlowHeader
-          currentStep={currentStep}
-          workspaceName={workspaceName}
-        />
-        <main className="flex-1 px-4 py-8 sm:py-12 max-w-5xl w-full mx-auto">
-          {children}
-        </main>
+        <ProjectFlowHeader currentStep={currentStep} workspaceName={workspaceName} />
+        <main className="flex-1 px-4 py-8 sm:py-12 max-w-5xl w-full mx-auto">{children}</main>
         <footer className="border-t border-border bg-card py-3 px-6 text-center text-label-sm text-text-muted">
           Faultline Project Telemetry &bull; High Precision Ingestion
         </footer>
@@ -105,9 +108,7 @@ export default function DashboardLayout({
         />
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {pendingDestination && <DashboardLoading />}
-          <div className={pendingDestination ? "hidden" : "contents"}>
-            {children}
-          </div>
+          <div className={pendingDestination ? "hidden" : "contents"}>{children}</div>
         </main>
       </div>
     </div>

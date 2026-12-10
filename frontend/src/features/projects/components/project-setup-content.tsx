@@ -1,14 +1,7 @@
 "use client";
 
 import React, { type ReactNode, useEffect, useState } from "react";
-import {
-  Copy,
-  Check,
-  Eye,
-  EyeOff,
-  KeyRound,
-  RefreshCw,
-} from "lucide-react";
+import { Copy, Check, Eye, EyeOff, KeyRound, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,10 +12,7 @@ import {
   useProjectSdkHealth,
   useProjectTelemetryStatus,
 } from "@/features/projects/hooks";
-import {
-  getPlatformConfig,
-  interpolateSnippets,
-} from "@/features/projects/platform-registry";
+import { getPlatformConfig, interpolateSnippets } from "@/features/projects/platform-registry";
 
 interface ProjectSetupContentProps {
   project: Project;
@@ -95,19 +85,16 @@ export function ProjectSetupContent({ project, actions, footerActions }: Project
               {project.name}
             </span>
             <span className="text-border">•</span>
-            <span className="text-label-sm font-mono text-text-muted">
-              {project.slug}
-            </span>
+            <span className="text-label-sm font-mono text-text-muted">{project.slug}</span>
             <span className="text-border">•</span>
-            <span className="text-label-sm font-mono text-text-muted">
-              {platformConfig.label}
-            </span>
+            <span className="text-label-sm font-mono text-text-muted">{platformConfig.label}</span>
           </div>
           <h1 className="text-headline-md font-semibold text-text-primary">
             Connect your application
           </h1>
           <p className="text-body-sm text-text-secondary mt-0.5">
-            Install the Faultline SDK to start capturing errors, performance regressions, and traces.
+            Install the Faultline SDK to start capturing errors, performance regressions, and
+            traces.
           </p>
         </div>
 
@@ -252,7 +239,8 @@ export function ProjectSetupContent({ project, actions, footerActions }: Project
             )}
           </div>
           <p className="text-[11px] text-text-muted">
-            The DSN informs the SDK where to send events and identifies this project at the ingestion gateway.
+            The DSN informs the SDK where to send events and identifies this project at the
+            ingestion gateway.
           </p>
         </div>
 
@@ -262,13 +250,9 @@ export function ProjectSetupContent({ project, actions, footerActions }: Project
             <div key={idx} className="space-y-2">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-body-sm font-semibold text-text-primary">
-                    {step.title}
-                  </span>
+                  <span className="text-body-sm font-semibold text-text-primary">{step.title}</span>
                   {step.description && (
-                    <p className="text-[12px] text-text-secondary mt-0.5">
-                      {step.description}
-                    </p>
+                    <p className="text-[12px] text-text-secondary mt-0.5">{step.description}</p>
                   )}
                 </div>
                 <button

@@ -10,17 +10,15 @@ import {
 /**
  * List notification channels for a project.
  */
-export async function listChannels(
-  projectId: string
-): Promise<NotificationChannel[]> {
+export async function listChannels(projectId: string): Promise<NotificationChannel[]> {
   return apiClient.get<NotificationChannel[]>(
-    `/api/v1/projects/${projectId}/notification-channels`
+    `/api/v1/projects/${projectId}/notification-channels`,
   );
 }
 
 export async function testChannel(projectId: string, channelId: string): Promise<void> {
   return apiClient.post<void>(
-    `/api/v1/projects/${projectId}/notification-channels/${channelId}/test`
+    `/api/v1/projects/${projectId}/notification-channels/${channelId}/test`,
   );
 }
 
@@ -29,11 +27,11 @@ export async function testChannel(projectId: string, channelId: string): Promise
  */
 export async function createChannel(
   projectId: string,
-  payload: CreateNotificationChannelPayload
+  payload: CreateNotificationChannelPayload,
 ): Promise<NotificationChannel> {
   return apiClient.post<NotificationChannel>(
     `/api/v1/projects/${projectId}/notification-channels`,
-    payload
+    payload,
   );
 }
 
@@ -42,19 +40,16 @@ export type CreateWebhookChannelPayload = {
   channel_type: "webhook";
   destination: string;
   enabled: boolean;
-  auth:
-    | null
-    | { type: "bearer"; value: string }
-    | { type: "header"; name: string; value: string };
+  auth: null | { type: "bearer"; value: string } | { type: "header"; name: string; value: string };
 };
 
 export async function createWebhookChannel(
   projectId: string,
-  payload: CreateWebhookChannelPayload
+  payload: CreateWebhookChannelPayload,
 ): Promise<NotificationChannel & { signingSecret: string }> {
   return apiClient.post<NotificationChannel & { signingSecret: string }>(
     `/api/v1/projects/${projectId}/notification-channels`,
-    payload
+    payload,
   );
 }
 
@@ -82,12 +77,10 @@ export function deleteChannel(projectId: string, channelId: string): Promise<voi
  */
 export async function listAlertRules(
   projectId: string,
-  cursor?: string
+  cursor?: string,
 ): Promise<AlertRuleListResponse> {
   const query = cursor ? `?${new URLSearchParams({ cursor })}` : "";
-  return apiClient.get<AlertRuleListResponse>(
-    `/api/v1/projects/${projectId}/alert-rules${query}`
-  );
+  return apiClient.get<AlertRuleListResponse>(`/api/v1/projects/${projectId}/alert-rules${query}`);
 }
 
 /**
@@ -95,12 +88,9 @@ export async function listAlertRules(
  */
 export async function createAlertRule(
   projectId: string,
-  payload: CreateAlertRulePayload
+  payload: CreateAlertRulePayload,
 ): Promise<AlertRule> {
-  return apiClient.post<AlertRule>(
-    `/api/v1/projects/${projectId}/alert-rules`,
-    payload
-  );
+  return apiClient.post<AlertRule>(`/api/v1/projects/${projectId}/alert-rules`, payload);
 }
 
 /**
@@ -109,22 +99,14 @@ export async function createAlertRule(
 export async function toggleAlertRule(
   projectId: string,
   id: string,
-  enabled: boolean
+  enabled: boolean,
 ): Promise<AlertRule> {
-  return apiClient.patch<AlertRule>(
-    `/api/v1/projects/${projectId}/alert-rules/${id}`,
-    { enabled }
-  );
+  return apiClient.patch<AlertRule>(`/api/v1/projects/${projectId}/alert-rules/${id}`, { enabled });
 }
 
 /**
  * Delete an alert rule by id.
  */
-export async function deleteAlertRule(
-  projectId: string,
-  id: string
-): Promise<void> {
-  return apiClient.delete<void>(
-    `/api/v1/projects/${projectId}/alert-rules/${id}`
-  );
+export async function deleteAlertRule(projectId: string, id: string): Promise<void> {
+  return apiClient.delete<void>(`/api/v1/projects/${projectId}/alert-rules/${id}`);
 }

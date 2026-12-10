@@ -50,5 +50,3 @@ export interface CurrentUserResponse {
 export interface ResendVerificationResponse {
   message: string;
 }
-
-

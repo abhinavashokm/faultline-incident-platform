@@ -56,9 +56,7 @@ export default function SignupPage() {
         router.push(`/verify-email?email=${encodeURIComponent(values.email)}`);
       },
       onError: (err: any) => {
-        setFormError(
-          err.message || "Could not complete account creation. Please try again."
-        );
+        setFormError(err.message || "Could not complete account creation. Please try again.");
       },
     });
   }
@@ -70,10 +68,7 @@ export default function SignupPage() {
       footerContent={
         <p>
           Already have an account?{" "}
-          <Link
-            href="/login"
-            className="font-medium text-primary hover:underline"
-          >
+          <Link href="/login" className="font-medium text-primary hover:underline">
             Log in
           </Link>
         </p>
@@ -148,11 +143,7 @@ export default function SignupPage() {
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary transition-colors focus:outline-none"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
                 <FormMessage />
@@ -240,11 +231,7 @@ export default function SignupPage() {
             )}
           />
 
-          <Button
-            type="submit"
-            className="w-full h-10 gap-2 mt-2"
-            disabled={isPending}
-          >
+          <Button type="submit" className="w-full h-10 gap-2 mt-2" disabled={isPending}>
             {isPending ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -262,4 +249,3 @@ export default function SignupPage() {
     </AuthShell>
   );
 }
-

@@ -21,9 +21,7 @@ export function StackTraceViewer({ frames }: StackTraceViewerProps) {
       <div className="p-4 border-b border-border bg-canvas/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Code2 className="h-4 w-4 text-primary" />
-          <h3 className="text-title-md font-semibold text-text-primary">
-            Exception Stack Trace
-          </h3>
+          <h3 className="text-title-md font-semibold text-text-primary">Exception Stack Trace</h3>
           <span className="font-mono text-label-sm text-text-muted">
             ({inAppFrameCount} in-app, {vendorFrameCount} library frames)
           </span>
@@ -64,7 +62,7 @@ export function StackTraceViewer({ frames }: StackTraceViewerProps) {
                 "transition-colors",
                 frame.inApp
                   ? "bg-card border-l-4 border-l-primary py-3 px-4"
-                  : "bg-canvas/40 opacity-70 hover:opacity-100 py-2.5 px-4"
+                  : "bg-canvas/40 opacity-70 hover:opacity-100 py-2.5 px-4",
               )}
             >
               {/* Frame Location Header */}
@@ -73,7 +71,7 @@ export function StackTraceViewer({ frames }: StackTraceViewerProps) {
                   <span
                     className={cn(
                       "font-semibold truncate",
-                      frame.inApp ? "text-text-primary" : "text-text-secondary"
+                      frame.inApp ? "text-text-primary" : "text-text-secondary",
                     )}
                   >
                     {frame.file}
@@ -106,7 +104,7 @@ export function StackTraceViewer({ frames }: StackTraceViewerProps) {
                         "flex items-center leading-6 px-2",
                         ctx.isError
                           ? "bg-error-container/60 text-error font-semibold border-l-2 border-l-error"
-                          : "text-text-primary hover:bg-muted/40"
+                          : "text-text-primary hover:bg-muted/40",
                       )}
                     >
                       {/* Line Number (40px width, right-aligned per DESIGN.md) */}
@@ -127,4 +125,3 @@ export function StackTraceViewer({ frames }: StackTraceViewerProps) {
     </div>
   );
 }
-

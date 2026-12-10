@@ -28,9 +28,7 @@ export function EventStackTrace({ frames }: EventStackTraceProps) {
       <div className="p-3.5 border-b border-border bg-canvas/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2">
           <Code2 className="h-4 w-4 text-primary" />
-          <h3 className="text-title-sm font-semibold text-text-primary">
-            Stack Trace
-          </h3>
+          <h3 className="text-title-sm font-semibold text-text-primary">Stack Trace</h3>
           <span className="font-mono text-label-sm text-text-muted">
             ({inAppFrameCount} in-app, {vendorFrameCount} library frames)
           </span>
@@ -71,7 +69,7 @@ export function EventStackTrace({ frames }: EventStackTraceProps) {
                 "transition-colors text-label-sm font-mono",
                 frame.inApp
                   ? "bg-card border-l-4 border-l-primary py-2.5 px-3.5"
-                  : "bg-canvas/30 opacity-70 hover:opacity-100 py-2 px-3.5 border-l-4 border-l-transparent"
+                  : "bg-canvas/30 opacity-70 hover:opacity-100 py-2 px-3.5 border-l-4 border-l-transparent",
               )}
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">

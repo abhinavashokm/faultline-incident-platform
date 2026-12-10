@@ -17,10 +17,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import {
-  createProjectSchema,
-  CreateProjectFormData,
-} from "@/features/projects/schemas";
+import { createProjectSchema, CreateProjectFormData } from "@/features/projects/schemas";
 import { useCreateProject, useListProjects } from "@/features/projects/hooks";
 import { PLATFORM_REGISTRY } from "@/features/projects/platform-registry";
 
@@ -70,8 +67,7 @@ export function ProjectCreateForm({ workspaceSlug }: ProjectCreateFormProps) {
         router.push(`/${workspaceSlug}/projects/${newProject.slug}/setup`);
       },
       onError: (err: any) => {
-        const errorMsg =
-          err.message || "Failed to create project. Please try again.";
+        const errorMsg = err.message || "Failed to create project. Please try again.";
 
         if (err.status === 409 || /slug.*already exists/i.test(errorMsg)) {
           form.setError("slug", {
@@ -79,7 +75,7 @@ export function ProjectCreateForm({ workspaceSlug }: ProjectCreateFormProps) {
             message: "A project with this slug already exists in this workspace",
           });
           setFormError(
-            "A project with this slug already exists in this workspace. Please choose a different slug."
+            "A project with this slug already exists in this workspace. Please choose a different slug.",
           );
         } else {
           setFormError(errorMsg);
@@ -141,11 +137,7 @@ export function ProjectCreateForm({ workspaceSlug }: ProjectCreateFormProps) {
                     <span className="font-mono text-[11px] text-text-muted">URL-safe</span>
                   </div>
                   <FormControl>
-                    <Input
-                      placeholder="payments-api"
-                      disabled={isPending}
-                      {...field}
-                    />
+                    <Input placeholder="payments-api" disabled={isPending} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -179,9 +171,7 @@ export function ProjectCreateForm({ workspaceSlug }: ProjectCreateFormProps) {
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <FormLabel>Runtime Platform</FormLabel>
-              <span className="text-label-sm text-text-muted">
-                Python SDK
-              </span>
+              <span className="text-label-sm text-text-muted">Python SDK</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -214,11 +204,7 @@ export function ProjectCreateForm({ workspaceSlug }: ProjectCreateFormProps) {
 
           {/* Submit CTA */}
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
-            <Button
-              type="submit"
-              className="gap-2 h-10 px-6"
-              disabled={isPending}
-            >
+            <Button type="submit" className="gap-2 h-10 px-6" disabled={isPending}>
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
