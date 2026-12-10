@@ -103,16 +103,12 @@ export function ProjectSdkStatusCard({ projectSlug }: ProjectSdkStatusCardProps)
   const lastTelemetryAt = telemetryStatus?.lastTelemetryAt ?? null;
 
   let state: SdkConnectionState;
-  if (!isHealthError && sdkHealth) {
-    if (sdkHealth.status === "connected" && sdkHealth.activeInstances > 0) {
-      state = "connected";
-    } else if (lastTelemetryAt) {
-      state = "disconnected";
-    } else {
-      state = "waiting";
-    }
+  if (!isHealthError && sdkHealth?.status === "connected" && sdkHealth.activeInstances > 0) {
+    state = "connected";
+  } else if (lastTelemetryAt) {
+    state = "disconnected";
   } else {
-    state = lastTelemetryAt ? "connected" : "waiting";
+    state = "waiting";
   }
 
   const presentation = STATUS_STYLES[state];
