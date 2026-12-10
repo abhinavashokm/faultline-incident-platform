@@ -1,5 +1,5 @@
 import asyncio
-from typing import Annotated
+from typing import Annotated, cast
 
 import redis.asyncio as redis
 from fastapi import Depends, Header, Request
@@ -32,23 +32,23 @@ def get_project_key(
 
 
 def get_kafka_producer(request: Request) -> KafkaProducerAdapter:
-    return getattr(request.app.state, "kafka_producer", None)
+    return cast(KafkaProducerAdapter, getattr(request.app.state, "kafka_producer", None))
 
 
 def get_redis_client(request: Request) -> redis.Redis:
-    return getattr(request.app.state, "redis_client", None)
+    return cast(redis.Redis, getattr(request.app.state, "redis_client", None))
 
 
 def get_rate_limiter(request: Request) -> RateLimiter:
-    return getattr(request.app.state, "rate_limiter", None)
+    return cast(RateLimiter, getattr(request.app.state, "rate_limiter", None))
 
 
 def get_key_resolver(request: Request) -> ProjectKeyResolver:
-    return getattr(request.app.state, "key_resolver", None)
+    return cast(ProjectKeyResolver, getattr(request.app.state, "key_resolver", None))
 
 
 def get_heartbeat_store(request: Request) -> HeartbeatStore:
-    return getattr(request.app.state, "heartbeat_store", None)
+    return cast(HeartbeatStore, getattr(request.app.state, "heartbeat_store", None))
 
 
 def get_concurrency_semaphore(request: Request) -> asyncio.Semaphore:

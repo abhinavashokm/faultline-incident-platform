@@ -1,5 +1,5 @@
 import logging
-from typing import Protocol
+from typing import Protocol, cast
 from uuid import UUID
 
 import redis.asyncio as redis
@@ -65,9 +65,12 @@ class RedisRateLimiter:
         key = f"ratelimit:{project_id}"
         try:
             script = self._get_script()
-            res = await script(
-                keys=[key],
-                args=[self.limit, self.window_seconds],
+            res = cast(
+                list[int],
+                await script(
+                    keys=[key],
+                    args=[self.limit, self.window_seconds],
+                ),
             )
             # res is [allowed_int, ttl_int]
             allowed = bool(res[0] == 1)

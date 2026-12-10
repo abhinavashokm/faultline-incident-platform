@@ -1,7 +1,7 @@
 import json
 import logging
 from datetime import UTC, datetime, timedelta
-from typing import Protocol
+from typing import Protocol, cast
 from uuid import UUID
 
 import redis.asyncio as redis
@@ -68,9 +68,12 @@ class RedisHeartbeatStore:
         key = f"ratelimit:hb:{project_id}"
         try:
             script = self._get_script()
-            res = await script(
-                keys=[key],
-                args=[self.rate_limit_requests, self.rate_limit_window_seconds],
+            res = cast(
+                list[int],
+                await script(
+                    keys=[key],
+                    args=[self.rate_limit_requests, self.rate_limit_window_seconds],
+                ),
             )
             allowed = bool(res[0] == 1)
             ttl = int(res[1]) if res[1] > 0 else self.rate_limit_window_seconds
@@ -110,7 +113,7 @@ class RedisHeartbeatStore:
         cursor: int | str = 0
         while True:
             cursor, batch = await self.redis.scan(cursor=cursor, match=pattern, count=100)
-            keys.extend(batch)
+            keys.extend(k.decode() if isinstance(k, bytes) else k for k in batch)
             if cursor == 0 or cursor == "0":
                 break
 

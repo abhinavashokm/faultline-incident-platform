@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -47,6 +48,8 @@ async def jwks() -> JSONResponse:
     """Public JWKS endpoint for token verification."""
     public_pem = settings.get_jwt_public_key()
     pub_key = serialization.load_pem_public_key(public_pem.encode("utf-8"))
+    if not isinstance(pub_key, RSAPublicKey):
+        raise RuntimeError("JWT public key must be an RSA public key")
     raw_jwk = json.loads(RSAAlgorithm.to_jwk(pub_key))
 
     key_dict = {

@@ -7,8 +7,9 @@ def uuid7() -> uuid.UUID:
     """Generate a UUIDv7 (RFC 9562) with milliseconds timestamp and random bits.
     Falls back to uuid.uuid7() if supported by the Python runtime (3.13+).
     """
-    if hasattr(uuid, "uuid7"):
-        return uuid.uuid7()
+    uuid7_fn = getattr(uuid, "uuid7", None)
+    if uuid7_fn is not None:
+        return uuid7_fn()
 
     # 48-bit timestamp in milliseconds
     ms = int(time.time() * 1000)

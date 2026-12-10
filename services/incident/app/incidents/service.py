@@ -131,7 +131,7 @@ class IncidentService:
             title=incident.title,
             severity=incident.severity,
             status=incident.status,
-            assigned_to=incident.assigned_to,
+            assignee_id=incident.assigned_to,
             started_at=incident.started_at,
             description=incident.description,
             resolved_at=incident.resolved_at,

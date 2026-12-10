@@ -51,7 +51,9 @@ class RouteMetric(BaseModel):
         for code, count in v.items():
             if count < 0:
                 raise PydanticCustomError(
-                    "value_error", f"status count for {code} cannot be negative"
+                    "value_error",
+                    "status count for {code} cannot be negative",
+                    {"code": code},
                 )
         return v
 
@@ -61,8 +63,8 @@ class RouteMetric(BaseModel):
         if v not in HISTOGRAM_BUCKETS:
             raise PydanticCustomError(
                 "value_error",
-                f"Unknown histogram_version {v}. "
-                f"Supported versions: {sorted(HISTOGRAM_BUCKETS.keys())}",
+                "Unknown histogram_version {version}. Supported versions: {supported}",
+                {"version": v, "supported": sorted(HISTOGRAM_BUCKETS.keys())},
             )
         return v
 
@@ -72,7 +74,9 @@ class RouteMetric(BaseModel):
         for count in v:
             if count < 0:
                 raise PydanticCustomError(
-                    "value_error", f"Histogram count cannot be negative: {count}"
+                    "value_error",
+                    "Histogram count cannot be negative: {count}",
+                    {"count": count},
                 )
         return v
 
@@ -82,16 +86,21 @@ class RouteMetric(BaseModel):
         if version not in HISTOGRAM_BUCKETS:
             raise PydanticCustomError(
                 "value_error",
-                f"Unknown histogram_version {version}. "
-                f"Supported versions: {sorted(HISTOGRAM_BUCKETS.keys())}",
+                "Unknown histogram_version {version}. Supported versions: {supported}",
+                {"version": version, "supported": sorted(HISTOGRAM_BUCKETS.keys())},
             )
         expected_len = len(HISTOGRAM_BUCKETS[version])
         actual_len = len(self.latency_histogram)
         if actual_len != expected_len:
             raise PydanticCustomError(
                 "value_error",
-                f"latency_histogram length ({actual_len}) does not match "
-                f"expected length ({expected_len}) for histogram_version {version}",
+                "latency_histogram length ({actual_len}) does not match "
+                "expected length ({expected_len}) for histogram_version {version}",
+                {
+                    "actual_len": actual_len,
+                    "expected_len": expected_len,
+                    "version": version,
+                },
             )
         return self
 

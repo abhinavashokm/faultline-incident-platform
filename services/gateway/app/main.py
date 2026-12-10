@@ -49,6 +49,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         settings.rate_limit_strategy == "auto" and settings.redis_url
     ):
         try:
+            if not settings.redis_url:
+                raise ValueError("REDIS_URL is required when rate_limit_strategy='redis'")
             redis_client = redis.from_url(
                 settings.redis_url,
                 socket_timeout=settings.redis_timeout_seconds,

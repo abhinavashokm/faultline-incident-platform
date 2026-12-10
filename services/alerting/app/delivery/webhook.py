@@ -7,6 +7,7 @@ from typing import Any
 
 import httpx
 from cryptography.fernet import Fernet, InvalidToken
+from pydantic import AnyUrl
 
 from app.core.config import settings
 from app.delivery.models import Delivery, NotificationChannel
@@ -58,7 +59,7 @@ class WebhookChannelSender:
             destination = WebhookChannelCreate(
                 name=channel.name,
                 channel_type="webhook",
-                destination=channel.destination,
+                destination=AnyUrl(channel.destination),
                 auth=auth,
             )
         except (InvalidToken, ValueError, TypeError, KeyError, AttributeError):

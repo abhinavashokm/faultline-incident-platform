@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Literal, TypeVar
+from typing import TYPE_CHECKING, Any, Literal, TypeVar
 from uuid import UUID
 
 from pydantic import (
@@ -24,23 +24,26 @@ def _serialize_utc(dt: datetime | None) -> str | None:
 
 
 # Use shared EventEnvelope if available, or fallback to exact equivalent model
-try:
+if TYPE_CHECKING:
     from faultline_events import EventEnvelope
-except ImportError:
+else:
+    try:
+        from faultline_events import EventEnvelope
+    except ImportError:
 
-    class EventEnvelope[T: Any](BaseModel):  # type: ignore[no-redef]
-        """Versioned Kafka event envelope for inter-service event communication."""
+        class EventEnvelope[T: Any](BaseModel):  # type: ignore[no-redef]
+            """Versioned Kafka event envelope for inter-service event communication."""
 
-        schema_version: int = Field(default=1, description="Event envelope schema version")
-        event_id: UUID = Field(..., description="Unique event identifier")
-        workspace_id: UUID = Field(..., description="Tenant workspace identifier")
-        project_id: UUID = Field(..., description="Project identifier")
-        received_at: datetime = Field(
-            ..., description="UTC timestamp when the server received the event"
-        )
-        payload: T = Field(..., description="Normalized event payload")
+            schema_version: int = Field(default=1, description="Event envelope schema version")
+            event_id: UUID = Field(..., description="Unique event identifier")
+            workspace_id: UUID = Field(..., description="Tenant workspace identifier")
+            project_id: UUID = Field(..., description="Project identifier")
+            received_at: datetime = Field(
+                ..., description="UTC timestamp when the server received the event"
+            )
+            payload: T = Field(..., description="Normalized event payload")
 
-        model_config = ConfigDict(extra="ignore")
+            model_config = ConfigDict(extra="ignore")
 
 
 class StackFrame(BaseModel):

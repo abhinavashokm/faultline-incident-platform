@@ -57,10 +57,15 @@ def compute_fingerprint(
     in_app_frames: list[tuple[str, str]] = []
 
     for f in frames:
-        is_in_app = f.in_app if hasattr(f, "in_app") else f.get("in_app", False)
+        if isinstance(f, dict):
+            is_in_app = bool(f.get("in_app", False))
+            file_name = str(f.get("file", ""))
+            func_name = str(f.get("function", ""))
+        else:
+            is_in_app = f.in_app
+            file_name = f.file
+            func_name = f.function
         if is_in_app:
-            file_name = f.file if hasattr(f, "file") else str(f.get("file", ""))
-            func_name = f.function if hasattr(f, "function") else str(f.get("function", ""))
             in_app_frames.append((file_name, func_name))
 
     if in_app_frames:
@@ -100,10 +105,15 @@ def derive_culprit(
     in_app_frames: list[tuple[str, str]] = []
 
     for f in frames:
-        is_in_app = f.in_app if hasattr(f, "in_app") else f.get("in_app", False)
+        if isinstance(f, dict):
+            is_in_app = bool(f.get("in_app", False))
+            file_name = str(f.get("file", ""))
+            func_name = str(f.get("function", ""))
+        else:
+            is_in_app = f.in_app
+            file_name = f.file
+            func_name = f.function
         if is_in_app:
-            file_name = f.file if hasattr(f, "file") else str(f.get("file", ""))
-            func_name = f.function if hasattr(f, "function") else str(f.get("function", ""))
             in_app_frames.append((file_name, func_name))
 
     if in_app_frames:

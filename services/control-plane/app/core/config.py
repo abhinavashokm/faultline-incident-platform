@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Any, cast
 
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -103,4 +104,4 @@ class Settings(BaseSettings):
         return _read_key_file(self.jwt_public_key_path)
 
 
-settings = Settings()
+settings: Settings = cast(Any, Settings)()

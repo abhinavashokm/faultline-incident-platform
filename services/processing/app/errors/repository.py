@@ -254,18 +254,15 @@ class ErrorsRepository:
                 status=new_status,
                 resolved_at=case(
                     (Issue.status == new_status, Issue.resolved_at),
-                    (new_status == "resolved", now_utc),
-                    else_=None,
+                    else_=now_utc if new_status == "resolved" else None,
                 ),
                 resolved_by=case(
                     (Issue.status == new_status, Issue.resolved_by),
-                    (new_status == "resolved", user_id),
-                    else_=None,
+                    else_=user_id if new_status == "resolved" else None,
                 ),
                 resolved_in_release=case(
                     (Issue.status == new_status, Issue.resolved_in_release),
-                    (new_status == "resolved", resolved_in_release),
-                    else_=None,
+                    else_=resolved_in_release if new_status == "resolved" else None,
                 ),
                 updated_at=case(
                     (Issue.status == new_status, Issue.updated_at),

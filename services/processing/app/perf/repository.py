@@ -1,10 +1,11 @@
 import logging
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -40,7 +41,7 @@ class PerfRepository:
             .on_conflict_do_nothing(index_elements=["batch_id"])
         )
         result = await self.session.execute(stmt)
-        return bool(result.rowcount > 0)
+        return (cast(CursorResult[Any], result).rowcount or 0) > 0
 
     async def upsert_metric_bucket(self, item: dict[str, Any]) -> None:
         """Upsert a single metric bucket row into processing.metric_buckets.
@@ -127,7 +128,7 @@ class PerfRepository:
 
         result = await self.session.execute(sql_stmt, item)
 
-        if result.rowcount == 0:
+        if (cast(CursorResult[Any], result).rowcount or 0) == 0:
             # Row was not inserted or updated; check for a different histogram_version
             existing_query = select(MetricBucket.histogram_version).where(
                 MetricBucket.project_id == item["project_id"],

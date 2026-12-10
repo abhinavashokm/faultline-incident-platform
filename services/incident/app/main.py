@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any, cast
 
 import httpx
 from fastapi import FastAPI
@@ -12,7 +13,7 @@ from app.incidents.router import router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    settings = Settings()
+    settings: Settings = cast(Any, Settings)()
     configure_auth()
     engine = create_async_engine(settings.database_url, pool_pre_ping=True)
     app.state.settings = settings

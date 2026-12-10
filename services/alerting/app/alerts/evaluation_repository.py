@@ -1,11 +1,12 @@
 import logging
 import uuid
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.alerts.models import Alert, AlertState, ProcessedEvent
@@ -41,7 +42,7 @@ class AlertEvaluationRepository:
             .on_conflict_do_nothing(index_elements=["event_id"])
         )
         result = await self.session.execute(stmt)
-        return (result.rowcount or 0) > 0
+        return (cast(CursorResult[Any], result).rowcount or 0) > 0
 
     async def get_or_create_alert_state(
         self,

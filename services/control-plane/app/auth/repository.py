@@ -1,7 +1,9 @@
 import uuid
 from datetime import datetime
+from typing import Any, cast
 
 from sqlalchemy import delete, func, select, update
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import EmailVerificationCode, RefreshSession, RefreshToken, User
@@ -184,4 +186,4 @@ class EmailVerificationRepository:
     async def delete_expired(self, before: datetime) -> int:
         stmt = delete(EmailVerificationCode).where(EmailVerificationCode.expires_at < before)
         result = await self.session.execute(stmt)
-        return result.rowcount
+        return cast(CursorResult[Any], result).rowcount or 0

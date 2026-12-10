@@ -1,3 +1,5 @@
+from typing import Any, cast
+
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -115,4 +117,4 @@ class Settings(BaseSettings):
     )
 
 
-settings = Settings()
+settings: Settings = cast(Any, Settings)()
