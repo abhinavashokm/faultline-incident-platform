@@ -120,6 +120,13 @@ def create_registry_from_settings(settings: Settings) -> RouteRegistry:
             service_name="processing",
             read_timeout=settings.read_timeout_seconds,
         ),
+        # Processing service telemetry status endpoints (more specific than /api/v1/projects)
+        RouteEntry(
+            path_prefix="/api/v1/projects/{project_id}/telemetry",
+            upstream_base_url=settings.upstream_processing_url,
+            service_name="processing",
+            read_timeout=settings.read_timeout_seconds,
+        ),
         # Alerting service endpoints (more specific than /api/v1/projects)
         RouteEntry(
             path_prefix="/api/v1/projects/{project_id}/notification-channels",

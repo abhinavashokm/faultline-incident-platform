@@ -1,6 +1,6 @@
 import { apiClient, delay } from "@/lib/api-client";
 import { CreateProjectFormData } from "./schemas";
-import { Project, ProjectApiKeyResponse, LiveStatusEvent, ProjectUpdate } from "./types";
+import { Project, ProjectApiKeyResponse, LiveStatusEvent, ProjectUpdate, TelemetryStatusResponse } from "./types";
 
 export async function listProjectsApi(): Promise<Project[]> {
   return apiClient.get<Project[]>("/api/v1/projects");
@@ -65,4 +65,14 @@ export async function createReleaseKeyApi(projectId: string): Promise<ReleaseKey
 
 export async function rotateReleaseKeyApi(projectId: string): Promise<ReleaseKeyResult> {
   return apiClient.post<ReleaseKeyResult>(`/api/v1/projects/${projectId}/release-keys/rotate`);
+}
+
+export async function getProjectTelemetryStatusApi(
+  projectId: string,
+  signal?: AbortSignal
+): Promise<TelemetryStatusResponse> {
+  return apiClient.get<TelemetryStatusResponse>(
+    `/api/v1/projects/${projectId}/telemetry/status`,
+    { signal }
+  );
 }

@@ -10,6 +10,7 @@ from faultline_auth import configure_auth
 from app.core.config import settings
 from app.errors.router import router as errors_router
 from app.perf.router import router as perf_router
+from app.telemetry.router import router as telemetry_router
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +55,9 @@ def create_app() -> FastAPI:
 
     # Include perf module routers
     app.include_router(perf_router, prefix="/api/v1")
+
+    # Include telemetry status router
+    app.include_router(telemetry_router, prefix="/api/v1")
 
     return app
 

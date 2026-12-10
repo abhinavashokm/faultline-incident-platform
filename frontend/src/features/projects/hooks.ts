@@ -8,6 +8,7 @@ import {
   getProjectApiKeyApi,
   rotateProjectApiKeyApi,
   checkFirstEventStatusApi,
+  getProjectTelemetryStatusApi,
 } from "./api";
 import { CreateProjectFormData } from "./schemas";
 import { Project, ProjectApiKeyResponse, ProjectUpdate } from "./types";
@@ -147,5 +148,16 @@ export function useLiveEventStatus(projectId?: string) {
     queryKey: ["live-event-status", projectId],
     queryFn: () => checkFirstEventStatusApi(projectId),
     refetchInterval: 3000,
+  });
+}
+
+export function useProjectTelemetryStatus(projectId?: string) {
+  const { isReady, isAuthenticated } = useAuth();
+
+  return useQuery({
+    queryKey: ["project-telemetry-status", projectId],
+    queryFn: ({ signal }) => getProjectTelemetryStatusApi(projectId!, signal),
+    enabled: isReady && isAuthenticated && Boolean(projectId),
+    refetchInterval: 30_000,
   });
 }

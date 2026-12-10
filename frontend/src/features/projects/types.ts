@@ -45,3 +45,9 @@ export interface LiveStatusEvent {
     ip: string;
   };
 }
+
+export interface TelemetryStatusResponse {
+  last_telemetry_at: string | null;
+  last_error_at: string | null;
+  last_perf_at: string | null;
+}

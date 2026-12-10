@@ -3,25 +3,14 @@
 import { Activity, Clock } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useProjectBySlug, useProjectTelemetryStatus } from "@/features/projects/hooks";
 import { cn } from "@/lib/utils";
 
-export type SdkConnectionState = "connected" | "waiting" | "stale";
-
-export interface SdkStatusSummary {
-  state: SdkConnectionState;
-  lastTelemetryAt: string | null;
-  lastTelemetryLabel: string | null;
-}
-
-// Placeholder telemetry status until wired to backend telemetry endpoints.
-const DUMMY_SDK_STATUS: SdkStatusSummary = {
-  state: "connected",
-  lastTelemetryAt: "2026-12-09T11:41:00Z",
-  lastTelemetryLabel: "2 minutes ago",
-};
+type TelemetryState = "connected" | "waiting";
 
 const STATUS_STYLES: Record<
-  SdkConnectionState,
+  TelemetryState,
   {
     label: string;
     pillClass: string;
@@ -43,29 +32,74 @@ const STATUS_STYLES: Record<
     dotClass: "bg-warning",
     pulse: true,
   },
-  stale: {
-    label: "Inactive",
-    pillClass: "bg-muted text-text-secondary ring-1 ring-inset ring-border",
-    dotClass: "bg-text-muted",
-    pulse: false,
-  },
 };
 
-interface ProjectSdkStatusCardProps {
-  status?: SdkStatusSummary;
+function formatRelativeTime(isoTimestamp: string): string {
+  const timestampMs = new Date(isoTimestamp).getTime();
+  if (Number.isNaN(timestampMs)) return "Unknown";
+
+  const diffSeconds = Math.max(0, Math.floor((Date.now() - timestampMs) / 1000));
+  if (diffSeconds < 60) return "Just now";
+
+  const diffMinutes = Math.floor(diffSeconds / 60);
+  if (diffMinutes < 60) {
+    return `${diffMinutes} ${diffMinutes === 1 ? "minute" : "minutes"} ago`;
+  }
+
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) {
+    return `${diffHours} ${diffHours === 1 ? "hour" : "hours"} ago`;
+  }
+
+  const diffDays = Math.floor(diffHours / 24);
+  return `${diffDays} ${diffDays === 1 ? "day" : "days"} ago`;
 }
 
-export function ProjectSdkStatusCard({
-  status = DUMMY_SDK_STATUS,
-}: ProjectSdkStatusCardProps) {
-  const presentation = STATUS_STYLES[status.state];
-  const utcTooltip = status.lastTelemetryAt
+interface ProjectSdkStatusCardProps {
+  projectSlug: string;
+}
+
+export function ProjectSdkStatusCard({ projectSlug }: ProjectSdkStatusCardProps) {
+  const { project, isLoading: isProjectLoading } = useProjectBySlug(projectSlug);
+  const {
+    data: telemetryStatus,
+    isLoading: isStatusLoading,
+    isError,
+  } = useProjectTelemetryStatus(project?.id);
+
+  const isLoading = isProjectLoading || (Boolean(project?.id) && isStatusLoading);
+
+  if (isLoading) {
+    return (
+      <Card className="px-4 py-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-7 w-7 rounded-md" />
+            <Skeleton className="h-4 w-36" />
+          </div>
+          <Skeleton className="h-4 w-44" />
+        </div>
+      </Card>
+    );
+  }
+
+  const lastTelemetryAt = telemetryStatus?.last_telemetry_at ?? null;
+  const state: TelemetryState = lastTelemetryAt ? "connected" : "waiting";
+  const presentation = STATUS_STYLES[state];
+
+  const utcTooltip = lastTelemetryAt
     ? `${new Intl.DateTimeFormat("en-US", {
         dateStyle: "medium",
         timeStyle: "short",
         timeZone: "UTC",
-      }).format(new Date(status.lastTelemetryAt))} UTC`
+      }).format(new Date(lastTelemetryAt))} UTC`
     : undefined;
+
+  const lastTelemetryLabel = isError
+    ? "Unavailable"
+    : lastTelemetryAt
+      ? formatRelativeTime(lastTelemetryAt)
+      : "Never";
 
   return (
     <Card className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
@@ -112,9 +146,7 @@ export function ProjectSdkStatusCard({
       >
         <Clock className="h-3.5 w-3.5 shrink-0 text-text-muted" aria-hidden="true" />
         <span>Last telemetry:</span>
-        <span className="font-medium text-text-primary">
-          {status.lastTelemetryLabel ?? "Never"}
-        </span>
+        <span className="font-medium text-text-primary">{lastTelemetryLabel}</span>
       </div>
     </Card>
   );

@@ -17,7 +17,7 @@ export default function OverviewPage({
         Overview
       </h1>
 
-      <ProjectSdkStatusCard />
+      <ProjectSdkStatusCard projectSlug={projectSlug} />
 
       <div className="rounded-lg border border-border bg-card p-8 shadow-level-1">
         <p className="text-body-sm text-text-secondary">
