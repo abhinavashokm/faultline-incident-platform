@@ -83,7 +83,7 @@ export function ProjectSdkStatusCard({ projectSlug }: ProjectSdkStatusCardProps)
     );
   }
 
-  const lastTelemetryAt = telemetryStatus?.last_telemetry_at ?? null;
+  const lastTelemetryAt = telemetryStatus?.lastTelemetryAt ?? null;
   const state: TelemetryState = lastTelemetryAt ? "connected" : "waiting";
   const presentation = STATUS_STYLES[state];
 
