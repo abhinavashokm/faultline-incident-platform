@@ -28,6 +28,16 @@ class Settings(BaseSettings):
         ),
         description="Database schema name",
     )
+    db_pool_size: int = Field(
+        default=5,
+        validation_alias=AliasChoices("alerting_db_pool_size", "db_pool_size"),
+        description="SQLAlchemy async engine pool size",
+    )
+    db_max_overflow: int = Field(
+        default=10,
+        validation_alias=AliasChoices("alerting_db_max_overflow", "db_max_overflow"),
+        description="SQLAlchemy async engine max overflow",
+    )
 
     kafka_bootstrap_servers: str = Field(
         default="localhost:9092",
@@ -87,6 +97,44 @@ class Settings(BaseSettings):
             "alerting_delivery_poll_interval_seconds", "delivery_poll_interval"
         ),
         description="Poll interval for delivery outbox worker",
+    )
+    delivery_batch_size: int = Field(
+        default=50,
+        validation_alias=AliasChoices("alerting_delivery_batch_size", "delivery_batch_size"),
+        description="Batch size for delivery outbox worker",
+    )
+    kafka_poll_timeout_seconds: float = Field(
+        default=1.0,
+        validation_alias=AliasChoices(
+            "alerting_kafka_poll_timeout_seconds", "kafka_poll_timeout_seconds"
+        ),
+        description="Timeout in seconds for Kafka consumer getone()",
+    )
+    kafka_error_sleep_seconds: float = Field(
+        default=0.5,
+        validation_alias=AliasChoices(
+            "alerting_kafka_error_sleep_seconds", "kafka_error_sleep_seconds"
+        ),
+        description="Sleep in seconds after a Kafka consumer read error",
+    )
+    control_plane_timeout_seconds: float = Field(
+        default=5.0,
+        validation_alias=AliasChoices(
+            "alerting_control_plane_timeout_seconds", "control_plane_timeout_seconds"
+        ),
+        description="Timeout in seconds for Control Plane HTTP calls",
+    )
+    webhook_timeout_seconds: float = Field(
+        default=5.0,
+        validation_alias=AliasChoices(
+            "alerting_webhook_timeout_seconds", "webhook_timeout_seconds"
+        ),
+        description="Timeout in seconds for webhook deliveries",
+    )
+    smtp_timeout_seconds: float = Field(
+        default=10.0,
+        validation_alias=AliasChoices("alerting_smtp_timeout_seconds", "smtp_timeout_seconds"),
+        description="Timeout in seconds for SMTP email deliveries",
     )
 
     log_level: str = Field(

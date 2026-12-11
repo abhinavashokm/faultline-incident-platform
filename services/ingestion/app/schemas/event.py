@@ -7,6 +7,20 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.config import settings
+from app.core.constants import (
+    MAX_ENVIRONMENT_LENGTH,
+    MAX_ERROR_MESSAGE_LENGTH,
+    MAX_EXCEPTION_TYPE_LENGTH,
+    MAX_HTTP_METHOD_LENGTH,
+    MAX_RELEASE_LENGTH,
+    MAX_ROUTE_TEMPLATE_LENGTH,
+    MAX_SERVICE_LENGTH,
+    MAX_STACK_FRAME_FILE_LENGTH,
+    MAX_STACK_FRAME_FUNCTION_LENGTH,
+    MAX_STATUS_CODE_INT16,
+    MAX_USER_HASH_LENGTH,
+    MIN_STATUS_CODE_INT16,
+)
 
 # Sensitive keys pattern: case-insensitive check
 SENSITIVE_KEY_PATTERN = re.compile(
@@ -38,8 +52,8 @@ def redact_sensitive_data(obj: Any, key_name: str | None = None) -> Any:
 
 
 class StackFrame(BaseModel):
-    file: str = Field(..., max_length=1000)
-    function: str = Field(..., max_length=255)
+    file: str = Field(..., max_length=MAX_STACK_FRAME_FILE_LENGTH)
+    function: str = Field(..., max_length=MAX_STACK_FRAME_FUNCTION_LENGTH)
     line: int | None = Field(default=None, ge=0)
     in_app: bool = Field(default=False)
 
@@ -53,18 +67,20 @@ class ErrorEventIngestRequest(BaseModel):
 
     event_id: UUID
     occurred_at: datetime
-    exception_type: str = Field(..., max_length=255)
+    exception_type: str = Field(..., max_length=MAX_EXCEPTION_TYPE_LENGTH)
     message: str = Field(default="")
     stack_frames: list[StackFrame] = Field(default_factory=list)
     event_type: Literal["error", "message"] = "error"
     level: Literal["error", "warning", "fatal"] = "error"
-    service: str | None = Field(default=None, max_length=100)
-    route_template: str | None = Field(default=None, max_length=500)
+    service: str | None = Field(default=None, max_length=MAX_SERVICE_LENGTH)
+    route_template: str | None = Field(default=None, max_length=MAX_ROUTE_TEMPLATE_LENGTH)
     http_method: str | None = Field(default=None)
-    status_code: int | None = Field(default=None, ge=-32768, le=32767)
-    environment: str | None = Field(default=None, max_length=100)
-    release: str | None = Field(default=None, max_length=150)
-    user_hash: str | None = Field(default=None, max_length=64)
+    status_code: int | None = Field(
+        default=None, ge=MIN_STATUS_CODE_INT16, le=MAX_STATUS_CODE_INT16
+    )
+    environment: str | None = Field(default=None, max_length=MAX_ENVIRONMENT_LENGTH)
+    release: str | None = Field(default=None, max_length=MAX_RELEASE_LENGTH)
+    user_hash: str | None = Field(default=None, max_length=MAX_USER_HASH_LENGTH)
     context: dict[str, Any] = Field(default_factory=dict)
 
     model_config = ConfigDict(extra="ignore")
@@ -73,19 +89,19 @@ class ErrorEventIngestRequest(BaseModel):
     @classmethod
     def truncate_message(cls, v: str) -> str:
         """Truncate message to 2000 characters."""
-        if len(v) > 2000:
-            return v[:2000]
+        if len(v) > MAX_ERROR_MESSAGE_LENGTH:
+            return v[:MAX_ERROR_MESSAGE_LENGTH]
         return v
 
     @field_validator("http_method")
     @classmethod
     def normalize_http_method(cls, v: str | None) -> str | None:
-        """Uppercase and validate http_method length <= 10."""
+        """Uppercase and validate http_method length <= MAX_HTTP_METHOD_LENGTH."""
         if v is None:
             return None
         v = v.strip().upper()
-        if len(v) > 10:
-            raise ValueError("http_method must be at most 10 characters")
+        if len(v) > MAX_HTTP_METHOD_LENGTH:
+            raise ValueError(f"http_method must be at most {MAX_HTTP_METHOD_LENGTH} characters")
         return v
 
     @field_validator("environment")
@@ -95,8 +111,8 @@ class ErrorEventIngestRequest(BaseModel):
         if v is None:
             return None
         v = v.strip().lower()
-        if len(v) > 100:
-            raise ValueError("environment must be at most 100 characters")
+        if len(v) > MAX_ENVIRONMENT_LENGTH:
+            raise ValueError(f"environment must be at most {MAX_ENVIRONMENT_LENGTH} characters")
         if not ENV_PATTERN.match(v):
             raise ValueError("environment must match ^[a-z0-9_-]+$")
         return v
@@ -107,8 +123,8 @@ class ErrorEventIngestRequest(BaseModel):
         if v is None:
             return None
         v = v.strip()
-        if len(v) > 64:
-            raise ValueError("user_hash must be at most 64 characters")
+        if len(v) > MAX_USER_HASH_LENGTH:
+            raise ValueError(f"user_hash must be at most {MAX_USER_HASH_LENGTH} characters")
         return v
 
     @field_validator("stack_frames")

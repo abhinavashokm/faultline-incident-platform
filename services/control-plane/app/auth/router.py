@@ -35,6 +35,12 @@ from app.auth.security import (
     VerificationHourlyCapExceeded,
 )
 from app.auth.service import AuthService
+from app.core.config import settings
+from app.core.constants import (
+    REFRESH_TOKEN_COOKIE_NAME,
+    REFRESH_TOKEN_COOKIE_PATH,
+    REFRESH_TOKEN_COOKIE_SAMESITE,
+)
 from app.core.db import get_session
 from app.core.integrations.email import EmailSender, get_email_sender
 
@@ -84,12 +90,12 @@ async def verify_email(
     try:
         tokens = await service.verify_email(payload)
         response.set_cookie(
-            key="refresh_token",
+            key=REFRESH_TOKEN_COOKIE_NAME,
             value=tokens.refresh_token,
             httponly=True,
-            secure=False,  # Can be true in production with HTTPS
-            samesite="lax",
-            path="/api/v1/auth",
+            secure=settings.cookie_secure,
+            samesite=REFRESH_TOKEN_COOKIE_SAMESITE,
+            path=REFRESH_TOKEN_COOKIE_PATH,
         )
         return tokens
     except InvalidVerificationCode as exc:
@@ -141,12 +147,12 @@ async def login(
     try:
         tokens = await service.login(payload)
         response.set_cookie(
-            key="refresh_token",
+            key=REFRESH_TOKEN_COOKIE_NAME,
             value=tokens.refresh_token,
             httponly=True,
-            secure=False,  # Can be true in production with HTTPS
-            samesite="lax",
-            path="/api/v1/auth",
+            secure=settings.cookie_secure,
+            samesite=REFRESH_TOKEN_COOKIE_SAMESITE,
+            path=REFRESH_TOKEN_COOKIE_PATH,
         )
         return tokens
     except EmailNotVerified as exc:
@@ -182,12 +188,12 @@ async def refresh(
     try:
         tokens = await service.refresh(refresh_token)
         response.set_cookie(
-            key="refresh_token",
+            key=REFRESH_TOKEN_COOKIE_NAME,
             value=tokens.refresh_token,
             httponly=True,
-            secure=False,  # Can be true in production with HTTPS
-            samesite="lax",
-            path="/api/v1/auth",
+            secure=settings.cookie_secure,
+            samesite=REFRESH_TOKEN_COOKIE_SAMESITE,
+            path=REFRESH_TOKEN_COOKIE_PATH,
         )
         return tokens
     except InvalidRefreshToken as exc:
@@ -210,8 +216,8 @@ async def logout(
     service = AuthService(session)
     await service.logout(refresh_token)
     response.delete_cookie(
-        key="refresh_token",
-        path="/api/v1/auth",
+        key=REFRESH_TOKEN_COOKIE_NAME,
+        path=REFRESH_TOKEN_COOKIE_PATH,
     )
 
 

@@ -94,6 +94,10 @@ class Settings(BaseSettings):
         default=30.0,
         description="Specific read timeout for Ingestion upstream in seconds",
     )
+    health_probe_timeout_seconds: float = Field(
+        default=1.5,
+        description="Timeout in seconds for upstream health probes",
+    )
     max_request_body_bytes: int = Field(
         default=5 * 1024 * 1024,  # 5 MB
         description="Maximum request body size in bytes before returning 413",
@@ -130,6 +134,7 @@ class Settings(BaseSettings):
         "connect_timeout_seconds",
         "read_timeout_seconds",
         "ingestion_read_timeout_seconds",
+        "health_probe_timeout_seconds",
         "redis_timeout_seconds",
     )
     @classmethod

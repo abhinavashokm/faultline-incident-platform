@@ -15,11 +15,16 @@ from app.incidents.router import router
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings: Settings = cast(Any, Settings)()
     configure_auth()
-    engine = create_async_engine(settings.database_url, pool_pre_ping=True)
+    engine = create_async_engine(
+        settings.database_url,
+        pool_pre_ping=True,
+        pool_size=settings.db_pool_size,
+        max_overflow=settings.db_max_overflow,
+    )
     app.state.settings = settings
     app.state.session_factory = async_sessionmaker(engine, expire_on_commit=False)
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
+        async with httpx.AsyncClient(timeout=settings.http_timeout_seconds) as client:
             app.state.http_client = client
             yield
     finally:

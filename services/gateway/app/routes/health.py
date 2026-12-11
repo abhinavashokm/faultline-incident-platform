@@ -39,7 +39,7 @@ async def health_upstreams(request: Request) -> JSONResponse:
     async def probe(service_name: str, url: str) -> None:
         nonlocal is_all_healthy
         try:
-            resp = await client.get(url, timeout=1.5)
+            resp = await client.get(url, timeout=settings.health_probe_timeout_seconds)
             if resp.status_code == 200:
                 results[service_name] = "ok"
                 return

@@ -55,6 +55,20 @@ class Settings(BaseSettings):
         description="Rate limit window in seconds",
     )
 
+    # SDK Heartbeat
+    heartbeat_ttl_seconds: int = Field(
+        default=180,
+        description="TTL in seconds for SDK heartbeat records in Redis",
+    )
+    heartbeat_rate_limit_requests: int = Field(
+        default=120,
+        description="Max heartbeat requests per project within the rate limit window",
+    )
+    heartbeat_rate_limit_window_seconds: int = Field(
+        default=60,
+        description="Heartbeat rate limit window in seconds",
+    )
+
     # Control Plane Key Resolution
     control_plane_internal_url: str = Field(
         default="http://localhost:8000",

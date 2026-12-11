@@ -43,6 +43,7 @@ from app.auth.security import (
     verify_password,
 )
 from app.core.config import settings
+from app.core.constants import OTP_RESEND_CAP_WINDOW_HOURS, REFRESH_TOKEN_BYTES
 from app.core.integrations.email import EmailSender, get_email_sender
 from app.core.security import generate_otp, hash_otp, verify_otp
 from app.core.uuid7 import uuid7
@@ -150,7 +151,7 @@ class AuthService:
         await self.repository.create_refresh_session(refresh_session)
 
         # Create first RefreshToken (opaque 48 urlsafe bytes, store sha256 hex)
-        raw_refresh_token = secrets.token_urlsafe(48)
+        raw_refresh_token = secrets.token_urlsafe(REFRESH_TOKEN_BYTES)
         token_hash = hash_refresh_token(raw_refresh_token)
         token_record = RefreshToken(
             id=uuid.uuid4(),
@@ -299,7 +300,7 @@ class AuthService:
             )
 
         # Issue a new RefreshToken in the SAME session
-        raw_new_refresh_token = secrets.token_urlsafe(48)
+        raw_new_refresh_token = secrets.token_urlsafe(REFRESH_TOKEN_BYTES)
         new_token_hash = hash_refresh_token(raw_new_refresh_token)
         new_token_record = RefreshToken(
             id=uuid.uuid4(),
@@ -493,7 +494,7 @@ class AuthService:
                     )
 
             # Check hourly cap
-            one_hour_ago = now - timedelta(hours=1)
+            one_hour_ago = now - timedelta(hours=OTP_RESEND_CAP_WINDOW_HOURS)
             recent_count = await self.verification_repo.count_codes_since(user.id, one_hour_ago)
             if recent_count >= settings.otp_resend_hourly_cap:
                 logger.info(

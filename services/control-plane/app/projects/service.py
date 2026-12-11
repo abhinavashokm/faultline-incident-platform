@@ -10,6 +10,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.constants import (
+    INGEST_KEY_BYTES,
+    RELEASE_KEY_BYTES,
+    RELEASE_KEY_DISPLAY_PREFIX_LENGTH,
+    RELEASE_KEY_PREFIX,
+)
 from app.projects.models import Deployment, Project, ProjectApiKey, ProjectSettings, Release
 from app.projects.repository import ProjectRepository
 from app.projects.schemas import (
@@ -96,7 +102,7 @@ class ProjectService:
         payload: ProjectCreateRequest,
     ) -> tuple[Project, str]:
         project_id = uuid.uuid4()
-        project_api_key = secrets.token_hex(16)
+        project_api_key = secrets.token_hex(INGEST_KEY_BYTES)
         now = datetime.now(UTC)
 
         try:
@@ -123,7 +129,7 @@ class ProjectService:
                     id=uuid.uuid4(),
                     workspace_id=workspace_id,
                     project_id=project_id,
-                    retention_days=30,
+                    retention_days=settings.default_retention_days,
                     ignored_status_codes=None,
                     version=1,
                     updated_by=user_id,
@@ -293,7 +299,7 @@ class ProjectService:
         project_id: uuid.UUID,
     ) -> tuple[ProjectApiKey, str]:
         now = datetime.now(UTC)
-        new_project_api_key = secrets.token_hex(16)
+        new_project_api_key = secrets.token_hex(INGEST_KEY_BYTES)
 
         async with self.session.begin():
             member = await self._ensure_membership(user_id, workspace_id)
@@ -367,14 +373,14 @@ class ProjectService:
             elif prefix is not None:
                 raise ReleaseKeyAlreadyExists("An active release key already exists")
 
-            token = f"fl_release_{secrets.token_urlsafe(32)}"
+            token = f"{RELEASE_KEY_PREFIX}{secrets.token_urlsafe(RELEASE_KEY_BYTES)}"
             key = await self.repository.create_api_key(
                 ProjectApiKey(
                     workspace_id=workspace_id,
                     project_id=project_id,
                     key_type="release",
                     key_hash=sha256(token.encode("ascii")).hexdigest(),
-                    key_prefix=token[:16],
+                    key_prefix=token[:RELEASE_KEY_DISPLAY_PREFIX_LENGTH],
                     created_by=user_id,
                 )
             )

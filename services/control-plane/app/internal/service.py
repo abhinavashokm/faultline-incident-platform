@@ -2,6 +2,7 @@ import logging
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.constants import MASKED_KEY_PREFIX_LENGTH, MASKED_KEY_SHORT_PREFIX_LENGTH
 from app.internal.repository import InternalKeyRepository
 from app.internal.schemas import ProjectKeyResolutionResponse
 
@@ -12,9 +13,9 @@ def mask_key(key: str | None) -> str:
     """Mask a project API key for safe logging, displaying at most a short prefix."""
     if not key:
         return "<none>"
-    if len(key) <= 6:
-        return key[:2] + "..."
-    return key[:6] + "..."
+    if len(key) <= MASKED_KEY_PREFIX_LENGTH:
+        return key[:MASKED_KEY_SHORT_PREFIX_LENGTH] + "..."
+    return key[:MASKED_KEY_PREFIX_LENGTH] + "..."
 
 
 class InternalKeyService:

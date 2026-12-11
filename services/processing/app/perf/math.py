@@ -8,6 +8,17 @@ import math
 from collections.abc import Sequence
 from datetime import datetime, timedelta
 
+from app.core.constants import (
+    DEFAULT_OVERFLOW_LATENCY_MS,
+    INTERVAL_1H_SECONDS,
+    INTERVAL_1M_SECONDS,
+    INTERVAL_5M_SECONDS,
+    INTERVAL_15M_SECONDS,
+    RANGE_LONG_DAYS,
+    RANGE_MEDIUM_HOURS,
+    RANGE_SHORT_HOURS,
+)
+
 
 def determine_interval_seconds(from_time: datetime, to_time: datetime) -> int:
     """Determine timeseries interval bucket width based on the time range duration:
@@ -18,14 +29,14 @@ def determine_interval_seconds(from_time: datetime, to_time: datetime) -> int:
     - > 2 days: 3600 seconds (1 hour)
     """
     duration = to_time - from_time
-    if duration <= timedelta(hours=2):
-        return 60
-    elif duration <= timedelta(hours=12):
-        return 300
-    elif duration <= timedelta(days=2):
-        return 900
+    if duration <= timedelta(hours=RANGE_SHORT_HOURS):
+        return INTERVAL_1M_SECONDS
+    elif duration <= timedelta(hours=RANGE_MEDIUM_HOURS):
+        return INTERVAL_5M_SECONDS
+    elif duration <= timedelta(days=RANGE_LONG_DAYS):
+        return INTERVAL_15M_SECONDS
     else:
-        return 3600
+        return INTERVAL_1H_SECONDS
 
 
 def sum_histograms(histograms: Sequence[Sequence[int]]) -> list[int]:
@@ -103,7 +114,7 @@ def compute_percentile(
                 for b in reversed(boundaries):
                     if not math.isinf(b):
                         return int(b)
-                return 1000
+                return DEFAULT_OVERFLOW_LATENCY_MS
 
             lower = 0.0 if i == 0 else boundaries[i - 1]
             count_before = accum - count
@@ -115,4 +126,4 @@ def compute_percentile(
     for b in reversed(boundaries):
         if not math.isinf(b):
             return int(b)
-    return 1000
+    return DEFAULT_OVERFLOW_LATENCY_MS

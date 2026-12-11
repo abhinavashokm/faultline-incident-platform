@@ -6,6 +6,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 
+from app.core.constants import REQUEST_ID_HEADER
 from app.core.logging import request_id_var
 
 # Sane request ID: alphanumeric, hyphen, underscore, dot; 1-64 chars
@@ -22,7 +23,7 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
     """Ensures every request has a validated or generated X-Request-ID."""
 
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
-        incoming_id = request.headers.get("x-request-id")
+        incoming_id = request.headers.get(REQUEST_ID_HEADER.lower())
         if incoming_id and is_sane_request_id(incoming_id):
             req_id = incoming_id.strip()
         else:
@@ -33,7 +34,7 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
 
         try:
             response = await call_next(request)
-            response.headers["X-Request-ID"] = req_id
+            response.headers[REQUEST_ID_HEADER] = req_id
             return response
         finally:
             request_id_var.reset(token)

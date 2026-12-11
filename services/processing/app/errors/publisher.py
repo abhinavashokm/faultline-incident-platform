@@ -47,6 +47,7 @@ class AIOKafkaIssueEventPublisher:
                         bootstrap_servers=self.bootstrap_servers,
                         acks="all",
                         enable_idempotence=True,
+                        request_timeout_ms=int(settings.kafka_producer_timeout_seconds * 1000),
                     )
                 await self._producer.start()
                 self._started = True

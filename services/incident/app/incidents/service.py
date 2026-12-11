@@ -8,6 +8,7 @@ from faultline_auth import Principal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
+from app.core.constants import MAX_ERROR_TYPE_LENGTH, MAX_ISSUE_TITLE_LENGTH
 from app.incidents.models import Incident, IncidentIssue, IncidentTimelineEntry
 from app.incidents.repository import IncidentRepository
 from app.incidents.schemas import (
@@ -100,8 +101,10 @@ class IncidentService:
         return IncidentIssue(
             incident_id=incident_id,
             issue_id=issue.id,
-            issue_title=issue.title[:255],
-            error_type=issue.exception_type[:255] if issue.exception_type else None,
+            issue_title=issue.title[:MAX_ISSUE_TITLE_LENGTH],
+            error_type=issue.exception_type[:MAX_ERROR_TYPE_LENGTH]
+            if issue.exception_type
+            else None,
             first_seen_at=as_utc_naive(issue.first_seen),
             last_seen_at=as_utc_naive(issue.last_seen),
             occurrence_count=issue.occurrence_count,

@@ -13,6 +13,12 @@ from app.adapters.key_resolver import (
 )
 from app.adapters.redis_limiter import RateLimiter
 from app.core.config import settings
+from app.core.constants import (
+    DEFAULT_RATE_LIMIT_RETRY_AFTER_SECONDS,
+    EVENT_ENVELOPE_SCHEMA_VERSION,
+    RETRY_AFTER_BACKPRESSURE_SECONDS,
+    RETRY_AFTER_UNAVAILABLE_SECONDS,
+)
 from app.core.logging import (
     log_event_accepted,
     log_event_rejected,
@@ -52,7 +58,11 @@ class AuthenticationError(IngestionError):
 
 
 class RateLimitExceededError(IngestionError):
-    def __init__(self, retry_after: int = 60, detail: str = "Rate limit exceeded") -> None:
+    def __init__(
+        self,
+        retry_after: int = DEFAULT_RATE_LIMIT_RETRY_AFTER_SECONDS,
+        detail: str = "Rate limit exceeded",
+    ) -> None:
         super().__init__(
             detail=detail,
             status_code=429,
@@ -64,7 +74,7 @@ class ServiceUnavailableError(IngestionError):
     def __init__(
         self,
         detail: str = "Service unavailable",
-        retry_after: int | None = 5,
+        retry_after: int | None = RETRY_AFTER_UNAVAILABLE_SECONDS,
     ) -> None:
         super().__init__(
             detail=detail,
@@ -164,12 +174,14 @@ class IngestionService:
                 )
                 raise ServiceUnavailableError(
                     detail="Server is handling maximum concurrent requests",
-                    retry_after=1,
+                    retry_after=RETRY_AFTER_BACKPRESSURE_SECONDS,
                 )
         except IngestionError:
             raise
         except Exception as exc:
-            raise ServiceUnavailableError("Server busy", retry_after=1) from exc
+            raise ServiceUnavailableError(
+                "Server busy", retry_after=RETRY_AFTER_BACKPRESSURE_SECONDS
+            ) from exc
 
         try:
             # 4. Construct server-derived metadata & normalized envelope
@@ -193,7 +205,7 @@ class IngestionService:
             )
 
             envelope = EventEnvelope[NormalizedErrorEvent](
-                schema_version=1,
+                schema_version=EVENT_ENVELOPE_SCHEMA_VERSION,
                 event_id=request.event_id,
                 workspace_id=resolved.workspace_id,
                 project_id=resolved.project_id,
@@ -307,12 +319,14 @@ class IngestionService:
                 )
                 raise ServiceUnavailableError(
                     detail="Server is handling maximum concurrent requests",
-                    retry_after=1,
+                    retry_after=RETRY_AFTER_BACKPRESSURE_SECONDS,
                 )
         except IngestionError:
             raise
         except Exception as exc:
-            raise ServiceUnavailableError("Server busy", retry_after=1) from exc
+            raise ServiceUnavailableError(
+                "Server busy", retry_after=RETRY_AFTER_BACKPRESSURE_SECONDS
+            ) from exc
 
         try:
             # 4. Construct server-derived metadata & normalized envelope
@@ -327,7 +341,7 @@ class IngestionService:
             )
 
             envelope = EventEnvelope[NormalizedPerformanceBatch](
-                schema_version=1,
+                schema_version=EVENT_ENVELOPE_SCHEMA_VERSION,
                 event_id=request.batch_id,
                 workspace_id=resolved.workspace_id,
                 project_id=resolved.project_id,

@@ -10,6 +10,12 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.constants import (
+    MAX_ENDPOINTS_LIST_ITEMS,
+    PERCENTILE_P50,
+    PERCENTILE_P95,
+    PERCENTILE_P99,
+)
 from app.perf.histograms import HISTOGRAM_BUCKETS
 from app.perf.math import calculate_error_rate, compute_percentile, determine_interval_seconds
 from app.perf.repository import PerfRepository
@@ -258,9 +264,9 @@ class PerfService:
             err_count = r["error_count"]
             hist = r["histogram"]
             error_rate = calculate_error_rate(err_count, req_count)
-            p50 = compute_percentile(hist, 0.50, boundaries)
-            p95 = compute_percentile(hist, 0.95, boundaries)
-            p99 = compute_percentile(hist, 0.99, boundaries)
+            p50 = compute_percentile(hist, PERCENTILE_P50, boundaries)
+            p95 = compute_percentile(hist, PERCENTILE_P95, boundaries)
+            p99 = compute_percentile(hist, PERCENTILE_P99, boundaries)
 
             items.append(
                 EndpointListItem(
@@ -285,8 +291,8 @@ class PerfService:
         )
 
         total = len(items)
-        truncated = total > 500
-        capped_items = items[:500]
+        truncated = total > MAX_ENDPOINTS_LIST_ITEMS
+        capped_items = items[:MAX_ENDPOINTS_LIST_ITEMS]
 
         return EndpointsListResponse(
             items=capped_items,

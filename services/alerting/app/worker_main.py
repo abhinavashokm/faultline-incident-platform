@@ -1,6 +1,5 @@
 import asyncio
 import logging
-import os
 import signal
 import sys
 from pathlib import Path
@@ -79,7 +78,9 @@ async def run_delivery_worker(stop_event: asyncio.Event | None = None) -> None:
     try:
         while not stop_event.is_set():
             try:
-                processed_count = await delivery_service.process_batch(limit=50)
+                processed_count = await delivery_service.process_batch(
+                    limit=settings.delivery_batch_size
+                )
                 if processed_count > 0:
                     logger.debug("Processed %d outbox deliveries", processed_count)
                     # Don't sleep if there might be more immediate work
@@ -100,7 +101,7 @@ async def run_delivery_worker(stop_event: asyncio.Event | None = None) -> None:
 
 
 def main() -> None:
-    role = os.getenv("ROLE", settings.role).strip().lower()
+    role = settings.role.strip().lower()
     setup_logging()
 
     if role == "alerts":

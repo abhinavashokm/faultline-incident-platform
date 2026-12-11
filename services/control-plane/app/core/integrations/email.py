@@ -5,6 +5,7 @@ from typing import Protocol
 import aiosmtplib
 
 from app.core.config import settings
+from app.core.constants import DEFAULT_OTP_EXPIRES_IN_MINUTES
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +21,7 @@ class EmailSender(Protocol):
         self,
         to_email: str,
         code: str,
-        expires_in_minutes: int = 10,
+        expires_in_minutes: int = DEFAULT_OTP_EXPIRES_IN_MINUTES,
     ) -> None:
         """Send a verification code email to the specified recipient."""
         ...
@@ -34,18 +35,18 @@ class SMTPEmailSender:
         host: str | None = None,
         port: int | None = None,
         from_email: str | None = None,
-        timeout: float = 10.0,
+        timeout: float | None = None,
     ) -> None:
         self.host = host or settings.smtp_host
         self.port = port or settings.smtp_port
         self.from_email = from_email or settings.smtp_from
-        self.timeout = timeout
+        self.timeout = timeout if timeout is not None else settings.smtp_timeout_seconds
 
     async def send_verification_code(
         self,
         to_email: str,
         code: str,
-        expires_in_minutes: int = 10,
+        expires_in_minutes: int = DEFAULT_OTP_EXPIRES_IN_MINUTES,
     ) -> None:
         message = EmailMessage()
         message["From"] = self.from_email

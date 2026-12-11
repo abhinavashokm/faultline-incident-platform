@@ -57,7 +57,7 @@ class SMTPEmailSender:
         username: str | None = None,
         password: str | None = None,
         use_tls: bool | None = None,
-        timeout: float = 10.0,
+        timeout: float | None = None,
     ) -> None:
         self.host = host if host is not None else settings.smtp_host
         self.port = port if port is not None else settings.smtp_port
@@ -65,7 +65,7 @@ class SMTPEmailSender:
         self.username = username if username is not None else settings.smtp_username
         self.password = password if password is not None else settings.smtp_password
         self.use_tls = use_tls if use_tls is not None else settings.smtp_use_tls
-        self.timeout = timeout
+        self.timeout = timeout if timeout is not None else settings.smtp_timeout_seconds
 
     def _send_sync(self, message: EmailMessage, to_email: str) -> None:
         with smtplib.SMTP(host=self.host, port=self.port, timeout=self.timeout) as server:

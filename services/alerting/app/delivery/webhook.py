@@ -10,6 +10,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from pydantic import AnyUrl
 
 from app.core.config import settings
+from app.core.constants import DEFAULT_HTTPS_PORT
 from app.delivery.models import Delivery, NotificationChannel
 from app.delivery.schemas import WebhookChannelCreate
 
@@ -81,9 +82,9 @@ class WebhookChannelSender:
                 headers[auth["name"]] = auth["value"]
 
         try:
-            async with asyncio.timeout(5):
+            async with asyncio.timeout(settings.webhook_timeout_seconds):
                 address = await _resolve_public_address(
-                    url.raw_host.decode("ascii"), url.port or 443
+                    url.raw_host.decode("ascii"), url.port or DEFAULT_HTTPS_PORT
                 )
                 # Connect to the validated address while verifying TLS for the original host.
                 request = httpx.Request(

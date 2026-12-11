@@ -12,6 +12,7 @@ from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.constants import WEBHOOK_SIGNING_SECRET_BYTES, WEBHOOK_SIGNING_SECRET_PREFIX
 from app.core.uuid7 import uuid7
 from app.delivery.email import EmailDeliveryError, EmailSender, mask_email, strip_crlf
 from app.delivery.models import NotificationChannel
@@ -299,7 +300,9 @@ class NotificationChannelService:
             logger.error("Invalid webhook encryption key configuration")
             raise HTTPException(status_code=503, detail="Webhook creation is unavailable") from None
 
-        signing_secret = "whsec_" + secrets.token_urlsafe(32)
+        signing_secret = WEBHOOK_SIGNING_SECRET_PREFIX + secrets.token_urlsafe(
+            WEBHOOK_SIGNING_SECRET_BYTES
+        )
         credentials = json.dumps(
             {
                 "signing_secret": signing_secret,
@@ -336,7 +339,7 @@ class NotificationChannelService:
             raise HTTPException(status_code=503, detail="Project verification is unavailable")
         url = f"{str(base_url).rstrip('/')}/api/v1/projects/{project_id}"
         try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
+            async with httpx.AsyncClient(timeout=settings.control_plane_timeout_seconds) as client:
                 response = await client.get(url, headers={"Authorization": authorization})
         except httpx.RequestError:
             raise HTTPException(

@@ -29,6 +29,28 @@ class Settings(BaseSettings):
         ),
         description="Database schema name",
     )
+    db_pool_size: int = Field(
+        default=5,
+        validation_alias=AliasChoices("processing_db_pool_size", "db_pool_size"),
+        description="SQLAlchemy async engine pool size",
+    )
+    db_max_overflow: int = Field(
+        default=10,
+        validation_alias=AliasChoices("processing_db_max_overflow", "db_max_overflow"),
+        description="SQLAlchemy async engine max overflow",
+    )
+    db_pool_timeout_seconds: float = Field(
+        default=30.0,
+        validation_alias=AliasChoices(
+            "processing_db_pool_timeout_seconds", "db_pool_timeout_seconds"
+        ),
+        description="SQLAlchemy async engine pool timeout in seconds",
+    )
+    worker_role: str = Field(
+        default="errors",
+        validation_alias=AliasChoices("role", "processing_worker_role"),
+        description="Worker role when running worker_main ('errors' or 'perf')",
+    )
 
     kafka_bootstrap_servers: str = Field(
         default="localhost:9092",
@@ -86,6 +108,34 @@ class Settings(BaseSettings):
         description="Kafka topic for issue events",
     )
 
+    kafka_poll_timeout_seconds: float = Field(
+        default=1.0,
+        validation_alias=AliasChoices(
+            "processing_kafka_poll_timeout_seconds", "kafka_poll_timeout_seconds"
+        ),
+        description="Timeout in seconds for Kafka consumer getone()",
+    )
+    kafka_read_error_sleep_seconds: float = Field(
+        default=0.5,
+        validation_alias=AliasChoices(
+            "processing_kafka_read_error_sleep_seconds", "kafka_read_error_sleep_seconds"
+        ),
+        description="Sleep in seconds after a Kafka consumer read error",
+    )
+    kafka_auto_offset_reset: str = Field(
+        default="earliest",
+        validation_alias=AliasChoices(
+            "processing_kafka_auto_offset_reset", "kafka_auto_offset_reset"
+        ),
+        description="Kafka consumer auto_offset_reset policy",
+    )
+    kafka_producer_timeout_seconds: float = Field(
+        default=3.0,
+        validation_alias=AliasChoices(
+            "processing_kafka_producer_timeout_seconds", "kafka_producer_timeout_seconds"
+        ),
+        description="Timeout in seconds for Kafka producer requests",
+    )
     max_retries: int = Field(
         default=3,
         validation_alias=AliasChoices("processing_max_retries", "max_retries"),

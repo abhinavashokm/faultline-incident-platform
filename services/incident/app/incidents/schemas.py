@@ -4,8 +4,15 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_serializer
 
-Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
-Severity = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)]
+from app.core.constants import MAX_INCIDENT_TITLE_LENGTH, MAX_SEVERITY_LENGTH
+
+Title = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_INCIDENT_TITLE_LENGTH),
+]
+Severity = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_SEVERITY_LENGTH)
+]
 
 
 class CreateIncidentRequest(BaseModel):

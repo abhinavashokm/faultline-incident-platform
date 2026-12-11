@@ -12,15 +12,23 @@ from pydantic import (
     field_validator,
 )
 
+from app.core.constants import (
+    OTP_LENGTH,
+    PASSWORD_MAX_LENGTH,
+    PASSWORD_MIN_LENGTH,
+    USER_FULL_NAME_MAX_LENGTH,
+    USER_FULL_NAME_MIN_LENGTH,
+)
+
 
 class SignupRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
     email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
+    password: str = Field(min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH)
     full_name: str = Field(
-        min_length=1,
-        max_length=255,
+        min_length=USER_FULL_NAME_MIN_LENGTH,
+        max_length=USER_FULL_NAME_MAX_LENGTH,
         validation_alias=AliasChoices("full_name", "name"),
     )
 
@@ -121,7 +129,12 @@ class UpdateCurrentUserRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     full_name: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)
+        str,
+        StringConstraints(
+            strip_whitespace=True,
+            min_length=USER_FULL_NAME_MIN_LENGTH,
+            max_length=USER_FULL_NAME_MAX_LENGTH,
+        ),
     ]
 
 
@@ -135,7 +148,9 @@ class UpdatedCurrentUserResponse(BaseModel):
 
 class VerifyEmailRequest(BaseModel):
     email: EmailStr
-    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+    code: str = Field(
+        min_length=OTP_LENGTH, max_length=OTP_LENGTH, pattern=rf"^\d{{{OTP_LENGTH}}}$"
+    )
 
     @field_validator("email", mode="before")
     @classmethod

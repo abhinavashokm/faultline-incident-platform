@@ -4,6 +4,14 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
+from app.core.constants import (
+    DEFAULT_ENVIRONMENT,
+    MAX_ENVIRONMENT_LENGTH,
+    MAX_RELEASE_LENGTH,
+    MAX_SDK_VERSION_LENGTH,
+    MAX_SERVICE_LENGTH,
+)
+
 
 def _serialize_utc(dt: datetime | None) -> str | None:
     if dt is None:
@@ -17,10 +25,12 @@ class SdkHeartbeatRequest(BaseModel):
     """Lightweight SDK liveness heartbeat payload."""
 
     instance_id: UUID
-    environment: str = Field(default="production", min_length=1, max_length=100)
-    release: str | None = Field(default=None, max_length=150)
-    service: str | None = Field(default=None, max_length=100)
-    sdk_version: str | None = Field(default=None, max_length=50)
+    environment: str = Field(
+        default=DEFAULT_ENVIRONMENT, min_length=1, max_length=MAX_ENVIRONMENT_LENGTH
+    )
+    release: str | None = Field(default=None, max_length=MAX_RELEASE_LENGTH)
+    service: str | None = Field(default=None, max_length=MAX_SERVICE_LENGTH)
+    sdk_version: str | None = Field(default=None, max_length=MAX_SDK_VERSION_LENGTH)
     queue_depth: int = Field(default=0, ge=0)
 
     model_config = ConfigDict(extra="ignore")

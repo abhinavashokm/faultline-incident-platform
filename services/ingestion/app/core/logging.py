@@ -1,6 +1,12 @@
 import contextvars
 import logging
 
+from app.core.constants import (
+    KEY_MASK_PREFIX_LEN,
+    KEY_MASK_SHORT_PREFIX_LEN,
+    KEY_MASK_SHORT_THRESHOLD,
+)
+
 request_id_var: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
 
 
@@ -8,9 +14,9 @@ def mask_key(key: str | None) -> str:
     """Mask a project API key or secret, returning at most a short prefix."""
     if not key:
         return "<none>"
-    if len(key) <= 6:
-        return key[:2] + "..."
-    return key[:6] + "..."
+    if len(key) <= KEY_MASK_SHORT_THRESHOLD:
+        return key[:KEY_MASK_SHORT_PREFIX_LEN] + "..."
+    return key[:KEY_MASK_PREFIX_LEN] + "..."
 
 
 class StructuredLogFormatter(logging.Formatter):

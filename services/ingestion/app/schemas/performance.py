@@ -4,6 +4,14 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 
+from app.core.constants import (
+    DEFAULT_ENVIRONMENT,
+    DEFAULT_RELEASE,
+    MAX_ENVIRONMENT_LENGTH,
+    MAX_HTTP_METHOD_LENGTH,
+    MAX_RELEASE_LENGTH,
+    MAX_ROUTE_TEMPLATE_LENGTH,
+)
 from app.histograms import HISTOGRAM_BUCKETS
 
 # Method regex pattern or uppercase validator
@@ -13,7 +21,9 @@ HTTP_METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
 class RouteMetric(BaseModel):
     """Metric item for an endpoint within a performance batch interval."""
 
-    route: str = Field(..., max_length=500, description="Normalized route template")
+    route: str = Field(
+        ..., max_length=MAX_ROUTE_TEMPLATE_LENGTH, description="Normalized route template"
+    )
     method: str = Field(..., description="HTTP method")
     request_count: int = Field(..., ge=0, description="Total requests within the interval")
     error_count: int = Field(..., ge=0, description="Total errors within the interval")
@@ -33,8 +43,12 @@ class RouteMetric(BaseModel):
     @classmethod
     def normalize_method(cls, v: str) -> str:
         v = v.strip().upper()
-        if len(v) > 10:
-            raise PydanticCustomError("value_error", "method must be at most 10 characters")
+        if len(v) > MAX_HTTP_METHOD_LENGTH:
+            raise PydanticCustomError(
+                "value_error",
+                "method must be at most {max_length} characters",
+                {"max_length": MAX_HTTP_METHOD_LENGTH},
+            )
         return v
 
     @field_validator("route")
@@ -109,8 +123,8 @@ class PerformanceBatchIngestRequest(BaseModel):
     """Client request schema for performance batch ingestion."""
 
     batch_id: UUID = Field(..., description="Unique client/SDK generated batch identifier")
-    environment: str = Field(default="production", max_length=100)
-    release: str = Field(default="unknown", max_length=150)
+    environment: str = Field(default=DEFAULT_ENVIRONMENT, max_length=MAX_ENVIRONMENT_LENGTH)
+    release: str = Field(default=DEFAULT_RELEASE, max_length=MAX_RELEASE_LENGTH)
     interval_start: datetime = Field(..., description="Start of interval in UTC")
     interval_end: datetime = Field(..., description="End of interval in UTC")
     metrics: list[RouteMetric] = Field(
@@ -125,9 +139,13 @@ class PerformanceBatchIngestRequest(BaseModel):
     def normalize_environment(cls, v: str) -> str:
         v = v.strip().lower()
         if not v:
-            return "production"
-        if len(v) > 100:
-            raise PydanticCustomError("value_error", "environment must be at most 100 characters")
+            return DEFAULT_ENVIRONMENT
+        if len(v) > MAX_ENVIRONMENT_LENGTH:
+            raise PydanticCustomError(
+                "value_error",
+                "environment must be at most {max_length} characters",
+                {"max_length": MAX_ENVIRONMENT_LENGTH},
+            )
         return v
 
     @field_validator("release")
@@ -135,9 +153,13 @@ class PerformanceBatchIngestRequest(BaseModel):
     def normalize_release(cls, v: str) -> str:
         v = v.strip()
         if not v:
-            return "unknown"
-        if len(v) > 150:
-            raise PydanticCustomError("value_error", "release must be at most 150 characters")
+            return DEFAULT_RELEASE
+        if len(v) > MAX_RELEASE_LENGTH:
+            raise PydanticCustomError(
+                "value_error",
+                "release must be at most {max_length} characters",
+                {"max_length": MAX_RELEASE_LENGTH},
+            )
         return v
 
 

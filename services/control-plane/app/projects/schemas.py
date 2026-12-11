@@ -6,6 +6,16 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.core.config import settings
+from app.core.constants import (
+    HTTP_STATUS_CODE_MAX,
+    HTTP_STATUS_CODE_MIN,
+    MAX_IGNORED_STATUS_CODES,
+    PROJECT_NAME_MAX_LENGTH,
+    PROJECT_SLUG_MAX_LENGTH,
+    RELEASE_ARTIFACT_REF_MAX_LENGTH,
+    RELEASE_COMMIT_SHA_MAX_LENGTH,
+    RELEASE_VERSION_MAX_LENGTH,
+)
 
 SLUG_REGEX = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 
@@ -31,8 +41,8 @@ RESERVED_PROJECT_SLUGS: frozenset[str] = frozenset(
 class ProjectCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    name: str = Field(..., min_length=1, max_length=150)
-    slug: str = Field(..., min_length=1, max_length=100)
+    name: str = Field(..., min_length=1, max_length=PROJECT_NAME_MAX_LENGTH)
+    slug: str = Field(..., min_length=1, max_length=PROJECT_SLUG_MAX_LENGTH)
     platform: Literal["fastapi"] | None = None
     description: str | None = None
 
@@ -49,7 +59,7 @@ class ProjectCreateRequest(BaseModel):
 class ProjectUpdateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    name: str | None = Field(default=None, min_length=1, max_length=150)
+    name: str | None = Field(default=None, min_length=1, max_length=PROJECT_NAME_MAX_LENGTH)
     description: str | None = None
 
     @model_validator(mode="before")
@@ -118,13 +128,19 @@ class ProjectSettingsUpdateRequest(BaseModel):
             deduped: list[int] = []
             seen: set[int] = set()
             for code in codes:
-                if not (100 <= code <= 599):
-                    raise ValueError(f"HTTP status code {code} must be between 100 and 599")
+                if not (HTTP_STATUS_CODE_MIN <= code <= HTTP_STATUS_CODE_MAX):
+                    raise ValueError(
+                        f"HTTP status code {code} must be between "
+                        f"{HTTP_STATUS_CODE_MIN} and {HTTP_STATUS_CODE_MAX}"
+                    )
                 if code not in seen:
                     seen.add(code)
                     deduped.append(code)
-            if len(deduped) > 50:
-                raise ValueError("ignored_status_codes cannot contain more than 50 items")
+            if len(deduped) > MAX_IGNORED_STATUS_CODES:
+                raise ValueError(
+                    "ignored_status_codes cannot contain more than "
+                    f"{MAX_IGNORED_STATUS_CODES} items"
+                )
             return deduped
         return codes
 
@@ -150,9 +166,11 @@ class ReleaseKeyStatusResponse(BaseModel):
 class ReleaseCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    version: str = Field(min_length=1, max_length=150)
-    commit_sha: str = Field(min_length=1, max_length=64)
-    artifact_ref: str | None = Field(default=None, min_length=1, max_length=300)
+    version: str = Field(min_length=1, max_length=RELEASE_VERSION_MAX_LENGTH)
+    commit_sha: str = Field(min_length=1, max_length=RELEASE_COMMIT_SHA_MAX_LENGTH)
+    artifact_ref: str | None = Field(
+        default=None, min_length=1, max_length=RELEASE_ARTIFACT_REF_MAX_LENGTH
+    )
 
     @field_validator("version")
     @classmethod

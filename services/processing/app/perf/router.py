@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from faultline_auth import Principal, get_principal
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.constants import MAX_PERF_QUERY_RANGE_DAYS
 from app.core.db import get_session
 from app.perf.schemas import (
     EndpointDetailResponse,
@@ -93,13 +94,13 @@ def validate_time_range(from_time: datetime, to_time: datetime) -> tuple[datetim
             ],
         )
 
-    if (to_utc - from_utc) > timedelta(days=7):
+    if (to_utc - from_utc) > timedelta(days=MAX_PERF_QUERY_RANGE_DAYS):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=[
                 {
                     "field": "to",
-                    "message": "Time range must not exceed 7 days",
+                    "message": f"Time range must not exceed {MAX_PERF_QUERY_RANGE_DAYS} days",
                 }
             ],
         )

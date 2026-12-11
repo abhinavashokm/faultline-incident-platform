@@ -4,13 +4,14 @@ import secrets
 import uuid
 
 from app.core.config import settings
+from app.core.constants import OTP_LENGTH, OTP_MAX_VALUE
 
 
 def generate_otp() -> str:
-    """Generate a 6-digit numeric verification code using secrets.randbelow.
+    """Generate a numeric verification code using secrets.randbelow.
     Never log or store the raw code.
     """
-    return f"{secrets.randbelow(1_000_000):06d}"
+    return f"{secrets.randbelow(OTP_MAX_VALUE):0{OTP_LENGTH}d}"
 
 
 def hash_otp(

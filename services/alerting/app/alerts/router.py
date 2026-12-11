@@ -13,6 +13,7 @@ from app.alerts.schemas import (
     AlertRuleUpdate,
 )
 from app.alerts.service import AlertRuleService
+from app.core.constants import DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT, MIN_PAGE_LIMIT
 from app.core.db import get_session
 
 router = APIRouter(tags=["alerts"])
@@ -27,7 +28,7 @@ async def list_alert_rules(
     project_id: UUID,
     principal: Principal = Depends(get_principal),
     session: AsyncSession = Depends(get_session),
-    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    limit: Annotated[int, Query(ge=MIN_PAGE_LIMIT, le=MAX_PAGE_LIMIT)] = DEFAULT_PAGE_LIMIT,
     cursor: Annotated[str | None, Query()] = None,
 ) -> AlertRuleListResponse:
     """List configured alert rules for a project."""

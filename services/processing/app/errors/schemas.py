@@ -12,6 +12,18 @@ from pydantic import (
     model_validator,
 )
 
+from app.core.constants import (
+    MAX_ENVIRONMENT_LENGTH,
+    MAX_EXCEPTION_TYPE_LENGTH,
+    MAX_HTTP_METHOD_LENGTH,
+    MAX_RELEASE_LENGTH,
+    MAX_ROUTE_TEMPLATE_LENGTH,
+    MAX_SERVICE_LENGTH,
+    MAX_STACK_FRAME_FILE_LENGTH,
+    MAX_STACK_FRAME_FUNCTION_LENGTH,
+    MAX_USER_HASH_LENGTH,
+)
+
 T = TypeVar("T", bound=Any)
 
 
@@ -47,8 +59,8 @@ else:
 
 
 class StackFrame(BaseModel):
-    file: str = Field(..., max_length=1000)
-    function: str = Field(..., max_length=255)
+    file: str = Field(..., max_length=MAX_STACK_FRAME_FILE_LENGTH)
+    function: str = Field(..., max_length=MAX_STACK_FRAME_FUNCTION_LENGTH)
     line: int | None = Field(default=None, ge=0)
     in_app: bool = Field(default=False)
 
@@ -60,18 +72,18 @@ class ErrorEventPayload(BaseModel):
 
     event_id: UUID
     occurred_at: datetime
-    exception_type: str = Field(..., max_length=255)
+    exception_type: str = Field(..., max_length=MAX_EXCEPTION_TYPE_LENGTH)
     message: str = Field(default="")
     stack_frames: list[StackFrame] = Field(default_factory=list)
     event_type: Literal["error", "message"] = "error"
     level: Literal["error", "warning", "fatal"] = "error"
-    service: str | None = Field(default=None, max_length=100)
-    route_template: str | None = Field(default=None, max_length=500)
-    http_method: str | None = Field(default=None, max_length=10)
+    service: str | None = Field(default=None, max_length=MAX_SERVICE_LENGTH)
+    route_template: str | None = Field(default=None, max_length=MAX_ROUTE_TEMPLATE_LENGTH)
+    http_method: str | None = Field(default=None, max_length=MAX_HTTP_METHOD_LENGTH)
     status_code: int | None = Field(default=None)
-    environment: str | None = Field(default=None, max_length=100)
-    release: str | None = Field(default=None, max_length=150)
-    user_hash: str | None = Field(default=None, max_length=64)
+    environment: str | None = Field(default=None, max_length=MAX_ENVIRONMENT_LENGTH)
+    release: str | None = Field(default=None, max_length=MAX_RELEASE_LENGTH)
+    user_hash: str | None = Field(default=None, max_length=MAX_USER_HASH_LENGTH)
     context: dict[str, Any] = Field(default_factory=dict)
 
     model_config = ConfigDict(extra="ignore")

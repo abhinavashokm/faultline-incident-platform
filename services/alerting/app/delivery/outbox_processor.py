@@ -2,6 +2,7 @@ import logging
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.constants import DEFAULT_DELIVERY_BATCH_SIZE
 from app.delivery.delivery_repository import DeliveryRepository
 from app.delivery.email import SMTPEmailSender, mask_email
 from app.delivery.senders import ChannelSender, EmailChannelSender
@@ -28,7 +29,7 @@ class OutboxDeliveryService:
                 "email": EmailChannelSender(default_email_sender),
             }
 
-    async def process_batch(self, limit: int = 50) -> int:
+    async def process_batch(self, limit: int = DEFAULT_DELIVERY_BATCH_SIZE) -> int:
         """Process a single batch of pending deliveries.
 
         Returns the number of processed deliveries.

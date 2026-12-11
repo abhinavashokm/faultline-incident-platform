@@ -1,6 +1,5 @@
 import asyncio
 import logging
-import os
 import signal
 import sys
 from pathlib import Path
@@ -93,7 +92,7 @@ async def run_perf_worker(stop_event: asyncio.Event | None = None) -> None:
 
 
 def main() -> None:
-    role = os.getenv("ROLE", "errors").strip().lower()
+    role = settings.worker_role.strip().lower()
 
     if role == "perf":
         setup_logging()

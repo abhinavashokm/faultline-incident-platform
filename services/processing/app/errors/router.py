@@ -5,6 +5,12 @@ from fastapi import APIRouter, Depends, Query
 from faultline_auth import Principal, get_principal
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.constants import (
+    DEFAULT_PAGE_LIMIT,
+    MAX_ISSUE_SEARCH_LENGTH,
+    MAX_PAGE_LIMIT,
+    MIN_PAGE_LIMIT,
+)
 from app.core.db import get_session
 from app.errors.schemas import (
     EventDetail,
@@ -27,10 +33,10 @@ async def list_issues(
     project_id: UUID,
     principal: Annotated[Principal, Depends(get_principal)],
     session: Annotated[AsyncSession, Depends(get_session)],
-    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    limit: Annotated[int, Query(ge=MIN_PAGE_LIMIT, le=MAX_PAGE_LIMIT)] = DEFAULT_PAGE_LIMIT,
     cursor: Annotated[str | None, Query()] = None,
     status: Annotated[Literal["unresolved", "resolved", "ignored"] | None, Query()] = None,
-    search: Annotated[str | None, Query(max_length=500)] = None,
+    search: Annotated[str | None, Query(max_length=MAX_ISSUE_SEARCH_LENGTH)] = None,
 ) -> PaginatedResponse[IssueListItem]:
     service = ErrorsHttpService(session)
     return await service.list_issues(
@@ -70,7 +76,7 @@ async def list_issue_events(
     issue_id: UUID,
     principal: Annotated[Principal, Depends(get_principal)],
     session: Annotated[AsyncSession, Depends(get_session)],
-    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    limit: Annotated[int, Query(ge=MIN_PAGE_LIMIT, le=MAX_PAGE_LIMIT)] = DEFAULT_PAGE_LIMIT,
     cursor: Annotated[str | None, Query()] = None,
 ) -> PaginatedResponse[EventListItem]:
     service = ErrorsHttpService(session)

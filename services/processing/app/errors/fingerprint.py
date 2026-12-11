@@ -3,6 +3,11 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
+from app.core.constants import (
+    FINGERPRINT_MAX_IN_APP_FRAMES,
+    MAX_CULPRIT_LENGTH,
+    MAX_ISSUE_TITLE_LENGTH,
+)
 from app.errors.schemas import StackFrame
 
 FINGERPRINT_VERSION = 1
@@ -71,7 +76,7 @@ def compute_fingerprint(
     if in_app_frames:
         # Assumption: frames arrive in standard Python traceback order (oldest first).
         # We take the last 3 in-app frames (closest to the actual failure site).
-        selected_frames = in_app_frames[-3:]
+        selected_frames = in_app_frames[-FINGERPRINT_MAX_IN_APP_FRAMES:]
         frame_parts = [f"{file}:{func}" for file, func in selected_frames]
         canonical = f"v{FINGERPRINT_VERSION}|" + "|".join([exception_type] + frame_parts)
     elif route_template and route_template.strip():
@@ -93,7 +98,7 @@ def derive_title(exception_type: str, message: str | None) -> str:
         full_title = f"{exception_type}: {first_line}"
     else:
         full_title = exception_type
-    return full_title[:500]
+    return full_title[:MAX_ISSUE_TITLE_LENGTH]
 
 
 def derive_culprit(
@@ -119,9 +124,9 @@ def derive_culprit(
     if in_app_frames:
         # Innermost in_app frame
         file, func = in_app_frames[-1]
-        return f"{file}:{func}"[:255]
+        return f"{file}:{func}"[:MAX_CULPRIT_LENGTH]
 
     if route_template and route_template.strip():
-        return route_template.strip()[:255]
+        return route_template.strip()[:MAX_CULPRIT_LENGTH]
 
     return None

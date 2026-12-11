@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import contains_eager
 
+from app.core.constants import DEFAULT_DELIVERY_BATCH_SIZE
 from app.delivery.models import Delivery, DeliveryAttempt, NotificationChannel
 
 logger = logging.getLogger(__name__)
@@ -18,7 +19,9 @@ class DeliveryRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def get_pending_deliveries(self, limit: int = 50) -> Sequence[Delivery]:
+    async def get_pending_deliveries(
+        self, limit: int = DEFAULT_DELIVERY_BATCH_SIZE
+    ) -> Sequence[Delivery]:
         """Fetch pending deliveries with channel preloaded, ordered by created_at."""
         query = (
             select(Delivery)

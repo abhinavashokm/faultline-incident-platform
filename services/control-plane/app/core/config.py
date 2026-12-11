@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, cast
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -39,6 +39,21 @@ class Settings(BaseSettings):
     dsn_host: str = "errors.example.com"
     dsn_scheme: str = "https"
     retention_days_max: int = 90
+    default_retention_days: int = 30
+
+    cors_origins: list[str] | str = Field(
+        default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"],
+        description="Allowed CORS origins (comma-separated or list)",
+    )
+    cookie_secure: bool = Field(
+        default=False,
+        description="Whether to set the Secure flag on auth cookies",
+    )
+
+    smtp_timeout_seconds: float = Field(
+        default=10.0,
+        description="Timeout in seconds for SMTP operations",
+    )
 
     smtp_host: str = Field(
         default="localhost",
@@ -96,6 +111,13 @@ class Settings(BaseSettings):
         ),
         description="Shared secret for internal service-to-service communication",
     )
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, value: str | list[str]) -> list[str]:
+        if isinstance(value, str):
+            return [orig.strip() for orig in value.split(",") if orig.strip()]
+        return value
 
     def get_jwt_private_key(self) -> str:
         return _read_key_file(self.jwt_private_key_path)

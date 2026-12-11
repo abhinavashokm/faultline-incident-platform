@@ -10,7 +10,13 @@ class Base(DeclarativeBase):
     """All SQLAlchemy models in this service inherit from this."""
 
 
-engine = create_async_engine(settings.database_url, pool_pre_ping=True)
+engine = create_async_engine(
+    settings.database_url,
+    pool_pre_ping=True,
+    pool_size=settings.db_pool_size,
+    max_overflow=settings.db_max_overflow,
+    pool_timeout=settings.db_pool_timeout_seconds,
+)
 
 # expire_on_commit=False so objects stay usable after a commit
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)

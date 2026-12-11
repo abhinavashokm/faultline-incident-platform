@@ -6,8 +6,11 @@ class DatabaseSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="INCIDENT_", env_file=".env", extra="ignore")
 
     database_url: str
+    db_pool_size: int = 5
+    db_max_overflow: int = 10
 
 
 class Settings(DatabaseSettings):
     control_plane_url: AnyHttpUrl
     processing_url: AnyHttpUrl
+    http_timeout_seconds: float = 5.0

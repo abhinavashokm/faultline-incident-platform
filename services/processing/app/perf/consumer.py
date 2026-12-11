@@ -2,6 +2,7 @@ import json
 import logging
 from collections.abc import Awaitable, Callable
 
+from app.core.constants import SUPPORTED_ENVELOPE_SCHEMA_VERSION
 from app.messaging.consumer import PermanentError
 from app.perf.schemas import EventEnvelope, NormalizedPerformanceBatch
 from app.perf.service import PerfService
@@ -30,10 +31,11 @@ def parse_and_validate_performance_message(raw: bytes) -> EventEnvelope[Normaliz
         raise PermanentError("Legacy flat message rejected: missing 'schema_version'")
 
     schema_version = data.get("schema_version")
-    if schema_version != 1:
+    if schema_version != SUPPORTED_ENVELOPE_SCHEMA_VERSION:
         # TODO: Route bad messages to performance-metrics-dlq.
         raise PermanentError(
-            f"Unsupported schema_version: {schema_version} (only version 1 is supported)"
+            f"Unsupported schema_version: {schema_version} "
+            f"(only version {SUPPORTED_ENVELOPE_SCHEMA_VERSION} is supported)"
         )
 
     for field in ("event_id", "workspace_id", "project_id", "received_at", "payload"):

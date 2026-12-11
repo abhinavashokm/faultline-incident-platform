@@ -2,6 +2,7 @@ from collections.abc import Mapping
 
 from fastapi.responses import JSONResponse
 
+from app.core.constants import DEFAULT_RETRY_AFTER_SECONDS, REQUEST_ID_HEADER
 from app.core.logging import request_id_var
 
 
@@ -14,7 +15,7 @@ def make_json_error(
     response_headers = dict(headers or {})
     req_id = request_id_var.get("-")
     if req_id != "-":
-        response_headers["X-Request-ID"] = req_id
+        response_headers[REQUEST_ID_HEADER] = req_id
 
     return JSONResponse(
         status_code=status_code,
@@ -35,7 +36,7 @@ def upstream_timeout_response() -> JSONResponse:
     return make_json_error(status_code=504, detail="Upstream timeout")
 
 
-def rate_limit_exceeded_response(retry_after: int = 60) -> JSONResponse:
+def rate_limit_exceeded_response(retry_after: int = DEFAULT_RETRY_AFTER_SECONDS) -> JSONResponse:
     return make_json_error(
         status_code=429,
         detail="Too many requests",

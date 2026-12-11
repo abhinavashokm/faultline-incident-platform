@@ -13,12 +13,18 @@ from pydantic import (
     field_validator,
 )
 
+from app.core.constants import (
+    MAX_CHANNEL_NAME_LENGTH,
+    RESERVED_WEBHOOK_HEADER_PREFIX,
+    RESERVED_WEBHOOK_HEADERS,
+)
+
 # Standard RFC 5322 simplified email validation pattern
 EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
 
 
 class ChannelCreateFields(BaseModel):
-    name: str = Field(..., min_length=1, max_length=150)
+    name: str = Field(..., min_length=1, max_length=MAX_CHANNEL_NAME_LENGTH)
     enabled: bool = Field(default=True)
 
     @field_validator("name")
@@ -27,8 +33,8 @@ class ChannelCreateFields(BaseModel):
         trimmed = v.strip()
         if not trimmed:
             raise ValueError("Name cannot be empty or whitespace only")
-        if len(trimmed) > 150:
-            raise ValueError("Name must be at most 150 characters")
+        if len(trimmed) > MAX_CHANNEL_NAME_LENGTH:
+            raise ValueError(f"Name must be at most {MAX_CHANNEL_NAME_LENGTH} characters")
         return trimmed
 
 
@@ -72,15 +78,9 @@ class HeaderWebhookAuth(WebhookAuthValue):
     def validate_name(cls, value: str) -> str:
         if not re.fullmatch(r"[A-Za-z0-9-]+", value):
             raise ValueError("Invalid header name")
-        reserved = {
-            "host",
-            "content-length",
-            "content-type",
-            "authorization",
-            "connection",
-            "transfer-encoding",
-        }
-        if value.lower() in reserved or value.lower().startswith("x-faultline-"):
+        if value.lower() in RESERVED_WEBHOOK_HEADERS or value.lower().startswith(
+            RESERVED_WEBHOOK_HEADER_PREFIX
+        ):
             raise ValueError("Reserved header name")
         return value
 

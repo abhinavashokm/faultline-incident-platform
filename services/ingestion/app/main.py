@@ -57,7 +57,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         limit=settings.rate_limit_requests,
         window_seconds=settings.rate_limit_window_seconds,
     )
-    heartbeat_store = RedisHeartbeatStore(redis_client=redis_client)
+    heartbeat_store = RedisHeartbeatStore(
+        redis_client=redis_client,
+        ttl_seconds=settings.heartbeat_ttl_seconds,
+        rate_limit_requests=settings.heartbeat_rate_limit_requests,
+        rate_limit_window_seconds=settings.heartbeat_rate_limit_window_seconds,
+    )
     key_resolver = CachedHttpProjectKeyResolver(
         redis_client=redis_client,
         http_client=http_client,

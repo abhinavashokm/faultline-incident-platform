@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import Settings
 from app.core.config import settings as default_settings
+from app.core.constants import CORS_ALLOW_HEADERS, CORS_EXPOSE_HEADERS, STANDARD_HTTP_METHODS
 from app.core.logging import setup_logging
 from app.middleware.access_log import AccessLogMiddleware
 from app.middleware.rate_limit import (
@@ -134,15 +135,9 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=active_settings.cors_origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
-        allow_headers=[
-            "Authorization",
-            "Content-Type",
-            "X-Request-ID",
-            "X-Faultline-Key",
-            "X-Project-Key",
-        ],
-        expose_headers=["X-Request-ID"],
+        allow_methods=STANDARD_HTTP_METHODS,
+        allow_headers=CORS_ALLOW_HEADERS,
+        expose_headers=CORS_EXPOSE_HEADERS,
     )
     app.add_middleware(AccessLogMiddleware)
     app.add_middleware(RequestIDMiddleware)

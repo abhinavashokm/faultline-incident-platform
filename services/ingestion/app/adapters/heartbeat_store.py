@@ -9,11 +9,11 @@ from redis.commands.core import AsyncScript
 from redis.exceptions import RedisError
 
 from app.adapters.redis_limiter import RATE_LIMIT_LUA
+from app.core.config import settings
+from app.core.constants import HEARTBEAT_SCAN_COUNT
 from app.schemas.heartbeat import SdkHealthResponse, SdkHeartbeatRequest, SdkInstanceInfo
 
 logger = logging.getLogger(__name__)
-
-DEFAULT_HEARTBEAT_TTL_SECONDS = 180
 
 
 class HeartbeatStore(Protocol):
@@ -41,14 +41,24 @@ class RedisHeartbeatStore:
     def __init__(
         self,
         redis_client: redis.Redis,
-        ttl_seconds: int = DEFAULT_HEARTBEAT_TTL_SECONDS,
-        rate_limit_requests: int = 120,
-        rate_limit_window_seconds: int = 60,
+        ttl_seconds: int | None = None,
+        rate_limit_requests: int | None = None,
+        rate_limit_window_seconds: int | None = None,
     ) -> None:
         self.redis = redis_client
-        self.ttl_seconds = ttl_seconds
-        self.rate_limit_requests = rate_limit_requests
-        self.rate_limit_window_seconds = rate_limit_window_seconds
+        self.ttl_seconds = (
+            ttl_seconds if ttl_seconds is not None else settings.heartbeat_ttl_seconds
+        )
+        self.rate_limit_requests = (
+            rate_limit_requests
+            if rate_limit_requests is not None
+            else settings.heartbeat_rate_limit_requests
+        )
+        self.rate_limit_window_seconds = (
+            rate_limit_window_seconds
+            if rate_limit_window_seconds is not None
+            else settings.heartbeat_rate_limit_window_seconds
+        )
         self._script: AsyncScript | None = None
 
     def _get_script(self) -> AsyncScript:
@@ -112,7 +122,9 @@ class RedisHeartbeatStore:
         keys: list[str] = []
         cursor: int | str = 0
         while True:
-            cursor, batch = await self.redis.scan(cursor=cursor, match=pattern, count=100)
+            cursor, batch = await self.redis.scan(
+                cursor=cursor, match=pattern, count=HEARTBEAT_SCAN_COUNT
+            )
             keys.extend(k.decode() if isinstance(k, bytes) else k for k in batch)
             if cursor == 0 or cursor == "0":
                 break
@@ -149,8 +161,10 @@ class RedisHeartbeatStore:
 class FakeHeartbeatStore:
     """In-memory heartbeat store for tests."""
 
-    def __init__(self, ttl_seconds: int = DEFAULT_HEARTBEAT_TTL_SECONDS) -> None:
-        self.ttl_seconds = ttl_seconds
+    def __init__(self, ttl_seconds: int | None = None) -> None:
+        self.ttl_seconds = (
+            ttl_seconds if ttl_seconds is not None else settings.heartbeat_ttl_seconds
+        )
         self.force_block = False
         self._entries: dict[tuple[UUID, UUID, UUID], tuple[SdkInstanceInfo, datetime]] = {}
 

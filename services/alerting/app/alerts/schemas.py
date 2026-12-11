@@ -4,6 +4,13 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.constants import (
+    MAX_ENVIRONMENT_LENGTH,
+    MAX_RULE_NAME_LENGTH,
+    MAX_RULE_TYPE_LENGTH,
+    MAX_SEVERITY_LENGTH,
+)
+
 
 class AlertRuleChannelResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -14,12 +21,12 @@ class AlertRuleChannelResponse(BaseModel):
 
 
 class AlertRuleBase(BaseModel):
-    name: str = Field(..., max_length=150)
-    rule_type: str = Field(..., max_length=50)
+    name: str = Field(..., max_length=MAX_RULE_NAME_LENGTH)
+    rule_type: str = Field(..., max_length=MAX_RULE_TYPE_LENGTH)
     conditions: dict[str, Any] = Field(default_factory=dict)
     recovery_conditions: dict[str, Any] | None = None
-    severity: str = Field(default="warning", max_length=30)
-    environment: str | None = Field(default=None, max_length=100)
+    severity: str = Field(default="warning", max_length=MAX_SEVERITY_LENGTH)
+    environment: str | None = Field(default=None, max_length=MAX_ENVIRONMENT_LENGTH)
     enabled: bool = True
     minimum_event_count: int | None = None
     window_seconds: int | None = None
@@ -31,12 +38,12 @@ class AlertRuleCreate(AlertRuleBase):
 
 
 class AlertRuleUpdate(BaseModel):
-    name: str | None = Field(default=None, max_length=150)
-    rule_type: str | None = Field(default=None, max_length=50)
+    name: str | None = Field(default=None, max_length=MAX_RULE_NAME_LENGTH)
+    rule_type: str | None = Field(default=None, max_length=MAX_RULE_TYPE_LENGTH)
     conditions: dict[str, Any] | None = None
     recovery_conditions: dict[str, Any] | None = None
-    severity: str | None = Field(default=None, max_length=30)
-    environment: str | None = Field(default=None, max_length=100)
+    severity: str | None = Field(default=None, max_length=MAX_SEVERITY_LENGTH)
+    environment: str | None = Field(default=None, max_length=MAX_ENVIRONMENT_LENGTH)
     enabled: bool | None = None
     minimum_event_count: int | None = None
     window_seconds: int | None = None

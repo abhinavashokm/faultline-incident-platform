@@ -6,6 +6,12 @@ from starlette.requests import Request
 from starlette.responses import Response, StreamingResponse
 
 from app.core.config import Settings
+from app.core.constants import (
+    DEFAULT_CLIENT_IP,
+    PRINCIPAL_HEADER_PREFIX,
+    REQUEST_ID_HEADER,
+    STRIPPED_PROXY_HEADERS,
+)
 from app.errors import (
     payload_too_large_response,
     upstream_timeout_response,
@@ -57,16 +63,11 @@ def _filter_request_headers(request: Request, settings: Settings) -> dict[str, s
         key_lower = key.lower()
 
         # 1. Strip hop-by-hop headers, Host, and proxy headers we will set explicitly
-        if key_lower in HOP_BY_HOP_HEADERS or key_lower in (
-            "host",
-            "x-request-id",
-            "x-forwarded-for",
-            "x-forwarded-proto",
-        ):
+        if key_lower in HOP_BY_HOP_HEADERS or key_lower in STRIPPED_PROXY_HEADERS:
             continue
 
         # 2. Strip client-supplied identity headers (anti-spoofing)
-        if key_lower in IDENTITY_HEADERS or key_lower.startswith("x-principal"):
+        if key_lower in IDENTITY_HEADERS or key_lower.startswith(PRINCIPAL_HEADER_PREFIX):
             continue
 
         # Preserve all other headers untouched (including Authorization and SDK key headers)
@@ -75,11 +76,11 @@ def _filter_request_headers(request: Request, settings: Settings) -> dict[str, s
     # Set forwarded and tracing headers
     req_id = getattr(request.state, "request_id", None)
     if req_id:
-        filtered["X-Request-ID"] = req_id
+        filtered[REQUEST_ID_HEADER] = req_id
 
     filtered["X-Forwarded-Proto"] = request.url.scheme
 
-    client_ip = request.client.host if request.client else "127.0.0.1"
+    client_ip = request.client.host if request.client else DEFAULT_CLIENT_IP
     if settings.trust_forwarded_for and "x-forwarded-for" in request.headers:
         filtered["X-Forwarded-For"] = f"{request.headers['x-forwarded-for']}, {client_ip}"
     else:

@@ -6,6 +6,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import User
+from app.core.constants import (
+    WORKSPACE_CREATE_MAX_ATTEMPTS,
+    WORKSPACE_SLUG_MAX_LENGTH,
+    WORKSPACE_SLUG_SUFFIX_BYTES,
+)
 from app.workspaces.models import Workspace, WorkspaceMember
 from app.workspaces.repository import WorkspaceRepository
 
@@ -34,7 +39,7 @@ def slugify(name: str) -> str:
     s = s.strip("-")
     if not s:
         s = "workspace"
-    s = s[:100].rstrip("-")
+    s = s[:WORKSPACE_SLUG_MAX_LENGTH].rstrip("-")
     if not s:
         s = "workspace"
     return s
@@ -45,8 +50,8 @@ def _make_candidate_slug(base_slug: str, is_retry: bool) -> str:
     if not is_retry and base_slug not in RESERVED_SLUGS:
         return base_slug
 
-    suffix = f"-{secrets.token_hex(2)}"
-    max_len = 100 - len(suffix)
+    suffix = f"-{secrets.token_hex(WORKSPACE_SLUG_SUFFIX_BYTES)}"
+    max_len = WORKSPACE_SLUG_MAX_LENGTH - len(suffix)
     prefix = base_slug[:max_len].rstrip("-")
     if not prefix:
         prefix = "workspace"
@@ -61,8 +66,7 @@ async def create_personal_workspace(
     workspace_name = f"{user.full_name}'s workspace"
     base_slug = slugify(workspace_name)
 
-    max_attempts = 5
-    for attempt in range(max_attempts):
+    for attempt in range(WORKSPACE_CREATE_MAX_ATTEMPTS):
         candidate_slug = _make_candidate_slug(base_slug, is_retry=(attempt > 0))
 
         # Check if slug is known to be taken or reserved
@@ -100,5 +104,6 @@ async def create_personal_workspace(
             continue
 
     raise RuntimeError(
-        f"Failed to create personal workspace for user {user.id} after {max_attempts} attempts"
+        f"Failed to create personal workspace for user {user.id} "
+        f"after {WORKSPACE_CREATE_MAX_ATTEMPTS} attempts"
     )

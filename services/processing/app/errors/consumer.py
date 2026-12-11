@@ -2,6 +2,7 @@ import json
 import logging
 from collections.abc import Awaitable, Callable
 
+from app.core.constants import SUPPORTED_ENVELOPE_SCHEMA_VERSION
 from app.errors.schemas import ErrorEventPayload, EventEnvelope
 from app.errors.service import ErrorsService
 from app.messaging.consumer import PermanentError
@@ -28,9 +29,10 @@ def parse_and_validate_message(raw: bytes) -> EventEnvelope[ErrorEventPayload]:
         raise PermanentError("Legacy flat message rejected: missing 'schema_version'")
 
     schema_version = data.get("schema_version")
-    if schema_version != 1:
+    if schema_version != SUPPORTED_ENVELOPE_SCHEMA_VERSION:
         raise PermanentError(
-            f"Unsupported schema_version: {schema_version} (only version 1 is supported)"
+            f"Unsupported schema_version: {schema_version} "
+            f"(only version {SUPPORTED_ENVELOPE_SCHEMA_VERSION} is supported)"
         )
 
     # Required envelope fields

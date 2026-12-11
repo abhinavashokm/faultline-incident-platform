@@ -11,6 +11,11 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from app.core.config import Settings
+from app.core.constants import (
+    DEFAULT_CLIENT_IP,
+    HEALTH_PATH_PREFIX,
+    RATE_LIMIT_REDIS_KEY_PREFIX,
+)
 from app.errors import rate_limit_exceeded_response
 
 logger = logging.getLogger(__name__)
@@ -26,7 +31,7 @@ def get_client_ip(request: Request, trust_forwarded_for: bool) -> str:
                 return first_ip
     if request.client and request.client.host:
         return request.client.host
-    return "127.0.0.1"
+    return DEFAULT_CLIENT_IP
 
 
 class RateLimiter(Protocol):
@@ -99,7 +104,7 @@ class RedisRateLimiter:
     async def check(self, key: str) -> tuple[bool, int]:
         try:
             now = time.time()
-            redis_key = f"gateway:ratelimit:{key}"
+            redis_key = f"{RATE_LIMIT_REDIS_KEY_PREFIX}{key}"
             if self._script is None:
                 self._script = self.redis.register_script(LUA_SLIDING_WINDOW)
             result = await self._script(
@@ -124,7 +129,9 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
         # Exempt health endpoints
-        if request.url.path == "/health" or request.url.path.startswith("/health/"):
+        if request.url.path == HEALTH_PATH_PREFIX or request.url.path.startswith(
+            f"{HEALTH_PATH_PREFIX}/"
+        ):
             return await call_next(request)
 
         limiter = self.limiter or getattr(request.app.state, "rate_limiter", None)

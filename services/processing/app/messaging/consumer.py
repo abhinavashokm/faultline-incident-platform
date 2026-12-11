@@ -35,7 +35,7 @@ async def run_consumer(
             topic,
             bootstrap_servers=bootstrap_servers,
             group_id=group_id,
-            auto_offset_reset="earliest",
+            auto_offset_reset=settings.kafka_auto_offset_reset,
             enable_auto_commit=False,
         )
 
@@ -51,7 +51,9 @@ async def run_consumer(
     try:
         while not stop_event.is_set():
             try:
-                msg = await asyncio.wait_for(consumer.getone(), timeout=1.0)
+                msg = await asyncio.wait_for(
+                    consumer.getone(), timeout=settings.kafka_poll_timeout_seconds
+                )
             except TimeoutError:
                 continue
             except asyncio.CancelledError:
@@ -60,7 +62,7 @@ async def run_consumer(
                 if stop_event.is_set():
                     break
                 logger.error("Error reading from Kafka: %s", exc)
-                await asyncio.sleep(0.5)
+                await asyncio.sleep(settings.kafka_read_error_sleep_seconds)
                 continue
 
             tp = TopicPartition(msg.topic, msg.partition)

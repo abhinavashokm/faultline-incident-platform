@@ -10,6 +10,18 @@ from faultline_events import IssueCreatedEvent, IssueCreatedPayload
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import settings
+from app.core.constants import (
+    MAX_ENVIRONMENT_LENGTH,
+    MAX_ERROR_MESSAGE_LENGTH,
+    MAX_EXCEPTION_TYPE_LENGTH,
+    MAX_HTTP_METHOD_LENGTH,
+    MAX_RELEASE_LENGTH,
+    MAX_ROUTE_TEMPLATE_LENGTH,
+    MAX_SERVICE_LENGTH,
+    MAX_STATUS_CODE_INT16,
+    MAX_USER_HASH_LENGTH,
+    MIN_STATUS_CODE_INT16,
+)
 from app.errors.cursor import (
     decode_event_cursor,
     decode_issue_cursor,
@@ -62,10 +74,10 @@ def normalize_event_type(event_type: str | None) -> str:
 
 
 def scrub_message(msg: str | None) -> str:
-    """Scrub control characters and truncate to 2000 characters."""
+    """Scrub control characters and truncate to MAX_ERROR_MESSAGE_LENGTH characters."""
     raw = msg or ""
     scrubbed = CONTROL_CHAR_PATTERN.sub("", raw)
-    return scrubbed[:2000]
+    return scrubbed[:MAX_ERROR_MESSAGE_LENGTH]
 
 
 def cap_context(context: dict[str, Any] | None, max_bytes: int) -> dict[str, Any]:
@@ -110,7 +122,9 @@ class ErrorsService:
         context = cap_context(payload.context, settings.context_byte_cap)
 
         status_code = payload.status_code
-        if status_code is not None and not (-32768 <= status_code <= 32767):
+        if status_code is not None and not (
+            MIN_STATUS_CODE_INT16 <= status_code <= MAX_STATUS_CODE_INT16
+        ):
             status_code = None
 
         stack_frames_data = [
@@ -144,7 +158,7 @@ class ErrorsService:
                     "fingerprint": fingerprint,
                     "fingerprint_version": FINGERPRINT_VERSION,
                     "title": title,
-                    "exception_type": payload.exception_type[:255]
+                    "exception_type": payload.exception_type[:MAX_EXCEPTION_TYPE_LENGTH]
                     if payload.exception_type
                     else None,
                     "culprit": culprit,
@@ -154,8 +168,12 @@ class ErrorsService:
                     "last_seen_at": payload.occurred_at,
                     "occurrence_count": 0,
                     "affected_users_count": 0,
-                    "first_release": payload.release[:150] if payload.release else None,
-                    "last_release": payload.release[:150] if payload.release else None,
+                    "first_release": payload.release[:MAX_RELEASE_LENGTH]
+                    if payload.release
+                    else None,
+                    "last_release": payload.release[:MAX_RELEASE_LENGTH]
+                    if payload.release
+                    else None,
                 }
                 issue_id, is_new = await repo.upsert_issue(issue_values)
 
@@ -168,20 +186,24 @@ class ErrorsService:
                     "fingerprint": fingerprint,
                     "event_type": event_type,
                     "level": level,
-                    "exception_type": payload.exception_type[:255]
+                    "exception_type": payload.exception_type[:MAX_EXCEPTION_TYPE_LENGTH]
                     if payload.exception_type
                     else None,
                     "message": message,
                     "stack_frames": stack_frames_data,
-                    "service": payload.service[:100] if payload.service else None,
-                    "route_template": payload.route_template[:500]
+                    "service": payload.service[:MAX_SERVICE_LENGTH] if payload.service else None,
+                    "route_template": payload.route_template[:MAX_ROUTE_TEMPLATE_LENGTH]
                     if payload.route_template
                     else None,
-                    "http_method": payload.http_method[:10] if payload.http_method else None,
+                    "http_method": payload.http_method[:MAX_HTTP_METHOD_LENGTH]
+                    if payload.http_method
+                    else None,
                     "status_code": status_code,
-                    "environment": environment[:100] if environment else None,
-                    "release": payload.release[:150] if payload.release else None,
-                    "user_hash": payload.user_hash[:64] if payload.user_hash else None,
+                    "environment": environment[:MAX_ENVIRONMENT_LENGTH] if environment else None,
+                    "release": payload.release[:MAX_RELEASE_LENGTH] if payload.release else None,
+                    "user_hash": payload.user_hash[:MAX_USER_HASH_LENGTH]
+                    if payload.user_hash
+                    else None,
                     "context": context,
                     "occurred_at": payload.occurred_at,
                     "received_at": envelope.received_at,
