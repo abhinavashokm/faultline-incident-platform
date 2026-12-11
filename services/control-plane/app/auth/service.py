@@ -83,6 +83,7 @@ class AuthService:
         payload: SignupRequest,
         background_tasks: BackgroundTasks | None = None,
     ) -> tuple[User, WorkspaceSummary]:
+        """Register a new user, create their personal workspace, and queue an OTP email."""
         raw_code = generate_otp()
         now = datetime.now(UTC)
         expires_at = now + timedelta(seconds=settings.otp_ttl_seconds)
@@ -138,6 +139,7 @@ class AuthService:
         return user, summary
 
     async def _issue_tokens_for_user(self, user: User, now: datetime) -> TokenResponse:
+        """Create a refresh session, opaque refresh token, and RS256 access token for a user."""
         await self.repository.update_last_login(user.id, now)
 
         # Create RefreshSession
@@ -198,6 +200,7 @@ class AuthService:
         )
 
     async def login(self, payload: LoginRequest) -> TokenResponse:
+        """Authenticate a verified active user by email and password and issue tokens."""
         async with self.session.begin():
             user = await self.repository.get_by_email(payload.email)
             if user is None:
@@ -227,6 +230,7 @@ class AuthService:
             return tokens
 
     async def refresh(self, refresh_token: str) -> TokenResponse:
+        """Rotate a valid refresh token within its session and issue a new access token."""
         token_hash = hash_refresh_token(refresh_token)
 
         if not self.session.in_transaction():
@@ -335,6 +339,7 @@ class AuthService:
         )
 
     async def logout(self, refresh_token: str | None) -> None:
+        """Revoke the refresh session associated with the given refresh token, if active."""
         if not refresh_token:
             return
         token_hash = hash_refresh_token(refresh_token)
@@ -347,6 +352,7 @@ class AuthService:
                     logger.info("Session %s revoked on logout", refresh_session.id)
 
     async def update_name(self, user_id: uuid.UUID, full_name: str) -> UpdatedCurrentUserResponse:
+        """Update the full name of an active user."""
         async with self.session.begin():
             user = await self.repository.update_active_user_name(user_id, full_name)
             if user is None:
@@ -359,6 +365,7 @@ class AuthService:
         token_workspace_id: uuid.UUID | None,
         token_role: str | None,
     ) -> CurrentUserResponse:
+        """Return the active user's profile, active workspace context, and memberships."""
         user = await self.repository.get_by_id(user_id)
         if user is None or user.status != "active":
             raise InvalidCredentials("User not found or inactive")
@@ -399,6 +406,7 @@ class AuthService:
         )
 
     async def verify_email(self, payload: VerifyEmailRequest) -> TokenResponse:
+        """Verify a user's email OTP code and issue initial authentication tokens."""
         now = datetime.now(UTC)
         error_to_raise: Exception | None = None
         response: TokenResponse | None = None
@@ -461,6 +469,7 @@ class AuthService:
         payload: ResendVerificationRequest,
         background_tasks: BackgroundTasks | None = None,
     ) -> ResendVerificationResponse:
+        """Generate and queue a new email OTP code while enforcing cooldown and hourly caps."""
         now = datetime.now(UTC)
         raw_code: str | None = None
 
