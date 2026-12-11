@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { Copy, Check, ChevronDown, ChevronRight, Terminal } from "lucide-react";
 
+import { COPY_FEEDBACK_TIMEOUT_MS } from "@/lib/constants";
+
 interface EventMetadataProps {
   environment?: string | null;
   release?: string | null;
@@ -26,7 +28,7 @@ export function EventMetadata({ environment, release, userHash, fingerprint }: E
     if (!fingerprint) return;
     navigator.clipboard.writeText(fingerprint);
     setCopiedFingerprint(true);
-    setTimeout(() => setCopiedFingerprint(false), 2000);
+    setTimeout(() => setCopiedFingerprint(false), COPY_FEEDBACK_TIMEOUT_MS);
   };
 
   return (

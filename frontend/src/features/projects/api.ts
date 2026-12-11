@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client";
+import { DEFAULT_PROJECT_PLATFORM } from "./constants";
 import { CreateProjectFormData } from "./schemas";
 import {
   Project,
@@ -21,7 +22,7 @@ export async function createProjectApi(data: CreateProjectFormData): Promise<Pro
   } = {
     name: data.name,
     slug: data.slug,
-    platform: data.platform || "fastapi",
+    platform: data.platform || DEFAULT_PROJECT_PLATFORM,
   };
 
   if (data.description && data.description.trim()) {

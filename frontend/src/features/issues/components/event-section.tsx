@@ -6,6 +6,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useIssueEventsList, useEventDetail } from "../hooks";
 import { EventList } from "./event-list";
 import { EventDetailPanel } from "./event-detail-panel";
+import { DEFAULT_STALE_TIME_MS } from "@/lib/constants";
+import { DEFAULT_ISSUES_PAGE_SIZE } from "../constants";
 import { getEventDetailApi } from "../api";
 
 interface EventSectionProps {
@@ -32,7 +34,7 @@ export function EventSection({ projectId, issueId }: EventSectionProps) {
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
-  } = useIssueEventsList(projectId, issueId, 25);
+  } = useIssueEventsList(projectId, issueId, DEFAULT_ISSUES_PAGE_SIZE);
 
   // Flatten all items across loaded pages
   const allEvents = useMemo(() => {
@@ -92,7 +94,7 @@ export function EventSection({ projectId, issueId }: EventSectionProps) {
       queryClient.prefetchQuery({
         queryKey: ["event-detail", projectId, issueId, prevId],
         queryFn: () => getEventDetailApi(projectId, issueId, prevId),
-        staleTime: 5 * 60 * 1000,
+        staleTime: DEFAULT_STALE_TIME_MS,
       });
     }
 
@@ -102,7 +104,7 @@ export function EventSection({ projectId, issueId }: EventSectionProps) {
       queryClient.prefetchQuery({
         queryKey: ["event-detail", projectId, issueId, nextId],
         queryFn: () => getEventDetailApi(projectId, issueId, nextId),
-        staleTime: 5 * 60 * 1000,
+        staleTime: DEFAULT_STALE_TIME_MS,
       });
     }
   }, [currentLoadedIndex, allEvents, projectId, issueId, queryClient]);

@@ -1,0 +1,1 @@
+export const WORKSPACE_STALE_TIME_MS = 10 * 60 * 1000;

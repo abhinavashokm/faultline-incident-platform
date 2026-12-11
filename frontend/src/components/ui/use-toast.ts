@@ -1,5 +1,7 @@
 import * as React from "react";
 
+import { TOAST_DURATION_MS, TOAST_LIMIT } from "@/lib/constants";
+
 export type ToastProps = {
   id: string;
   title?: React.ReactNode;
@@ -23,7 +25,7 @@ function dispatch(action: Action) {
   switch (action.type) {
     case "ADD_TOAST":
       memoryState = {
-        toasts: [action.toast, ...memoryState.toasts].slice(0, 3),
+        toasts: [action.toast, ...memoryState.toasts].slice(0, TOAST_LIMIT),
       };
       break;
     case "DISMISS_TOAST":
@@ -46,7 +48,7 @@ export function toast({ title, description, variant = "default" }: Omit<ToastPro
   const timeout = setTimeout(() => {
     dispatch({ type: "DISMISS_TOAST", toastId: id });
     toastTimeouts.delete(id);
-  }, 4000);
+  }, TOAST_DURATION_MS);
 
   toastTimeouts.set(id, timeout);
 }

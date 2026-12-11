@@ -25,6 +25,7 @@ import { AuthErrorAlert } from "@/features/auth/components/auth-error-alert";
 import { useAuth } from "@/features/auth/auth-context";
 import { listProjectsApi } from "@/features/projects/api";
 import { ApiError } from "@/lib/api-client";
+import { env } from "@/lib/env";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -32,13 +33,11 @@ export default function LoginPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [resetSent, setResetSent] = useState(false);
 
-  const isDev = process.env.NODE_ENV === "development";
-
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      email: isDev ? "nishad@example.com" : "",
-      password: isDev ? "passwordA1" : "",
+      email: env.enableDevDefaults ? env.devLoginEmail : "",
+      password: env.enableDevDefaults ? env.devLoginPassword : "",
       remember: false,
     },
   });

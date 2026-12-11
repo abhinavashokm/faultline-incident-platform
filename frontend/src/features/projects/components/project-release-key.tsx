@@ -5,9 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { createReleaseKeyApi, getReleaseKeyApi, rotateReleaseKeyApi } from "../api";
-
-// The Control Plane adds an 11-character prefix to 43 URL-safe characters.
-const RELEASE_TOKEN_LENGTH = 54;
+import { RELEASE_TOKEN_LENGTH } from "../constants";
 
 export function ProjectReleaseKey({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();

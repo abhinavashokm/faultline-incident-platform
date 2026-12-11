@@ -13,6 +13,8 @@ import {
   useProjectTelemetryStatus,
 } from "@/features/projects/hooks";
 import { getPlatformConfig, interpolateSnippets } from "@/features/projects/platform-registry";
+import { COPY_FEEDBACK_TIMEOUT_MS } from "@/lib/constants";
+import { env } from "@/lib/env";
 
 interface ProjectSetupContentProps {
   project: Project;
@@ -27,7 +29,7 @@ export function ProjectSetupContent({ project, actions, footerActions }: Project
 
   // Fetch the real DSN via GET /api/v1/projects/{id}/api-key
   const { data: apiKeyData, isLoading: isKeyLoading } = useProjectApiKey(project.id);
-  const refetchInterval = slowPoll ? 30_000 : 4000;
+  const refetchInterval = slowPoll ? env.sdkSlowPollIntervalMs : env.sdkFastPollIntervalMs;
   const {
     data: sdkHealth,
     isLoading: isHealthLoading,
@@ -68,12 +70,12 @@ export function ProjectSetupContent({ project, actions, footerActions }: Project
     setCopiedSection(section);
     setTimeout(() => {
       setCopiedSection((curr) => (curr === section ? null : curr));
-    }, 2000);
+    }, COPY_FEEDBACK_TIMEOUT_MS);
   };
 
   const maskedDsn = rawDsn
     ? rawDsn.replace(/:\/\/([^@]+)@/, "://••••••••@")
-    : "https://••••••••@ingest.faultline.io/project";
+    : `https://••••••••@${env.ingestDsnHost}/project`;
 
   return (
     <div className="space-y-6">

@@ -10,16 +10,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { NotificationChannel } from "../types";
 import type { UpdateWebhookChannelPayload } from "../api/alertRulesApi";
+import { ALERT_RULE_NAME_MAX_LENGTH, RESERVED_WEBHOOK_HEADERS_REGEX } from "../constants";
 
-const reservedHeaders =
-  /^(?:host$|content-length$|content-type$|authorization$|connection$|transfer-encoding$|x-faultline-)/i;
+const reservedHeaders = RESERVED_WEBHOOK_HEADERS_REGEX;
 
 const webhookSchema = z.object({
   name: z
     .string()
     .trim()
     .min(1, "Channel name is required.")
-    .max(150, "Use 150 characters or fewer."),
+    .max(ALERT_RULE_NAME_MAX_LENGTH, `Use ${ALERT_RULE_NAME_MAX_LENGTH} characters or fewer.`),
   url: z
     .string()
     .trim()

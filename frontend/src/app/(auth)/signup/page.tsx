@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/form";
 import { signupSchema, SignupFormData } from "@/features/auth/schemas";
 import { useSignup } from "@/features/auth/hooks";
+import { env } from "@/lib/env";
 import { AuthErrorAlert } from "@/features/auth/components/auth-error-alert";
 
 export default function SignupPage() {
@@ -32,10 +33,10 @@ export default function SignupPage() {
   const form = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
-      name: "Demo Developer",
-      email: "nishad@example.com",
-      password: "passwordA1",
-      confirmPassword: "passwordA1",
+      name: "",
+      email: env.enableDevDefaults ? env.devLoginEmail : "",
+      password: env.enableDevDefaults ? env.devLoginPassword : "",
+      confirmPassword: env.enableDevDefaults ? env.devLoginPassword : "",
     },
     mode: "onChange",
   });

@@ -18,16 +18,17 @@ import { KpiCardsSection } from "@/features/performance/components/kpi-cards-sec
 import { TimeseriesChartsSection } from "@/features/performance/components/timeseries-charts-section";
 import { EndpointsTableSection } from "@/features/performance/components/endpoints-table-section";
 
-// Helper to compute pinned ISO 8601 UTC times for presets
+import {
+  DEFAULT_PERFORMANCE_RANGE,
+  MAX_PERFORMANCE_RANGE_DAYS,
+  PERFORMANCE_PRESET_HOURS,
+} from "@/features/performance/constants";
 function computePresetTimes(preset: PresetRange): { from: string; to: string } {
   const now = new Date();
   const to = now.toISOString();
 
-  let diffHours = 24;
-  if (preset === "1h") diffHours = 1;
-  else if (preset === "6h") diffHours = 6;
-  else if (preset === "24h") diffHours = 24;
-  else if (preset === "7d") diffHours = 24 * 7;
+  const diffHours =
+    preset === "custom" ? PERFORMANCE_PRESET_HOURS["24h"] : PERFORMANCE_PRESET_HOURS[preset];
 
   const fromDate = new Date(now.getTime() - diffHours * 60 * 60 * 1000);
   return { from: fromDate.toISOString(), to };
@@ -54,7 +55,7 @@ function PerformanceOverviewContent() {
   const projectId = currentProject?.id || "";
 
   // Read URL search params
-  const initialPreset = (searchParams?.get("range") as PresetRange) || "24h";
+  const initialPreset = (searchParams?.get("range") as PresetRange) || DEFAULT_PERFORMANCE_RANGE;
   const initialEnv = searchParams?.get("environment") || "";
   const initialRel = searchParams?.get("release") || "";
 
@@ -84,7 +85,8 @@ function PerformanceOverviewContent() {
     if (isNaN(fromMs) || isNaN(toMs)) return "Invalid date format";
     if (fromMs >= toMs) return "Start time must be before end time";
     const diffDays = (toMs - fromMs) / (1000 * 60 * 60 * 24);
-    if (diffDays > 7) return "Time range must not exceed 7 days";
+    if (diffDays > MAX_PERFORMANCE_RANGE_DAYS)
+      return `Time range must not exceed ${MAX_PERFORMANCE_RANGE_DAYS} days`;
     return null;
   }, [customFrom, customTo]);
 

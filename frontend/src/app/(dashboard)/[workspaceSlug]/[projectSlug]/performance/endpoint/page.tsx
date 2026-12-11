@@ -21,16 +21,18 @@ import { TimeseriesChartsSection } from "@/features/performance/components/times
 import { LatencyHistogram } from "@/features/performance/components/latency-histogram";
 import { StatusBreakdown } from "@/features/performance/components/status-breakdown";
 import { ReleaseComparisonTable } from "@/features/performance/components/release-comparison-table";
+import {
+  DEFAULT_PERFORMANCE_RANGE,
+  MAX_PERFORMANCE_RANGE_DAYS,
+  PERFORMANCE_PRESET_HOURS,
+} from "@/features/performance/constants";
 
 function computePresetTimes(preset: PresetRange): { from: string; to: string } {
   const now = new Date();
   const to = now.toISOString();
 
-  let diffHours = 24;
-  if (preset === "1h") diffHours = 1;
-  else if (preset === "6h") diffHours = 6;
-  else if (preset === "24h") diffHours = 24;
-  else if (preset === "7d") diffHours = 24 * 7;
+  const diffHours =
+    preset === "custom" ? PERFORMANCE_PRESET_HOURS["24h"] : PERFORMANCE_PRESET_HOURS[preset];
 
   const fromDate = new Date(now.getTime() - diffHours * 60 * 60 * 1000);
   return { from: fromDate.toISOString(), to };
@@ -49,7 +51,7 @@ function EndpointDetailContent() {
   const methodParam = searchParams?.get("method");
 
   // Read URL filters & carry-over state
-  const initialPreset = (searchParams?.get("range") as PresetRange) || "24h";
+  const initialPreset = (searchParams?.get("range") as PresetRange) || DEFAULT_PERFORMANCE_RANGE;
   const initialEnv = searchParams?.get("environment") || "";
   const initialRel = searchParams?.get("release") || "";
 
@@ -78,7 +80,8 @@ function EndpointDetailContent() {
     if (isNaN(fromMs) || isNaN(toMs)) return "Invalid date format";
     if (fromMs >= toMs) return "Start time must be before end time";
     const diffDays = (toMs - fromMs) / (1000 * 60 * 60 * 24);
-    if (diffDays > 7) return "Time range must not exceed 7 days";
+    if (diffDays > MAX_PERFORMANCE_RANGE_DAYS)
+      return `Time range must not exceed ${MAX_PERFORMANCE_RANGE_DAYS} days`;
     return null;
   }, [customFrom, customTo]);
 

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { IssuePicker, type SelectedIssue } from "@/features/incidents/issue-picker";
+import { DEFAULT_INCIDENT_SEVERITY, INCIDENT_TITLE_MAX_LENGTH } from "./constants";
 
 const severities: { value: string; label: string; description: string }[] = [
   { value: "critical", label: "P0 · Critical", description: "Widespread outage or data loss" },
@@ -48,7 +49,7 @@ export function IncidentForm({
   onSubmit,
 }: IncidentFormProps) {
   const [title, setTitle] = useState(initialValues?.title ?? "");
-  const [severity, setSeverity] = useState(initialValues?.severity ?? "medium");
+  const [severity, setSeverity] = useState(initialValues?.severity ?? DEFAULT_INCIDENT_SEVERITY);
   const [description, setDescription] = useState(initialValues?.description ?? "");
   const [selectedIssues, setSelectedIssues] = useState(initialValues?.relatedIssues ?? []);
   const originalSeverity = initialValues?.severity;
@@ -96,7 +97,7 @@ export function IncidentForm({
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder="e.g. Payment processing failures after deployment"
-                maxLength={255}
+                maxLength={INCIDENT_TITLE_MAX_LENGTH}
                 required
                 className="bg-canvas"
               />

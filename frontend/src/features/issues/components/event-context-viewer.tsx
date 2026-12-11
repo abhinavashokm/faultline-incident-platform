@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { ChevronDown, ChevronRight, Braces, Copy, Check } from "lucide-react";
 
+import { COPY_FEEDBACK_TIMEOUT_MS } from "@/lib/constants";
+
 interface EventContextViewerProps {
   context?: Record<string, unknown> | null;
 }
@@ -20,7 +22,7 @@ export function EventContextViewer({ context }: EventContextViewerProps) {
   const handleCopy = () => {
     navigator.clipboard.writeText(jsonString);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setTimeout(() => setCopied(false), COPY_FEEDBACK_TIMEOUT_MS);
   };
 
   return (

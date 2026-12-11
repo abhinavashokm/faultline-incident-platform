@@ -9,6 +9,7 @@ import {
 } from "./api";
 import { LoginFormData, SignupFormData, VerifyOtpFormData } from "./schemas";
 import { useAuth } from "./auth-context";
+import { DEFAULT_STALE_TIME_MS } from "@/lib/constants";
 
 export function useLogin() {
   return useMutation({
@@ -42,7 +43,7 @@ export function useCurrentUser() {
   return useQuery({
     queryKey: currentUserQueryKey,
     queryFn: fetchCurrentUserApi,
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    staleTime: DEFAULT_STALE_TIME_MS,
     enabled: isReady && isAuthenticated,
   });
 }

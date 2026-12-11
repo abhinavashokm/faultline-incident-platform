@@ -15,6 +15,12 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { EndpointMetricItem, PerformanceEndpointsResponse } from "../types";
+import {
+  DEFAULT_ENDPOINTS_PAGE_SIZE,
+  ENDPOINTS_PAGE_SIZE_OPTIONS,
+  ERROR_RATE_HIGHLIGHT_THRESHOLD,
+  MAX_ENDPOINTS_LIMIT,
+} from "../constants";
 
 interface EndpointsTableSectionProps {
   data?: PerformanceEndpointsResponse;
@@ -76,7 +82,7 @@ export function EndpointsTableSection({
   const [search, setSearch] = useState("");
   const [sortCol, setSortCol] = useState<SortColumn>("p95_ms");
   const [sortDir, setSortDir] = useState<SortDirection>("desc");
-  const [pageSize, setPageSize] = useState<number>(25);
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_ENDPOINTS_PAGE_SIZE);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
   // Sorting handler
@@ -201,7 +207,10 @@ export function EndpointsTableSection({
       {data?.truncated && (
         <div className="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-900/60 px-4 py-2.5 flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-          <span>Showing top 500 of {data.total} endpoints (sorted by p95 latency descending)</span>
+          <span>
+            Showing top {MAX_ENDPOINTS_LIMIT} of {data.total} endpoints (sorted by p95 latency
+            descending)
+          </span>
         </div>
       )}
 
@@ -329,7 +338,9 @@ export function EndpointsTableSection({
                   </td>
                   <td
                     className={`py-3 px-4 text-right tabular-nums ${
-                      item.error_rate > 1 ? "text-error font-medium" : "text-text-primary"
+                      item.error_rate > ERROR_RATE_HIGHLIGHT_THRESHOLD
+                        ? "text-error font-medium"
+                        : "text-text-primary"
                     }`}
                   >
                     {item.error_rate.toFixed(2)}%
@@ -372,9 +383,11 @@ export function EndpointsTableSection({
               }}
               className="bg-surface-container-low border border-border rounded-md py-1 px-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
             >
-              <option value="10">10</option>
-              <option value="25">25</option>
-              <option value="50">50</option>
+              {ENDPOINTS_PAGE_SIZE_OPTIONS.map((option) => (
+                <option key={option} value={String(option)}>
+                  {option}
+                </option>
+              ))}
             </select>
           </div>
 

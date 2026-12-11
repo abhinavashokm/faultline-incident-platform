@@ -11,6 +11,7 @@ import { getIncident, incidentsQueryKey, updateIncidentDetails } from "@/feature
 import { IncidentForm, type IncidentFormValues } from "@/features/incidents/incident-form";
 import { useProjectBySlug } from "@/features/projects/hooks";
 import { ApiError } from "@/lib/api-client";
+import { INCIDENT_DETAIL_MAX_RETRIES } from "@/lib/constants";
 
 type Incident = Awaited<ReturnType<typeof getIncident>>;
 
@@ -78,7 +79,8 @@ export default function EditIncidentPage({
   const detail = useQuery({
     queryKey: ["incident-detail", projectId, incidentId],
     queryFn: projectId ? ({ signal }) => getIncident(projectId, incidentId, signal) : skipToken,
-    retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status < 500),
+    retry: (count, error) =>
+      count < INCIDENT_DETAIL_MAX_RETRIES && !(error instanceof ApiError && error.status < 500),
   });
   const unavailable = detail.error instanceof ApiError && [403, 404].includes(detail.error.status);
 

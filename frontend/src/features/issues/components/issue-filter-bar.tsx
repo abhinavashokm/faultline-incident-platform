@@ -3,6 +3,7 @@
 import React from "react";
 import { Search, Filter } from "lucide-react";
 import { IssueStatus, IssueFilterParams } from "../types";
+import { DEFAULT_ISSUE_TIME_RANGE } from "../constants";
 import {
   Select,
   SelectContent,
@@ -59,7 +60,7 @@ export function IssueFilterBar({
         {/* Time Range Filter */}
         <div className="w-28">
           <Select
-            value={filters.timeRange || "24h"}
+            value={filters.timeRange || DEFAULT_ISSUE_TIME_RANGE}
             onValueChange={(val) =>
               onFilterChange({ timeRange: val as IssueFilterParams["timeRange"] })
             }

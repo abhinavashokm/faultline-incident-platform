@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { ALERT_RULE_NAME_MAX_LENGTH } from "./constants";
+
 export type AlertSeverity = "info" | "warning" | "critical";
 
 export type RuleType = "new_issue";
@@ -53,7 +55,10 @@ export const createAlertRuleSchema = z.object({
     .string()
     .trim()
     .min(1, "Name is required")
-    .max(150, "Name must not exceed 150 characters"),
+    .max(
+      ALERT_RULE_NAME_MAX_LENGTH,
+      `Name must not exceed ${ALERT_RULE_NAME_MAX_LENGTH} characters`,
+    ),
   rule_type: z.literal("new_issue").default("new_issue"),
   channel_ids: z
     .array(z.string().uuid("Invalid channel identifier"))

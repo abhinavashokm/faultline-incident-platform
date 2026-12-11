@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/use-toast";
 import { useAuth } from "@/features/auth/auth-context";
+import { PROFILE_FULL_NAME_MAX_LENGTH } from "@/features/auth/constants";
 import { useCurrentUser, useUpdateCurrentUserName } from "@/features/auth/hooks";
 import type { CurrentUserResponse } from "@/features/auth/types";
 
@@ -40,7 +41,7 @@ function PersonalInformationForm({ user }: { user: CurrentUserResponse }) {
             autoComplete="name"
             value={name}
             onChange={(event) => setDraft(event.target.value)}
-            maxLength={255}
+            maxLength={PROFILE_FULL_NAME_MAX_LENGTH}
             required
           />
         </div>

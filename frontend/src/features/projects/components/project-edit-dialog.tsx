@@ -18,6 +18,7 @@ import {
 import { toast } from "@/components/ui/use-toast";
 import { AuthErrorAlert } from "@/features/auth/components/auth-error-alert";
 import { useUpdateProject } from "../hooks";
+import { PROJECT_EDIT_NAME_MAX_LENGTH } from "../constants";
 import { editProjectSchema, type EditProjectFormData } from "../schemas";
 import type { Project, ProjectUpdate } from "../types";
 
@@ -96,7 +97,7 @@ export function ProjectEditDialog({ project }: { project: Project }) {
                       <Input
                         {...field}
                         autoComplete="off"
-                        maxLength={150}
+                        maxLength={PROJECT_EDIT_NAME_MAX_LENGTH}
                         disabled={update.isPending}
                       />
                     </FormControl>

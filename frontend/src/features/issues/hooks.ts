@@ -7,6 +7,8 @@ import {
   updateIssueStatusApi,
   bulkUpdateIssueStatusApi,
 } from "./api";
+import { DEFAULT_STALE_TIME_MS } from "@/lib/constants";
+import { DEFAULT_ISSUES_PAGE_SIZE } from "./constants";
 import { IssueFilterParams, IssueStatus, EventListResponse, EventDetail } from "./types";
 
 export function useIssuesList(projectId?: string, filters: IssueFilterParams = {}) {
@@ -25,7 +27,11 @@ export function useIssueDetail(projectId?: string, issueId?: string) {
   });
 }
 
-export function useIssueEventsList(projectId?: string, issueId?: string, limit: number = 25) {
+export function useIssueEventsList(
+  projectId?: string,
+  issueId?: string,
+  limit: number = DEFAULT_ISSUES_PAGE_SIZE,
+) {
   return useInfiniteQuery<EventListResponse>({
     queryKey: ["issue-events", projectId, issueId, limit],
     queryFn: ({ pageParam }) =>
@@ -45,7 +51,7 @@ export function useEventDetail(projectId?: string, issueId?: string, eventId?: s
     queryKey: ["event-detail", projectId, issueId, eventId],
     queryFn: () => getEventDetailApi(projectId!, issueId!, eventId!),
     enabled: Boolean(projectId && issueId && eventId),
-    staleTime: 5 * 60 * 1000,
+    staleTime: DEFAULT_STALE_TIME_MS,
   });
 }
 

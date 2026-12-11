@@ -17,13 +17,14 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { IssueFilterBar } from "@/features/issues/components/issue-filter-bar";
 import { IssueTable } from "@/features/issues/components/issue-table";
 import { useIssuesList, useBulkUpdateIssueStatus } from "@/features/issues/hooks";
+import { DEFAULT_ISSUE_STATUS, DEFAULT_ISSUES_PAGE_SIZE } from "@/features/issues/constants";
 import { IssueFilterParams, IssueStatus } from "@/features/issues/types";
 import { useProjectBySlug } from "@/features/projects/hooks";
 import { ProjectNotFound } from "@/features/projects/components/project-not-found";
 
 export default function IssuesListPage() {
   const params = useParams();
-  const workspaceSlug = (params.workspaceSlug as string) || "acme-cloud";
+  const workspaceSlug = (params.workspaceSlug as string) || "";
   const projectSlug = (params.projectSlug as string) || "";
 
   const {
@@ -34,8 +35,8 @@ export default function IssuesListPage() {
   } = useProjectBySlug(projectSlug);
 
   const [filters, setFilters] = useState<IssueFilterParams>({
-    status: "unresolved",
-    limit: 25,
+    status: DEFAULT_ISSUE_STATUS,
+    limit: DEFAULT_ISSUES_PAGE_SIZE,
   });
 
   // Cursor pagination state: stack of previous cursors for backwards navigation

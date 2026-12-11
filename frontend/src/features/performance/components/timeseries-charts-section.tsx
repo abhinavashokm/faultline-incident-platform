@@ -4,6 +4,7 @@ import React from "react";
 import { AlertCircle, RefreshCw, BarChart2 } from "lucide-react";
 import { TimeseriesChart } from "./timeseries-chart";
 import { PerformanceTimeseries } from "../types";
+import { PERFORMANCE_INTERVAL_SECONDS } from "../constants";
 
 interface TimeseriesChartsSectionProps {
   data?: PerformanceTimeseries;
@@ -83,7 +84,7 @@ export function TimeseriesChartsSection({
     );
   }
 
-  const intervalSeconds = data?.interval_seconds || 60;
+  const intervalSeconds = data?.interval_seconds || PERFORMANCE_INTERVAL_SECONDS.ONE_MINUTE;
 
   // Calculate summaries for header labels
   const totalRequests = points.reduce((acc, p) => acc + (p.requests || 0), 0);

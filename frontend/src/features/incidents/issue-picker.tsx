@@ -8,6 +8,8 @@ import { badgeVariants } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { listIssuesApi } from "@/features/issues/api";
+import { SEARCH_DEBOUNCE_MS } from "@/lib/constants";
+import { ISSUE_PICKER_PAGE_SIZE, ISSUE_SEARCH_MAX_LENGTH } from "./constants";
 import type { IssueListItem } from "@/features/issues/types";
 import { cn } from "@/lib/utils";
 
@@ -34,13 +36,14 @@ export function IssuePicker({ projectId, selected, onChange }: IssuePickerProps)
   const status = search || showAll ? undefined : "unresolved";
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setSearch(input.trim()), 300);
+    const timer = window.setTimeout(() => setSearch(input.trim()), SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
   }, [input]);
 
   const query = useQuery({
     queryKey: ["incident-issue-picker", projectId, search, status, cursor],
-    queryFn: ({ signal }) => listIssuesApi(projectId, { limit: 5, search, status, cursor }, signal),
+    queryFn: ({ signal }) =>
+      listIssuesApi(projectId, { limit: ISSUE_PICKER_PAGE_SIZE, search, status, cursor }, signal),
     enabled: !waitingForSearch,
   });
 
@@ -71,7 +74,7 @@ export function IssuePicker({ projectId, selected, onChange }: IssuePickerProps)
             autoComplete="off"
             placeholder="Search issues by title…"
             value={input}
-            maxLength={500}
+            maxLength={ISSUE_SEARCH_MAX_LENGTH}
             className="bg-canvas pl-9"
             onChange={(event) => {
               if (event.target.value.trim() !== input.trim()) setCursors([]);

@@ -12,16 +12,21 @@ import { useVerifyEmail, useResendOtp } from "@/features/auth/hooks";
 import { AuthErrorAlert } from "@/features/auth/components/auth-error-alert";
 import { useAuth } from "@/features/auth/auth-context";
 import { listProjectsApi } from "@/features/projects/api";
+import {
+  OTP_CODE_LENGTH,
+  OTP_RESEND_COOLDOWN_SECONDS,
+  OTP_TIMER_INTERVAL_MS,
+} from "@/features/auth/constants";
 
 function VerifyEmailContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const emailParam = searchParams.get("email") || "elena@faultline.io";
+  const emailParam = searchParams.get("email") || "";
 
-  const [otp, setOtp] = useState<string[]>(["", "", "", "", "", ""]);
+  const [otp, setOtp] = useState<string[]>(() => Array(OTP_CODE_LENGTH).fill(""));
   const [formError, setFormError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [cooldown, setCooldown] = useState<number>(30);
+  const [cooldown, setCooldown] = useState<number>(OTP_RESEND_COOLDOWN_SECONDS);
 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -51,7 +56,7 @@ function VerifyEmailContent() {
     if (cooldown <= 0) return;
     const interval = setInterval(() => {
       setCooldown((prev) => prev - 1);
-    }, 1000);
+    }, OTP_TIMER_INTERVAL_MS);
     return () => clearInterval(interval);
   }, [cooldown]);
 
@@ -64,7 +69,7 @@ function VerifyEmailContent() {
     setOtp(newOtp);
     setFormError(null);
 
-    if (cleanVal && index < 5) {
+    if (cleanVal && index < OTP_CODE_LENGTH - 1) {
       inputRefs.current[index + 1]?.focus();
     }
   };
@@ -76,7 +81,7 @@ function VerifyEmailContent() {
       }
     } else if (e.key === "ArrowLeft" && index > 0) {
       inputRefs.current[index - 1]?.focus();
-    } else if (e.key === "ArrowRight" && index < 5) {
+    } else if (e.key === "ArrowRight" && index < OTP_CODE_LENGTH - 1) {
       inputRefs.current[index + 1]?.focus();
     }
   };
@@ -86,7 +91,7 @@ function VerifyEmailContent() {
     const pastedData = e.clipboardData.getData("text").trim().replace(/\D/g, "");
     if (!pastedData) return;
 
-    const digits = pastedData.slice(0, 6).split("");
+    const digits = pastedData.slice(0, OTP_CODE_LENGTH).split("");
     const newOtp = [...otp];
     digits.forEach((d, i) => {
       newOtp[i] = d;
@@ -94,14 +99,14 @@ function VerifyEmailContent() {
     setOtp(newOtp);
     setFormError(null);
 
-    const nextFocusIndex = Math.min(digits.length, 5);
+    const nextFocusIndex = Math.min(digits.length, OTP_CODE_LENGTH - 1);
     inputRefs.current[nextFocusIndex]?.focus();
   };
 
   const handleVerify = () => {
     const code = otp.join("");
-    if (code.length !== 6) {
-      setFormError("Please enter all 6 digits of the verification code.");
+    if (code.length !== OTP_CODE_LENGTH) {
+      setFormError(`Please enter all ${OTP_CODE_LENGTH} digits of the verification code.`);
       return;
     }
 
@@ -140,7 +145,7 @@ function VerifyEmailContent() {
 
     resendOtp(emailParam, {
       onSuccess: (data) => {
-        setCooldown(30);
+        setCooldown(OTP_RESEND_COOLDOWN_SECONDS);
         setSuccessMsg(data.message || "A new verification code has been dispatched to your email.");
       },
       onError: (err: any) => {
@@ -201,7 +206,7 @@ function VerifyEmailContent() {
         <Button
           onClick={handleVerify}
           className="w-full h-10 gap-2 mb-4"
-          disabled={isPending || otp.join("").length !== 6}
+          disabled={isPending || otp.join("").length !== OTP_CODE_LENGTH}
         >
           {isPending ? (
             <>

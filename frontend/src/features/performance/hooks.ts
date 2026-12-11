@@ -1,6 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { DEFAULT_STALE_TIME_MS } from "@/lib/constants";
+import { PERFORMANCE_METRICS_STALE_TIME_MS } from "./constants";
 import { getFilters, getSummary, getTimeseries, getEndpoints, getEndpointDetail } from "./api";
 import { PerformanceQueryParams } from "./types";
 
@@ -22,7 +24,7 @@ export function usePerformanceFilters(projectId: string) {
     queryKey: performanceQueryKeys.filters(projectId),
     queryFn: () => getFilters(projectId),
     enabled: Boolean(projectId),
-    staleTime: 5 * 60 * 1000,
+    staleTime: DEFAULT_STALE_TIME_MS,
   });
 }
 
@@ -35,7 +37,7 @@ export function usePerformanceSummary(
     queryKey: performanceQueryKeys.summary(projectId, params),
     queryFn: () => getSummary(projectId, params),
     enabled: Boolean(projectId) && enabled,
-    staleTime: 30 * 1000,
+    staleTime: PERFORMANCE_METRICS_STALE_TIME_MS,
   });
 }
 
@@ -48,7 +50,7 @@ export function usePerformanceTimeseries(
     queryKey: performanceQueryKeys.timeseries(projectId, params),
     queryFn: () => getTimeseries(projectId, params),
     enabled: Boolean(projectId) && enabled,
-    staleTime: 30 * 1000,
+    staleTime: PERFORMANCE_METRICS_STALE_TIME_MS,
   });
 }
 
@@ -61,7 +63,7 @@ export function usePerformanceEndpoints(
     queryKey: performanceQueryKeys.endpoints(projectId, params),
     queryFn: () => getEndpoints(projectId, params),
     enabled: Boolean(projectId) && enabled,
-    staleTime: 30 * 1000,
+    staleTime: PERFORMANCE_METRICS_STALE_TIME_MS,
   });
 }
 
@@ -74,6 +76,6 @@ export function usePerformanceEndpointDetail(
     queryKey: performanceQueryKeys.endpointDetail(projectId, params),
     queryFn: () => getEndpointDetail(projectId, params),
     enabled: Boolean(projectId) && Boolean(params.route) && Boolean(params.method) && enabled,
-    staleTime: 30 * 1000,
+    staleTime: PERFORMANCE_METRICS_STALE_TIME_MS,
   });
 }

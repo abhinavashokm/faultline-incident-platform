@@ -28,10 +28,11 @@ import { EventSection } from "@/features/issues/components/event-section";
 import { useIssueDetail, useUpdateIssueStatus } from "@/features/issues/hooks";
 import { useProjectBySlug } from "@/features/projects/hooks";
 import { ProjectNotFound } from "@/features/projects/components/project-not-found";
+import { COPY_FEEDBACK_TIMEOUT_MS } from "@/lib/constants";
 
 export default function IssueDetailPage() {
   const params = useParams();
-  const workspaceSlug = (params.workspaceSlug as string) || "acme-cloud";
+  const workspaceSlug = (params.workspaceSlug as string) || "";
   const projectSlug = (params.projectSlug as string) || "";
   const issueId = params.issueId as string;
 
@@ -62,7 +63,7 @@ export default function IssueDetailPage() {
   const handleCopyFingerprint = (fingerprint: string) => {
     navigator.clipboard.writeText(fingerprint);
     setCopiedFingerprint(true);
-    setTimeout(() => setCopiedFingerprint(false), 2000);
+    setTimeout(() => setCopiedFingerprint(false), COPY_FEEDBACK_TIMEOUT_MS);
   };
 
   const handleResolve = () => {

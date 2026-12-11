@@ -1,4 +1,5 @@
 import { apiClient, ApiError } from "@/lib/api-client";
+import { PERFORMANCE_INTERVAL_SECONDS, PERFORMANCE_INTERVAL_THRESHOLD_HOURS } from "./constants";
 import {
   PerformanceFilterOptions,
   PerformanceSummary,
@@ -14,10 +15,16 @@ export function getRecommendedIntervalSeconds(fromIso: string, toIso: string): n
   const toMs = new Date(toIso).getTime();
   const diffHours = Math.max(0, (toMs - fromMs) / (1000 * 60 * 60));
 
-  if (diffHours <= 2) return 60; // <= 2h -> 60s
-  if (diffHours <= 12) return 300; // <= 12h -> 300s (5m)
-  if (diffHours <= 48) return 900; // <= 2d -> 900s (15m)
-  return 3600; // > 2d -> 3600s (1h)
+  if (diffHours <= PERFORMANCE_INTERVAL_THRESHOLD_HOURS.SHORT) {
+    return PERFORMANCE_INTERVAL_SECONDS.ONE_MINUTE;
+  }
+  if (diffHours <= PERFORMANCE_INTERVAL_THRESHOLD_HOURS.MEDIUM) {
+    return PERFORMANCE_INTERVAL_SECONDS.FIVE_MINUTES;
+  }
+  if (diffHours <= PERFORMANCE_INTERVAL_THRESHOLD_HOURS.LONG) {
+    return PERFORMANCE_INTERVAL_SECONDS.FIFTEEN_MINUTES;
+  }
+  return PERFORMANCE_INTERVAL_SECONDS.ONE_HOUR;
 }
 
 /**

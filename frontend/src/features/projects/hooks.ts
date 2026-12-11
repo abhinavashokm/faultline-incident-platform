@@ -13,6 +13,8 @@ import {
 import { CreateProjectFormData } from "./schemas";
 import { Project, ProjectApiKeyResponse, ProjectUpdate } from "./types";
 import { useAuth } from "@/features/auth/auth-context";
+import { DEFAULT_STALE_TIME_MS } from "@/lib/constants";
+import { env } from "@/lib/env";
 
 export function useListProjects() {
   const { isAuthenticated, isReady } = useAuth();
@@ -21,7 +23,7 @@ export function useListProjects() {
     queryKey: ["projects"],
     queryFn: listProjectsApi,
     enabled: isReady && isAuthenticated,
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    staleTime: DEFAULT_STALE_TIME_MS,
   });
 }
 
@@ -62,7 +64,7 @@ export function useProjectApiKey(projectId?: string) {
     queryKey: ["project-api-key", projectId],
     queryFn: () => getProjectApiKeyApi(projectId!),
     enabled: Boolean(projectId),
-    staleTime: 1000 * 60 * 5,
+    staleTime: DEFAULT_STALE_TIME_MS,
   });
 }
 
@@ -160,7 +162,7 @@ export function useProjectTelemetryStatus(projectId?: string, options?: PollingO
     queryKey: ["project-telemetry-status", projectId],
     queryFn: ({ signal }) => getProjectTelemetryStatusApi(projectId!, signal),
     enabled: isReady && isAuthenticated && Boolean(projectId),
-    refetchInterval: options?.refetchInterval ?? 30_000,
+    refetchInterval: options?.refetchInterval ?? env.sdkSlowPollIntervalMs,
   });
 }
 
@@ -171,6 +173,6 @@ export function useProjectSdkHealth(projectId?: string, options?: PollingOptions
     queryKey: ["project-sdk-health", projectId],
     queryFn: ({ signal }) => getProjectSdkHealthApi(projectId!, signal),
     enabled: isReady && isAuthenticated && Boolean(projectId),
-    refetchInterval: options?.refetchInterval ?? 30_000,
+    refetchInterval: options?.refetchInterval ?? env.sdkSlowPollIntervalMs,
   });
 }

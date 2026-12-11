@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Copy, Check, ChevronLeft, ChevronRight } from "lucide-react";
 
+import { COPY_FEEDBACK_TIMEOUT_MS } from "@/lib/constants";
+
 interface EventHeaderProps {
   event: EventDetail;
   currentIndex: number | null; // 1-based index if in list
@@ -32,7 +34,7 @@ export function EventHeader({
   const handleCopyId = () => {
     navigator.clipboard.writeText(event.id);
     setCopiedId(true);
-    setTimeout(() => setCopiedId(false), 2000);
+    setTimeout(() => setCopiedId(false), COPY_FEEDBACK_TIMEOUT_MS);
   };
 
   const occurredDate = new Date(event.occurredAt).toLocaleString();

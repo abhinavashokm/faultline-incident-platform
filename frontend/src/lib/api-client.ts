@@ -1,3 +1,5 @@
+import { AUTH_ENDPOINTS, DEFAULT_API_DELAY_MS, PUBLIC_AUTH_PATHS } from "./constants";
+import { env } from "./env";
 import { keysToCamel, keysToSnake, camelToSnakeCase } from "./utils";
 
 export class ApiError extends Error {
@@ -25,7 +27,7 @@ interface RequestOptions extends RequestInit {
   transformCase?: boolean;
 }
 
-export async function delay(ms: number = 300): Promise<void> {
+export async function delay(ms: number = DEFAULT_API_DELAY_MS): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
@@ -67,7 +69,7 @@ export function setRefreshFailureHandler(handler: () => void): void {
   _onRefreshFailure = handler;
 }
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_BASE_URL = env.apiUrl;
 
 function buildUrl(path: string): string {
   if (path.startsWith("http://") || path.startsWith("https://")) {
@@ -111,7 +113,7 @@ export async function refreshAccessToken(): Promise<string> {
 
   _refreshPromise = (async () => {
     try {
-      const response = await fetch(buildUrl("/api/v1/auth/refresh"), {
+      const response = await fetch(buildUrl(AUTH_ENDPOINTS.REFRESH), {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -165,13 +167,7 @@ async function handleResponse<T>(response: Response, transformCase: boolean = tr
 }
 
 function isAuthEndpoint(path: string): boolean {
-  return (
-    path.includes("/api/v1/auth/login") ||
-    path.includes("/api/v1/auth/refresh") ||
-    path.includes("/api/v1/auth/signup") ||
-    path.includes("/api/v1/auth/verify-email") ||
-    path.includes("/api/v1/auth/resend-verification")
-  );
+  return PUBLIC_AUTH_PATHS.some((authPath) => path.includes(authPath));
 }
 
 // ---------------------------------------------------------------------------

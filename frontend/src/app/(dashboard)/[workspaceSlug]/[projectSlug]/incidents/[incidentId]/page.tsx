@@ -17,6 +17,7 @@ import {
 } from "@/features/incidents/status-controls";
 import { useProjectBySlug } from "@/features/projects/hooks";
 import { ApiError } from "@/lib/api-client";
+import { INCIDENT_DETAIL_MAX_RETRIES } from "@/lib/constants";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -42,7 +43,8 @@ export default function IncidentDetailPage({
   const detail = useQuery({
     queryKey: detailKey,
     queryFn: projectId ? ({ signal }) => getIncident(projectId, incidentId, signal) : skipToken,
-    retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status < 500),
+    retry: (count, error) =>
+      count < INCIDENT_DETAIL_MAX_RETRIES && !(error instanceof ApiError && error.status < 500),
   });
   const incident = detail.data;
   const presentation = incident ? getStatusPresentation(incident.status) : undefined;

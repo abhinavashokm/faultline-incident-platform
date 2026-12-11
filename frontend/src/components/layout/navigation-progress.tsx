@@ -3,6 +3,19 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
+import {
+  NAV_PROGRESS_FINISH_DELAY_MS,
+  NAV_PROGRESS_INITIAL_PERCENT,
+  NAV_PROGRESS_MAX_PERCENT,
+  NAV_PROGRESS_MID_THRESHOLD_HIGH,
+  NAV_PROGRESS_MID_THRESHOLD_LOW,
+  NAV_PROGRESS_SAFETY_TIMEOUT_MS,
+  NAV_PROGRESS_STEP_FAST,
+  NAV_PROGRESS_STEP_MEDIUM,
+  NAV_PROGRESS_STEP_SLOW,
+  NAV_PROGRESS_TRICKLE_MS,
+} from "@/lib/constants";
+
 const NAVIGATION_START_EVENT = "faultline:navigation-start";
 
 export function startNavigationProgress() {
@@ -42,25 +55,30 @@ export function NavigationProgress() {
     finishTimerRef.current = window.setTimeout(() => {
       setVisible(false);
       setProgress(0);
-    }, 180);
+    }, NAV_PROGRESS_FINISH_DELAY_MS);
   }, [clearTimers]);
 
   const start = useCallback(() => {
     clearTimers();
     setVisible(true);
-    setProgress(18);
+    setProgress(NAV_PROGRESS_INITIAL_PERCENT);
 
     trickleTimerRef.current = window.setInterval(() => {
       setProgress((prev) => {
-        if (prev >= 85) return prev;
-        const step = prev < 50 ? 12 : prev < 75 ? 6 : 2;
-        return Math.min(85, prev + step);
+        if (prev >= NAV_PROGRESS_MAX_PERCENT) return prev;
+        const step =
+          prev < NAV_PROGRESS_MID_THRESHOLD_LOW
+            ? NAV_PROGRESS_STEP_FAST
+            : prev < NAV_PROGRESS_MID_THRESHOLD_HIGH
+              ? NAV_PROGRESS_STEP_MEDIUM
+              : NAV_PROGRESS_STEP_SLOW;
+        return Math.min(NAV_PROGRESS_MAX_PERCENT, prev + step);
       });
-    }, 180);
+    }, NAV_PROGRESS_TRICKLE_MS);
 
     safetyTimerRef.current = window.setTimeout(() => {
       complete();
-    }, 8000);
+    }, NAV_PROGRESS_SAFETY_TIMEOUT_MS);
   }, [clearTimers, complete]);
 
   useEffect(() => {

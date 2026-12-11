@@ -1,0 +1,30 @@
+export const PERFORMANCE_INTERVAL_SECONDS = {
+  ONE_MINUTE: 60,
+  FIVE_MINUTES: 300,
+  FIFTEEN_MINUTES: 900,
+  ONE_HOUR: 3600,
+} as const;
+
+export const PERFORMANCE_INTERVAL_THRESHOLD_HOURS = {
+  SHORT: 2,
+  MEDIUM: 12,
+  LONG: 48,
+} as const;
+
+export const PERFORMANCE_METRICS_STALE_TIME_MS = 30 * 1000;
+export const DEFAULT_PERFORMANCE_RANGE = "24h" as const;
+export const MAX_PERFORMANCE_RANGE_DAYS = 7;
+
+export const PERFORMANCE_PRESET_HOURS = {
+  "1h": 1,
+  "6h": 6,
+  "24h": 24,
+  "7d": 24 * 7,
+} as const;
+
+export const DEFAULT_ENDPOINTS_PAGE_SIZE = 25;
+export const ENDPOINTS_PAGE_SIZE_OPTIONS = [10, 25, 50] as const;
+export const MAX_ENDPOINTS_LIMIT = 500;
+
+export const ERROR_RATE_HIGHLIGHT_THRESHOLD = 1;
+export const DEFAULT_LATENCY_OVERFLOW_BOUNDARY_MS = 1000;

@@ -1,3 +1,5 @@
+import { env } from "@/lib/env";
+
 export interface SnippetStep {
   title: string;
   description?: string;
@@ -39,7 +41,7 @@ from faultline.integrations.fastapi import FaultlineFastAPIMiddleware
 faultline.init(
     dsn="{{dsn}}",
     environment="production",
-    traces_sample_rate=1.0,
+    traces_sample_rate=${env.defaultTracesSampleRate},
 )
 
 app = FastAPI()
@@ -78,7 +80,7 @@ async def trigger_error():
 faultline.init(
     dsn="{{dsn}}",
     environment="production",
-    traces_sample_rate=1.0,
+    traces_sample_rate=${env.defaultTracesSampleRate},
 )`,
         language: "python",
       },

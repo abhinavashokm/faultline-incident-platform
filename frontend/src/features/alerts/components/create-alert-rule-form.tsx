@@ -27,6 +27,7 @@ import {
   createAlertRuleSchema,
 } from "../types";
 import { createAlertRule } from "../api/alertRulesApi";
+import { ALERT_RULE_NAME_MAX_LENGTH, DEFAULT_ALERT_SEVERITY } from "../constants";
 
 interface CreateAlertRuleFormProps {
   projectId: string;
@@ -51,7 +52,7 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
       rule_type: "new_issue",
       channel_ids: [],
       environment: "",
-      severity: "warning",
+      severity: DEFAULT_ALERT_SEVERITY,
     },
     mode: "onChange",
   });
@@ -202,13 +203,13 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
                 Rule Name <span className="text-error">*</span>
               </Label>
               <span className="text-[11px] text-text-muted font-mono">
-                {watchedName?.length || 0}/150
+                {watchedName?.length || 0}/{ALERT_RULE_NAME_MAX_LENGTH}
               </span>
             </div>
             <Input
               id="name"
               placeholder="e.g. Critical Production Issue Alert"
-              maxLength={150}
+              maxLength={ALERT_RULE_NAME_MAX_LENGTH}
               {...register("name")}
               className={errors.name ? "border-error focus-visible:ring-error" : ""}
             />
@@ -339,7 +340,7 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
               name: "",
               channel_ids: [],
               environment: "",
-              severity: "warning",
+              severity: DEFAULT_ALERT_SEVERITY,
             })
           }
         >

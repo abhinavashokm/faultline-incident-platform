@@ -3,6 +3,7 @@
 import React from "react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { LatencyBucket } from "../types";
+import { DEFAULT_LATENCY_OVERFLOW_BOUNDARY_MS } from "../constants";
 import { AlertCircle, Clock } from "lucide-react";
 
 interface LatencyHistogramProps {
@@ -45,7 +46,10 @@ export function LatencyHistogram({
 
   // Find last non-null boundary
   const boundaries = buckets.filter((b) => b.le_ms !== null).map((b) => b.le_ms as number);
-  const lastBoundary = boundaries.length > 0 ? boundaries[boundaries.length - 1] : 1000;
+  const lastBoundary =
+    boundaries.length > 0
+      ? boundaries[boundaries.length - 1]
+      : DEFAULT_LATENCY_OVERFLOW_BOUNDARY_MS;
 
   const chartData = buckets.map((bucket) => {
     let label = "";
