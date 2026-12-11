@@ -79,6 +79,15 @@ class Settings(BaseSettings):
         ),
         description="Kafka consumer group ID for errors module",
     )
+    error_events_dlq_topic: str = Field(
+        default="error-events-dlq",
+        validation_alias=AliasChoices(
+            "processing_error_events_dlq_topic",
+            "error_events_dlq_topic",
+            "kafka_topic_error_events_dlq",
+        ),
+        description="Kafka dead-letter queue topic for error events",
+    )
     performance_metrics_topic: str = Field(
         default="performance-metrics",
         validation_alias=AliasChoices(
@@ -97,6 +106,16 @@ class Settings(BaseSettings):
             "performance_consumer_group",
         ),
         description="Kafka consumer group ID for performance module",
+    )
+    performance_metrics_dlq_topic: str = Field(
+        default="performance-metrics-dlq",
+        validation_alias=AliasChoices(
+            "processing_performance_metrics_dlq_topic",
+            "performance_metrics_dlq_topic",
+            "perf_metrics_dlq_topic",
+            "kafka_topic_performance_metrics_dlq",
+        ),
+        description="Kafka dead-letter queue topic for performance metrics",
     )
     issue_events_topic: str = Field(
         default="issue-events",

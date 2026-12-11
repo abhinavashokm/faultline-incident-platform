@@ -53,6 +53,7 @@ async def run_errors_worker(stop_event: asyncio.Event | None = None) -> None:
             handler=handler,
             bootstrap_servers=settings.kafka_bootstrap_servers,
             stop_event=stop_event,
+            dlq_topic=settings.error_events_dlq_topic,
         )
     finally:
         logger.info("Stopping issue event publisher...")
@@ -84,6 +85,7 @@ async def run_perf_worker(stop_event: asyncio.Event | None = None) -> None:
             handler=handler,
             bootstrap_servers=settings.kafka_bootstrap_servers,
             stop_event=stop_event,
+            dlq_topic=settings.performance_metrics_dlq_topic,
         )
     finally:
         logger.info("Disposing database engine...")
