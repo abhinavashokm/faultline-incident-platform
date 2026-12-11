@@ -33,7 +33,7 @@ export default function SignupPage() {
     resolver: zodResolver(signupSchema),
     defaultValues: {
       name: "Demo Developer",
-      email: "developer3@example.com",
+      email: "nishad@example.com",
       password: "passwordA1",
       confirmPassword: "passwordA1",
     },
