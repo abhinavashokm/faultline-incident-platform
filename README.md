@@ -4,6 +4,92 @@ Faultline is a multi-tenant error tracking and alerting platform. A Python SDK s
 
 The repository contains the SDK, gateway, Control Plane, ingestion, processing, and alerting. Incident management, investigation, and human-approved remediation are planned.
 
+## System Architecture
+
+```mermaid
+flowchart LR
+    subgraph Clients["Clients"]
+        direction TB
+        Frontend["Next.js Frontend"]
+        SDK["Python SDK (faultline-sdk)"]
+    end
+
+    subgraph EdgeInfra["Edge & Shared Infrastructure"]
+        direction TB
+        Gateway["API Gateway"]
+        Redis[("Redis")]
+        Kafka[["Apache Kafka"]]
+    end
+
+    subgraph Microservices["Microservices"]
+        direction TB
+        ControlPlane["Control Plane Service"]
+        Ingestion["Ingestion Service"]
+        Processing["Processing Service (Errors & Perf)"]
+        Alerting["Alerting & Notification Service"]
+        Incident["Incident Service"]
+        Investigation["Investigation / AI Service [Upcoming]"]
+    end
+
+    subgraph Databases["Service Databases"]
+        direction TB
+        ControlPlaneDB[("Control Plane DB")]
+        ProcessingDB[("Processing DB")]
+        AlertingDB[("Alerting DB + Outbox")]
+        IncidentDB[("Incident DB")]
+        InvestigationDB[("Investigation DB + Vector DB")]
+    end
+
+    subgraph External["External Systems"]
+        direction TB
+        Notify["Slack / Email / Webhooks"]
+        GitHub["GitHub & GitHub Actions"]
+        Obs["Grafana Loki & Prometheus"]
+        LLM["LLM Provider"]
+    end
+
+    %% Client & Edge Flows
+    Frontend -->|HTTP/REST| Gateway
+    Gateway --> Redis
+    Gateway -->|HTTP/REST| ControlPlane
+    Gateway -->|HTTP/REST| Processing
+    Gateway -->|HTTP/REST| Alerting
+    Gateway -->|HTTP/REST| Incident
+    Gateway -.->|HTTP/REST| Investigation
+
+    SDK -->|Telemetry + DSN| Ingestion
+    Ingestion --> Redis
+
+    %% Kafka Async Event Flows
+    Ingestion -->|Publish: error-events, performance-metrics| Kafka
+    Kafka -->|Consume: error-events, performance-metrics| Processing
+    Processing -->|Publish: issue-events, regression-events| Kafka
+    Kafka -->|Consume: issue-events, regression-events| Alerting
+
+    %% Service-to-DB
+    ControlPlane <-->|Read/Write| ControlPlaneDB
+    Processing <-->|Read/Write| ProcessingDB
+    Alerting <-->|Read/Write| AlertingDB
+    Incident <-->|Read/Write| IncidentDB
+    Investigation <-.->|Read/Write| InvestigationDB
+
+    %% Service & External Integrations
+    Alerting -->|Deliver| Notify
+    Incident -->|HTTP/REST| Processing
+    Incident -->|HTTP/REST| Alerting
+    Incident -->|Trigger Rollback| GitHub
+    Incident -.->|Start Investigation| Investigation
+
+    Investigation -.->|HTTP/REST| Processing
+    Investigation -.->|HTTP/REST| ControlPlane
+    Investigation -.->|MCP: Logs & Metrics| Obs
+    Investigation -.->|MCP: Commits & Diffs| GitHub
+    Investigation -.->|Analysis| LLM
+
+    style Investigation stroke-dasharray: 5 5
+    style InvestigationDB stroke-dasharray: 5 5
+```
+
 ## Try the SDK-to-issue flow
 
 1. Follow the [local setup guide](docs/docker.md), then run `make up` and `make ps`.
