@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import json
 import uuid
 from datetime import UTC, datetime
@@ -212,3 +213,144 @@ async def test_shutdown_signal_stops_cleanly():
 
     assert consumer.started is True
     assert consumer.stopped is True
+
+
+class FakeDLQProducer:
+    def __init__(self, fail_send: bool = False) -> None:
+        self.fail_send = fail_send
+        self.started = False
+        self.stopped = False
+        self.sent: list[tuple[str, bytes, bytes | None]] = []
+
+    async def start(self) -> None:
+        self.started = True
+
+    async def stop(self) -> None:
+        self.stopped = True
+
+    async def send_and_wait(self, topic: str, value: bytes, key: bytes | None = None) -> None:
+        if self.fail_send:
+            raise RuntimeError("DLQ broker unavailable")
+        self.sent.append((topic, value, key))
+
+
+@pytest.mark.asyncio
+async def test_permanent_error_publishes_to_dlq_and_commits_offset(monkeypatch):
+    monkeypatch.setattr(settings, "backoff_base", 0.001)
+    monkeypatch.setattr(settings, "backoff_cap", 0.005)
+
+    poison_raw = b'{"legacy": true}'
+    rec0 = FakeRecord(topic="error-events", partition=0, offset=0, value=poison_raw, key=b"proj-1")
+    rec1 = FakeRecord(topic="error-events", partition=0, offset=1, value=make_valid_message())
+
+    consumer = FakeAIOKafkaConsumer([rec0, rec1])
+    dlq_producer = FakeDLQProducer()
+    stop_event = asyncio.Event()
+    processed_offsets: list[int] = []
+
+    async def handler(raw: bytes, topic: str, partition: int, offset: int) -> None:
+        if offset == 0:
+            raise PermanentError("Poison pill invalid schema")
+        processed_offsets.append(offset)
+        stop_event.set()
+
+    await run_consumer(
+        topic="error-events",
+        group_id="test-group",
+        handler=handler,
+        bootstrap_servers="localhost:9092",
+        stop_event=stop_event,
+        consumer=consumer,
+        dlq_topic="error-events-dlq",
+        dlq_producer=dlq_producer,
+    )
+
+    tp = TopicPartition("error-events", 0)
+    assert dlq_producer.started is True
+    assert dlq_producer.stopped is True
+    assert len(dlq_producer.sent) == 1
+    dlq_topic, dlq_value, dlq_key = dlq_producer.sent[0]
+    assert dlq_topic == "error-events-dlq"
+    assert dlq_key == b"proj-1"
+    envelope = json.loads(dlq_value.decode("utf-8"))
+    assert envelope["original_topic"] == "error-events"
+    assert envelope["original_partition"] == 0
+    assert envelope["original_offset"] == 0
+    assert envelope["consumer_group"] == "test-group"
+    assert envelope["error_type"] == "permanent"
+    assert "Poison pill invalid schema" in envelope["error_message"]
+    assert base64.b64decode(envelope["payload"]) == poison_raw
+    assert processed_offsets == [1]
+    assert consumer.committed_offsets.get(tp) == 2
+
+
+@pytest.mark.asyncio
+async def test_exhausted_retries_publishes_to_dlq_and_continues(monkeypatch):
+    monkeypatch.setattr(settings, "max_retries", 2)
+    monkeypatch.setattr(settings, "backoff_base", 0.001)
+    monkeypatch.setattr(settings, "backoff_cap", 0.005)
+
+    rec0 = FakeRecord(topic="error-events", partition=0, offset=0, value=make_valid_message())
+    rec1 = FakeRecord(topic="error-events", partition=0, offset=1, value=make_valid_message())
+
+    consumer = FakeAIOKafkaConsumer([rec0, rec1])
+    dlq_producer = FakeDLQProducer()
+    stop_event = asyncio.Event()
+    processed_offsets: list[int] = []
+
+    async def handler(raw: bytes, topic: str, partition: int, offset: int) -> None:
+        if offset == 0:
+            raise ConnectionError("DB unavailable")
+        processed_offsets.append(offset)
+        stop_event.set()
+
+    await run_consumer(
+        topic="error-events",
+        group_id="test-group",
+        handler=handler,
+        bootstrap_servers="localhost:9092",
+        stop_event=stop_event,
+        consumer=consumer,
+        dlq_topic="error-events-dlq",
+        dlq_producer=dlq_producer,
+    )
+
+    tp = TopicPartition("error-events", 0)
+    assert len(dlq_producer.sent) == 1
+    _, dlq_value, _ = dlq_producer.sent[0]
+    envelope = json.loads(dlq_value.decode("utf-8"))
+    assert envelope["error_type"] == "retries_exhausted"
+    assert envelope["attempts"] == 2
+    assert envelope["original_offset"] == 0
+    assert processed_offsets == [1]
+    assert consumer.committed_offsets.get(tp) == 2
+
+
+@pytest.mark.asyncio
+async def test_dlq_publish_failure_leaves_offset_uncommitted(monkeypatch):
+    monkeypatch.setattr(settings, "backoff_base", 0.001)
+    monkeypatch.setattr(settings, "backoff_cap", 0.005)
+
+    rec0 = FakeRecord(topic="error-events", partition=0, offset=0, value=b"bad")
+    consumer = FakeAIOKafkaConsumer([rec0])
+    dlq_producer = FakeDLQProducer(fail_send=True)
+    stop_event = asyncio.Event()
+
+    async def handler(raw: bytes, topic: str, partition: int, offset: int) -> None:
+        raise PermanentError("bad payload")
+
+    await run_consumer(
+        topic="error-events",
+        group_id="test-group",
+        handler=handler,
+        bootstrap_servers="localhost:9092",
+        stop_event=stop_event,
+        consumer=consumer,
+        dlq_topic="error-events-dlq",
+        dlq_producer=dlq_producer,
+    )
+
+    tp = TopicPartition("error-events", 0)
+    assert tp not in consumer.committed_offsets
+    assert stop_event.is_set() is True
+    assert dlq_producer.stopped is True

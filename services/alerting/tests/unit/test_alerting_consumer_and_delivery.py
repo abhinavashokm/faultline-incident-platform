@@ -1,9 +1,12 @@
+import asyncio
+import base64
 import json
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
+from aiokafka import TopicPartition
 from faultline_events import IssueCreatedEvent, IssueCreatedPayload
 
 from app.alerts.consumer_handler import (
@@ -11,10 +14,11 @@ from app.alerts.consumer_handler import (
 )
 from app.alerts.evaluation_service import AlertEvaluationService
 from app.alerts.models import AlertRule
+from app.core.config import settings
 from app.delivery.models import Delivery, NotificationChannel
 from app.delivery.outbox_processor import OutboxDeliveryService
 from app.delivery.senders import EmailChannelSender
-from app.messaging.consumer import PermanentError
+from app.messaging.consumer import PermanentError, run_consumer
 
 
 class FakeEmailSender:
@@ -364,3 +368,183 @@ async def test_email_delivery_and_failure_recording(monkeypatch):
         status="failure",
         error_message="SMTP connection timeout",
     )
+
+
+class _FakeRecord:
+    def __init__(
+        self, topic: str, partition: int, offset: int, value: bytes, key: bytes | None = None
+    ) -> None:
+        self.topic = topic
+        self.partition = partition
+        self.offset = offset
+        self.value = value
+        self.key = key
+
+
+class _FakeConsumer:
+    def __init__(self, records: list[_FakeRecord]) -> None:
+        self.records = records
+        self.position = 0
+        self.committed_offsets: dict[TopicPartition, int] = {}
+        self.stopped = False
+
+    async def start(self) -> None:
+        pass
+
+    async def stop(self) -> None:
+        self.stopped = True
+
+    async def getone(self) -> _FakeRecord:
+        if self.position < len(self.records):
+            rec = self.records[self.position]
+            self.position += 1
+            return rec
+        await asyncio.sleep(0.05)
+        raise TimeoutError()
+
+    def seek(self, partition: TopicPartition, offset: int) -> None:
+        for i, rec in enumerate(self.records):
+            if (
+                rec.topic == partition.topic
+                and rec.partition == partition.partition
+                and rec.offset == offset
+            ):
+                self.position = i
+                return
+        self.position = offset
+
+    async def commit(self, offsets: dict[TopicPartition, int] | None = None) -> None:
+        if offsets:
+            self.committed_offsets.update(offsets)
+
+
+class _FakeDLQProducer:
+    def __init__(self, fail_send: bool = False) -> None:
+        self.fail_send = fail_send
+        self.started = False
+        self.stopped = False
+        self.sent: list[tuple[str, bytes, bytes | None]] = []
+
+    async def start(self) -> None:
+        self.started = True
+
+    async def stop(self) -> None:
+        self.stopped = True
+
+    async def send_and_wait(self, topic: str, value: bytes, key: bytes | None = None) -> None:
+        if self.fail_send:
+            raise RuntimeError("DLQ broker unavailable")
+        self.sent.append((topic, value, key))
+
+
+@pytest.mark.asyncio
+async def test_alerting_consumer_permanent_error_publishes_to_dlq(monkeypatch):
+    monkeypatch.setattr(settings, "backoff_base", 0.001)
+    monkeypatch.setattr(settings, "backoff_cap", 0.005)
+
+    bad_raw = b'{"invalid": true}'
+    rec0 = _FakeRecord("issue-events", 0, 0, bad_raw, key=b"issue-1")
+    rec1 = _FakeRecord("issue-events", 0, 1, b'{"ok": true}')
+    consumer = _FakeConsumer([rec0, rec1])
+    dlq_producer = _FakeDLQProducer()
+    stop_event = asyncio.Event()
+    processed: list[int] = []
+
+    async def handler(raw: bytes, topic: str, partition: int, offset: int) -> None:
+        if offset == 0:
+            raise PermanentError("Invalid issue event")
+        processed.append(offset)
+        stop_event.set()
+
+    await run_consumer(
+        topic="issue-events",
+        group_id="alerting-alerts",
+        handler=handler,
+        bootstrap_servers="localhost:9092",
+        stop_event=stop_event,
+        consumer=consumer,
+        dlq_topic="issue-events-dlq",
+        dlq_producer=dlq_producer,
+    )
+
+    tp = TopicPartition("issue-events", 0)
+    assert len(dlq_producer.sent) == 1
+    dlq_topic, dlq_val, dlq_key = dlq_producer.sent[0]
+    assert dlq_topic == "issue-events-dlq"
+    assert dlq_key == b"issue-1"
+    env = json.loads(dlq_val.decode("utf-8"))
+    assert env["error_type"] == "permanent"
+    assert env["original_topic"] == "issue-events"
+    assert base64.b64decode(env["payload"]) == bad_raw
+    assert processed == [1]
+    assert consumer.committed_offsets.get(tp) == 2
+    assert dlq_producer.stopped is True
+
+
+@pytest.mark.asyncio
+async def test_alerting_consumer_exhausted_retries_publishes_to_dlq(monkeypatch):
+    monkeypatch.setattr(settings, "max_retries", 2)
+    monkeypatch.setattr(settings, "backoff_base", 0.001)
+    monkeypatch.setattr(settings, "backoff_cap", 0.005)
+
+    rec0 = _FakeRecord("issue-events", 0, 0, b'{"event": 1}')
+    rec1 = _FakeRecord("issue-events", 0, 1, b'{"event": 2}')
+    consumer = _FakeConsumer([rec0, rec1])
+    dlq_producer = _FakeDLQProducer()
+    stop_event = asyncio.Event()
+    processed: list[int] = []
+
+    async def handler(raw: bytes, topic: str, partition: int, offset: int) -> None:
+        if offset == 0:
+            raise ConnectionError("DB unavailable")
+        processed.append(offset)
+        stop_event.set()
+
+    await run_consumer(
+        topic="issue-events",
+        group_id="alerting-alerts",
+        handler=handler,
+        bootstrap_servers="localhost:9092",
+        stop_event=stop_event,
+        consumer=consumer,
+        dlq_topic="issue-events-dlq",
+        dlq_producer=dlq_producer,
+    )
+
+    tp = TopicPartition("issue-events", 0)
+    assert len(dlq_producer.sent) == 1
+    env = json.loads(dlq_producer.sent[0][1].decode("utf-8"))
+    assert env["error_type"] == "retries_exhausted"
+    assert env["attempts"] == 2
+    assert processed == [1]
+    assert consumer.committed_offsets.get(tp) == 2
+
+
+@pytest.mark.asyncio
+async def test_alerting_consumer_dlq_failure_leaves_offset_uncommitted(monkeypatch):
+    monkeypatch.setattr(settings, "backoff_base", 0.001)
+    monkeypatch.setattr(settings, "backoff_cap", 0.005)
+
+    rec0 = _FakeRecord("issue-events", 0, 0, b"bad")
+    consumer = _FakeConsumer([rec0])
+    dlq_producer = _FakeDLQProducer(fail_send=True)
+    stop_event = asyncio.Event()
+
+    async def handler(raw: bytes, topic: str, partition: int, offset: int) -> None:
+        raise PermanentError("Invalid issue event")
+
+    await run_consumer(
+        topic="issue-events",
+        group_id="alerting-alerts",
+        handler=handler,
+        bootstrap_servers="localhost:9092",
+        stop_event=stop_event,
+        consumer=consumer,
+        dlq_topic="issue-events-dlq",
+        dlq_producer=dlq_producer,
+    )
+
+    tp = TopicPartition("issue-events", 0)
+    assert tp not in consumer.committed_offsets
+    assert stop_event.is_set() is True
+    assert dlq_producer.stopped is True
