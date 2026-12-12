@@ -382,6 +382,7 @@ services:
     build:
       context: .
       dockerfile: services/incident/Dockerfile
+    container_name: incident
     working_dir: /app
     volumes:
       - ./services/incident/app:/app/app:ro
