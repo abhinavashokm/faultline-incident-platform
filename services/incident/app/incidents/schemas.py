@@ -41,13 +41,16 @@ class CreatedIncident(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-class IncidentListItem(CreatedIncident):
-    assignee_id: UUID | None = Field(validation_alias="assigned_to")
+class _IncidentWithStartedAt(CreatedIncident):
     started_at: datetime
 
     @field_serializer("started_at")
     def serialize_started_at(self, value: datetime) -> str:
         return utc_isoformat(value)
+
+
+class IncidentListItem(_IncidentWithStartedAt):
+    assignee_id: UUID | None = Field(validation_alias="assigned_to")
 
 
 def utc_isoformat(value: datetime) -> str:
@@ -96,7 +99,7 @@ class TimelineEntry(BaseModel):
         return utc_isoformat(value)
 
 
-class IncidentDetail(IncidentListItem):
+class IncidentDetail(_IncidentWithStartedAt):
     description: str | None
     related_issues: list[RelatedIssue]
     timeline: list[TimelineEntry]
