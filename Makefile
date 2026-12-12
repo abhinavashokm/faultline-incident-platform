@@ -1,6 +1,7 @@
-.PHONY: up down logs ps rebuild migrate psql test reset-db setup-dev lint typecheck lint-web format-web typecheck-web
+.PHONY: up down up-dev down-dev logs ps rebuild migrate psql test reset-db setup-dev lint typecheck lint-web format-web typecheck-web
 
 COMPOSE = docker compose
+COMPOSE_DEV = $(COMPOSE) -f docker-compose.yml -f docker-compose.dev.yml
 
 ## Start all services (uses COMPOSE_PROFILES from .env)
 up:
@@ -9,6 +10,14 @@ up:
 ## Stop and remove containers (volumes preserved)
 down:
 	$(COMPOSE) down
+
+## Start all services including dev overrides (e.g. kafka-ui)
+up-dev:
+	$(COMPOSE_DEV) up -d
+
+## Stop and remove containers started with dev overrides (volumes preserved)
+down-dev:
+	$(COMPOSE_DEV) down
 
 ## Tail logs for all running services
 logs:
