@@ -59,6 +59,7 @@ async def run_alerts_worker(stop_event: asyncio.Event | None = None) -> None:
             handler=handler,
             bootstrap_servers=settings.kafka_bootstrap_servers,
             stop_event=stop_event,
+            dlq_topic=settings.issue_events_dlq_topic,
         )
     finally:
         logger.info("Disposing database engine...")

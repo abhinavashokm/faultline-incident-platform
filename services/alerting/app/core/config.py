@@ -53,6 +53,15 @@ class Settings(BaseSettings):
         ),
         description="Kafka topic for issue events",
     )
+    issue_events_dlq_topic: str = Field(
+        default="issue-events-dlq",
+        validation_alias=AliasChoices(
+            "alerting_issue_events_dlq_topic",
+            "issue_events_dlq_topic",
+            "topic_issue_events_dlq",
+        ),
+        description="Kafka dead-letter queue topic for issue events",
+    )
     regression_events_topic: str = Field(
         default="regression-events",
         validation_alias=AliasChoices(
@@ -116,6 +125,13 @@ class Settings(BaseSettings):
             "alerting_kafka_error_sleep_seconds", "kafka_error_sleep_seconds"
         ),
         description="Sleep in seconds after a Kafka consumer read error",
+    )
+    kafka_producer_timeout_seconds: float = Field(
+        default=3.0,
+        validation_alias=AliasChoices(
+            "alerting_kafka_producer_timeout_seconds", "kafka_producer_timeout_seconds"
+        ),
+        description="Timeout in seconds for Kafka producer requests",
     )
     control_plane_timeout_seconds: float = Field(
         default=5.0,
