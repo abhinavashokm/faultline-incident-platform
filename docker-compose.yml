@@ -14,7 +14,7 @@ services:
   # ── Infrastructure ──────────────────────────────────────────────────────────
   postgres:
     image: postgres:16
-    container_name: postgres
+    container_name: faultline-postgres
     environment:
       POSTGRES_USER: faultline
       POSTGRES_PASSWORD: faultline
@@ -33,7 +33,7 @@ services:
 
   kafka:
     image: apache/kafka:3.8.0
-    container_name: kafka
+    container_name: faultline-kafka
     ports:
       - "9092:9092"
     environment:
@@ -61,7 +61,7 @@ services:
 
   kafka-init:
     image: apache/kafka:3.8.0
-    container_name: kafka-init
+    container_name: faultline-kafka-init
     depends_on:
       kafka:
         condition: service_healthy
@@ -78,7 +78,7 @@ services:
 
   mailpit:
     image: axllent/mailpit:latest
-    container_name: mailpit
+    container_name: faultline-mailpit
     ports:
       - "1025:1025"
       - "8025:8025"
@@ -87,7 +87,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: redis
+    container_name: faultline-redis
     ports:
       - "6379:6379"
     healthcheck:
@@ -103,7 +103,7 @@ services:
     build:
       context: .
       dockerfile: deploy/migrate/Dockerfile
-    container_name: migrate
+    container_name: faultline-migrate
     depends_on:
       postgres:
         condition: service_healthy
@@ -123,7 +123,7 @@ services:
     build:
       context: .
       dockerfile: services/gateway/Dockerfile
-    container_name: gateway
+    container_name: faultline-gateway
     ports:
       - "8000:8000"
     volumes:
@@ -167,7 +167,7 @@ services:
     build:
       context: .
       dockerfile: services/control-plane/Dockerfile
-    container_name: control-plane
+    container_name: faultline-control-plane
     ports:
       # Host port remapped from 8000 to 8010 for direct debugging to avoid conflict with gateway
       - "8010:8000"
@@ -205,7 +205,7 @@ services:
     build:
       context: .
       dockerfile: services/ingestion/Dockerfile
-    container_name: ingestion
+    container_name: faultline-ingestion
     ports:
       - "8001:8001"
     volumes:
@@ -243,7 +243,7 @@ services:
     build:
       context: .
       dockerfile: services/processing/Dockerfile
-    container_name: processing-api
+    container_name: faultline-processing-api
     ports:
       - "8002:8002"
     volumes:
@@ -279,7 +279,7 @@ services:
     build:
       context: .
       dockerfile: services/processing/Dockerfile
-    container_name: processing-worker-errors
+    container_name: faultline-processing-worker-errors
     volumes:
       - ./services/processing/app:/app/app
       - ./services/processing/keys:/app/keys:ro
@@ -308,7 +308,7 @@ services:
     build:
       context: .
       dockerfile: services/processing/Dockerfile
-    container_name: processing-worker-perf
+    container_name: faultline-processing-worker-perf
     volumes:
       - ./services/processing/app:/app/app
       - ./services/processing/keys:/app/keys:ro
@@ -337,7 +337,7 @@ services:
     build:
       context: .
       dockerfile: services/alerting/Dockerfile
-    container_name: alerting
+    container_name: faultline-alerting
     ports:
       - "8003:8003"
     volumes:
@@ -382,7 +382,7 @@ services:
     build:
       context: .
       dockerfile: services/incident/Dockerfile
-    container_name: incident
+    container_name: faultline-incident
     working_dir: /app
     volumes:
       - ./services/incident/app:/app/app:ro
@@ -417,7 +417,7 @@ services:
     build:
       context: .
       dockerfile: services/alerting/Dockerfile
-    container_name: alerting-worker-alerts
+    container_name: faultline-alerting-worker-alerts
     volumes:
       - ./services/alerting/app:/app/app
       - ./services/alerting/keys:/app/keys:ro
@@ -442,7 +442,7 @@ services:
     build:
       context: .
       dockerfile: services/alerting/Dockerfile
-    container_name: alerting-worker-delivery
+    container_name: faultline-alerting-worker-delivery
     volumes:
       - ./services/alerting/app:/app/app
       - ./services/alerting/keys:/app/keys:ro
@@ -472,7 +472,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       target: dev
-    container_name: frontend
+    container_name: faultline-frontend
     ports:
       - "3000:3000"
     volumes:

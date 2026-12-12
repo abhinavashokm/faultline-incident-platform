@@ -1,7 +1,7 @@
 services:
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
-    container_name: kafka-ui
+    container_name: faultline-kafka-ui
     ports:
       - "8081:8080"
     environment:
