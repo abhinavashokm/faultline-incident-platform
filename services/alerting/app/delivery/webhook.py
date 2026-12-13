@@ -19,7 +19,9 @@ class WebhookDeliveryError(Exception):
     """A delivery failure safe to record or return to the caller."""
 
 
-async def _resolve_public_address(host: str, port: int) -> str:
+async def _resolve_public_address(
+    host: str, port: int, error_cls: type[Exception] = WebhookDeliveryError
+) -> str:
     records = await asyncio.get_running_loop().getaddrinfo(host, port, type=socket.SOCK_STREAM)
     addresses = [ipaddress.ip_address(record[4][0]) for record in records]
     for address in addresses:
@@ -34,9 +36,9 @@ async def _resolve_public_address(host: str, port: int) -> str:
                 )
             )
         ):
-            raise WebhookDeliveryError("Webhook destination must resolve to public addresses")
+            raise error_cls("Destination must resolve to public addresses")
     if not addresses:
-        raise WebhookDeliveryError("Webhook destination could not be resolved")
+        raise error_cls("Destination could not be resolved")
     return str(addresses[0])
 
 

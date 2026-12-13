@@ -102,6 +102,31 @@ class WebhookChannelCreate(ChannelCreateFields):
         return value
 
 
+class SlackChannelCreate(ChannelCreateFields):
+    model_config = ConfigDict(extra="forbid")
+
+    channel_type: Literal["slack"]
+    destination: Annotated[AnyUrl, UrlConstraints(allowed_schemes=["https"], host_required=True)]
+
+    @field_validator("destination")
+    @classmethod
+    def validate_slack_webhook_url(cls, value: AnyUrl) -> AnyUrl:
+        if value.username is not None or value.password is not None or value.fragment is not None:
+            raise ValueError("Slack webhook URL must not contain user credentials or a fragment")
+        host = (value.host or "").lower()
+        if host != "hooks.slack.com":
+            raise ValueError("Slack webhook URL must use hooks.slack.com")
+        if not value.path.startswith("/services/"):
+            raise ValueError("Slack webhook URL must point to a /services/ webhook path")
+        return value
+
+
+NotificationChannelInput = Annotated[
+    NotificationChannelCreate | WebhookChannelCreate | SlackChannelCreate,
+    Field(discriminator="channel_type"),
+]
+
+
 class NotificationChannelResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

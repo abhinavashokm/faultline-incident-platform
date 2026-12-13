@@ -20,9 +20,11 @@ from app.delivery.repository import NotificationChannelRepository
 from app.delivery.schemas import (
     HeaderWebhookAuth,
     NotificationChannelCreate,
+    SlackChannelCreate,
     WebhookChannelCreate,
     WebhookChannelCreated,
 )
+from app.delivery.slack import SlackChannelSender, SlackDeliveryError
 from app.delivery.webhook import WebhookChannelSender, WebhookDeliveryError
 
 logger = logging.getLogger(__name__)
@@ -127,7 +129,7 @@ class NotificationChannelService:
         self,
         workspace_id: uuid.UUID,
         project_id: uuid.UUID,
-        channel_in: NotificationChannelCreate,
+        channel_in: NotificationChannelCreate | SlackChannelCreate,
         creator_id: uuid.UUID | None = None,
         background_tasks: BackgroundTasks | None = None,
         email_sender: EmailSender | None = None,
@@ -142,7 +144,7 @@ class NotificationChannelService:
             project_id=project_id,
             name=channel_in.name,
             channel_type=channel_in.channel_type,
-            destination=channel_in.destination,
+            destination=str(channel_in.destination),
             credentials_encrypted=None,
             secret_reference=None,
             enabled=channel_in.enabled,
@@ -191,7 +193,7 @@ class NotificationChannelService:
         workspace_id: uuid.UUID,
         project_id: uuid.UUID,
         channel_id: uuid.UUID,
-        channel_in: NotificationChannelCreate | WebhookChannelCreate,
+        channel_in: NotificationChannelCreate | WebhookChannelCreate | SlackChannelCreate,
     ) -> NotificationChannel:
         channel = await self.repository.get_by_project(
             workspace_id, project_id, channel_id, for_update=True
@@ -250,7 +252,7 @@ class NotificationChannelService:
         channel = await self.repository.get_by_project(workspace_id, project_id, channel_id)
         if channel is None:
             raise HTTPException(status_code=404, detail="Notification channel not found")
-        if channel.channel_type not in {"email", "webhook"}:
+        if channel.channel_type not in {"email", "webhook", "slack"}:
             raise HTTPException(
                 status_code=409, detail="Channel type does not support test delivery"
             )
@@ -270,6 +272,16 @@ class NotificationChannelService:
                     },
                     str(uuid7()),
                 )
+            elif channel.channel_type == "slack":
+                await SlackChannelSender().send_payload(
+                    channel,
+                    {
+                        "event_type": "notification.test",
+                        "project_id": str(project_id),
+                        "channel_id": str(channel_id),
+                        "message": message,
+                    },
+                )
             else:
                 await email_sender.send(
                     to_email=channel.destination,
@@ -277,7 +289,7 @@ class NotificationChannelService:
                     text_body=message,
                     html_body=f"<p>{message}</p>",
                 )
-        except WebhookDeliveryError as exc:
+        except (WebhookDeliveryError, SlackDeliveryError) as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from None
         except EmailDeliveryError:
             raise HTTPException(status_code=502, detail="Could not send test email") from None

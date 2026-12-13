@@ -6,6 +6,7 @@ from app.core.constants import DEFAULT_DELIVERY_BATCH_SIZE
 from app.delivery.delivery_repository import DeliveryRepository
 from app.delivery.email import SMTPEmailSender, mask_email
 from app.delivery.senders import ChannelSender, EmailChannelSender
+from app.delivery.slack import SlackChannelSender
 from app.delivery.webhook import WebhookChannelSender
 
 logger = logging.getLogger(__name__)
@@ -27,6 +28,7 @@ class OutboxDeliveryService:
             self.senders = {
                 "webhook": WebhookChannelSender(),
                 "email": EmailChannelSender(default_email_sender),
+                "slack": SlackChannelSender(),
             }
 
     async def process_batch(self, limit: int = DEFAULT_DELIVERY_BATCH_SIZE) -> int:

@@ -166,9 +166,9 @@ async def test_create_channel_unsupported_type(
     client: AsyncClient, test_project_id: uuid.UUID, fake_email_sender: FakeEmailSender
 ):
     payload = {
-        "name": "Slack Alerting",
-        "channel_type": "slack",
-        "destination": "https://hooks.slack.com/services/xxx",
+        "name": "SMS Alerting",
+        "channel_type": "sms",
+        "destination": "+15551234567",
         "enabled": True,
     }
     response = await client.post(
@@ -179,6 +179,95 @@ async def test_create_channel_unsupported_type(
     assert "detail" in response.json()
     # No email should be sent on 422 / non-email
     assert len(fake_email_sender.sent_emails) == 0
+
+
+@pytest.mark.asyncio
+async def test_create_slack_channel_success(
+    client: AsyncClient, test_project_id: uuid.UUID, fake_email_sender: FakeEmailSender
+):
+    payload = {
+        "name": "Slack Alerting",
+        "channel_type": "slack",
+        "destination": "https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXX",
+        "enabled": True,
+    }
+    response = await client.post(
+        f"/api/v1/projects/{test_project_id}/notification-channels",
+        json=payload,
+    )
+    assert response.status_code == 201
+    data = response.json()
+    assert data["name"] == "Slack Alerting"
+    assert data["channel_type"] == "slack"
+    assert data["destination"] == payload["destination"]
+    assert data["enabled"] is True
+    assert len(fake_email_sender.sent_emails) == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "bad_url",
+    [
+        "https://example.com/services/T000/B000/XXXX",
+        "http://hooks.slack.com/services/T000/B000/XXXX",
+        "https://hooks.slack.com/not-services/T000",
+    ],
+)
+async def test_create_slack_channel_invalid_url_rejected(
+    client: AsyncClient, test_project_id: uuid.UUID, bad_url: str
+):
+    payload = {
+        "name": "Bad Slack",
+        "channel_type": "slack",
+        "destination": bad_url,
+        "enabled": True,
+    }
+    response = await client.post(
+        f"/api/v1/projects/{test_project_id}/notification-channels",
+        json=payload,
+    )
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_test_slack_channel_delivery(
+    client: AsyncClient, test_project_id: uuid.UUID, monkeypatch: pytest.MonkeyPatch
+):
+    from app.delivery.slack import SlackChannelSender, SlackDeliveryError
+
+    create_res = await client.post(
+        f"/api/v1/projects/{test_project_id}/notification-channels",
+        json={
+            "name": "Slack Test",
+            "channel_type": "slack",
+            "destination": "https://hooks.slack.com/services/T000/B000/XXXX",
+            "enabled": True,
+        },
+    )
+    assert create_res.status_code == 201
+    channel_id = create_res.json()["id"]
+
+    sent_payloads: list[dict] = []
+
+    async def fake_send_payload(self, channel, payload):
+        sent_payloads.append(payload)
+
+    monkeypatch.setattr(SlackChannelSender, "send_payload", fake_send_payload)
+    test_res = await client.post(
+        f"/api/v1/projects/{test_project_id}/notification-channels/{channel_id}/test"
+    )
+    assert test_res.status_code == 204
+    assert len(sent_payloads) == 1
+    assert sent_payloads[0]["event_type"] == "notification.test"
+
+    async def failing_send_payload(self, channel, payload):
+        raise SlackDeliveryError("Slack webhook returned HTTP 500")
+
+    monkeypatch.setattr(SlackChannelSender, "send_payload", failing_send_payload)
+    fail_res = await client.post(
+        f"/api/v1/projects/{test_project_id}/notification-channels/{channel_id}/test"
+    )
+    assert fail_res.status_code == 502
 
 
 @pytest.mark.asyncio
