@@ -106,3 +106,28 @@ async def test_slack_sender_rejects_private_ip(monkeypatch: pytest.MonkeyPatch):
     sender = SlackChannelSender()
     with pytest.raises(SlackDeliveryError, match="public addresses"):
         await sender.send_payload(_make_slack_channel(), {"title": "SSRF test"})
+
+
+@pytest.mark.asyncio
+async def test_resolve_public_address_handles_nat64(monkeypatch: pytest.MonkeyPatch):
+    from app.delivery.webhook import _resolve_public_address
+
+    async def fake_getaddrinfo(host, port, type=None):
+        return [
+            (None, None, None, None, ("64:ff9b::d7f:6344", port)),
+            (None, None, None, None, ("13.126.138.201", port)),
+        ]
+
+    loop = AsyncMock()
+    loop.getaddrinfo = fake_getaddrinfo
+    monkeypatch.setattr("asyncio.get_running_loop", lambda: loop)
+
+    resolved = await _resolve_public_address("hooks.slack.com", 443, error_cls=SlackDeliveryError)
+    assert resolved == "13.126.138.201"
+
+    async def fake_nat64_loopback(host, port, type=None):
+        return [(None, None, None, None, ("64:ff9b::7f00:1", port))]
+
+    loop.getaddrinfo = fake_nat64_loopback
+    with pytest.raises(SlackDeliveryError, match="public addresses"):
+        await _resolve_public_address("hooks.slack.com", 443, error_cls=SlackDeliveryError)

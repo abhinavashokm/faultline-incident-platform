@@ -19,27 +19,37 @@ class WebhookDeliveryError(Exception):
     """A delivery failure safe to record or return to the caller."""
 
 
+_NAT64_NETWORK = ipaddress.IPv6Network("64:ff9b::/96")
+_GLOBAL_IPV6_UNICAST = ipaddress.IPv6Network("2000::/3")
+
+
+def _is_public_address(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    if isinstance(address, ipaddress.IPv6Address) and address in _NAT64_NETWORK:
+        embedded_v4 = ipaddress.IPv4Address(int(address) & 0xFFFFFFFF)
+        return embedded_v4.is_global and not embedded_v4.is_multicast
+    if not address.is_global or address.is_multicast:
+        return False
+    if isinstance(address, ipaddress.IPv6Address) and (
+        address not in _GLOBAL_IPV6_UNICAST or address.sixtofour is not None
+    ):
+        return False
+    return True
+
+
 async def _resolve_public_address(
     host: str, port: int, error_cls: type[Exception] = WebhookDeliveryError
 ) -> str:
     records = await asyncio.get_running_loop().getaddrinfo(host, port, type=socket.SOCK_STREAM)
     addresses = [ipaddress.ip_address(record[4][0]) for record in records]
     for address in addresses:
-        if (
-            not address.is_global
-            or address.is_multicast
-            or (
-                isinstance(address, ipaddress.IPv6Address)
-                and (
-                    address not in ipaddress.IPv6Network("2000::/3")
-                    or address.sixtofour is not None
-                )
-            )
-        ):
+        if not _is_public_address(address):
             raise error_cls("Destination must resolve to public addresses")
     if not addresses:
         raise error_cls("Destination could not be resolved")
-    return str(addresses[0])
+    return next(
+        (str(address) for address in addresses if isinstance(address, ipaddress.IPv4Address)),
+        str(addresses[0]),
+    )
 
 
 class WebhookChannelSender:
