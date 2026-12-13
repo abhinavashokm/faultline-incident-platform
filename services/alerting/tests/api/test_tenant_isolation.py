@@ -144,3 +144,12 @@ async def test_evaluator_scopes_rules_and_persists_delivery_workspace(
         assert delivery.alert_id == alert.id
         assert delivery.channel_id == UUID(channel.json()["id"])
         assert delivery.workspace_id == test_workspace_id
+
+    alerts_url = f"{project_url}/alerts"
+    own_alerts = await client.get(alerts_url)
+    assert own_alerts.status_code == 200
+    assert [item["id"] for item in own_alerts.json()] == [str(alert.id)]
+
+    other_alerts = await other_workspace_client.get(alerts_url)
+    assert other_alerts.status_code == 200
+    assert other_alerts.json() == []

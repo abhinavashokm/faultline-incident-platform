@@ -12,7 +12,7 @@ from app.alerts.schemas import (
     AlertRuleResponse,
     AlertRuleUpdate,
 )
-from app.alerts.service import AlertRuleService
+from app.alerts.service import AlertRuleService, AlertService
 from app.core.constants import DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT, MIN_PAGE_LIMIT
 from app.core.db import get_session
 
@@ -104,9 +104,12 @@ async def delete_alert_rule(
 async def list_alerts(
     project_id: UUID,
     principal: Principal = Depends(get_principal),
+    session: AsyncSession = Depends(get_session),
+    limit: Annotated[int, Query(ge=MIN_PAGE_LIMIT, le=MAX_PAGE_LIMIT)] = DEFAULT_PAGE_LIMIT,
 ) -> list[AlertResponse]:
     """List triggered alerts for a project."""
-    return []
+    service = AlertService(session)
+    return await service.list_alerts(principal.workspace_id, project_id, limit)
 
 
 @router.get(

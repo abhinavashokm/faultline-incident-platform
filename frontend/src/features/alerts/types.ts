@@ -85,3 +85,32 @@ export interface AlertRuleListResponse {
     next_cursor: string | null;
   };
 }
+
+export interface AlertDetails {
+  issueId?: string;
+  title?: string;
+  level?: string;
+  environment?: string | null;
+  release?: string | null;
+  firstSeen?: string;
+  [key: string]: unknown;
+}
+
+export interface Alert {
+  id: string;
+  projectId: string;
+  ruleId: string;
+  stateId: string;
+  title: string;
+  severity: AlertSeverity | string;
+  status: string;
+  occurrenceCount: number;
+  firstTriggeredAt: string;
+  lastTriggeredAt: string;
+  acknowledgedBy: string | null;
+  acknowledgedAt: string | null;
+  recoveredAt: string | null;
+  details: AlertDetails | null;
+  createdAt: string;
+  updatedAt: string | null;
+}
