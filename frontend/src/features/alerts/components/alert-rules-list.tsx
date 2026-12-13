@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { formatDate } from "@/lib/format-date";
 import { Bell, Trash2, AlertTriangle, Loader2, CheckCircle2, Clock } from "lucide-react";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
@@ -38,18 +39,7 @@ export function AlertRulesList({ rules, onDeleteRule, onToggleRule }: AlertRules
     }
   };
 
-  const formatDate = (dateStr: string) => {
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      });
-    } catch {
-      return dateStr;
-    }
-  };
+  const formatRuleDate = (dateStr: string) => formatDate(dateStr);
 
   return (
     <>
@@ -164,7 +154,7 @@ export function AlertRulesList({ rules, onDeleteRule, onToggleRule }: AlertRules
                     <td className="py-4 px-4 whitespace-nowrap text-xs text-muted-foreground">
                       <div className="flex items-center gap-1.5">
                         <Clock className="h-3.5 w-3.5 text-muted-foreground/70" />
-                        <span>{formatDate(rule.created_at)}</span>
+                        <span>{formatRuleDate(rule.created_at)}</span>
                       </div>
                     </td>
 

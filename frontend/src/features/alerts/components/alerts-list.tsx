@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Bell, Clock, ExternalLink } from "lucide-react";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { formatDateTime } from "@/lib/format-date";
 import { Alert } from "../types";
 
 interface AlertsListProps {
@@ -21,19 +22,7 @@ const ALERT_STATUS_STYLES: Record<string, string> = {
 };
 
 function formatTimestamp(dateStr: string): string {
-  try {
-    const d = new Date(dateStr);
-    if (Number.isNaN(d.getTime())) return dateStr;
-    return d.toLocaleString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    });
-  } catch {
-    return dateStr;
-  }
+  return formatDateTime(dateStr);
 }
 
 function formatStatusLabel(status: string): string {

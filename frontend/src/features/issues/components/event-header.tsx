@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Copy, Check, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { COPY_FEEDBACK_TIMEOUT_MS } from "@/lib/constants";
+import { formatDateTime } from "@/lib/format-date";
 
 interface EventHeaderProps {
   event: EventDetail;
@@ -38,8 +39,8 @@ export function EventHeader({
     setTimeout(() => setCopiedId(false), COPY_FEEDBACK_TIMEOUT_MS);
   };
 
-  const occurredDate = new Date(event.occurredAt).toLocaleString();
-  const receivedDate = new Date(event.receivedAt).toLocaleString();
+  const occurredDate = formatDateTime(event.occurredAt, { includeSeconds: true });
+  const receivedDate = formatDateTime(event.receivedAt, { includeSeconds: true });
 
   return (
     <div className="space-y-4">
