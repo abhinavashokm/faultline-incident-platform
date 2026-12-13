@@ -6,11 +6,13 @@ export type AlertSeverity = "info" | "warning" | "critical";
 
 export type RuleType = "new_issue";
 
+export type NotificationChannelType = "email" | "slack" | "webhook";
+
 export interface NotificationChannel {
   id: string; // uuid
   name: string;
-  channel_type?: "email" | "webhook";
-  channelType?: "email" | "webhook";
+  channel_type?: NotificationChannelType;
+  channelType?: NotificationChannelType;
   destination: string;
   enabled: boolean;
   created_at?: string;
@@ -19,7 +21,7 @@ export interface NotificationChannel {
 
 export interface CreateNotificationChannelPayload {
   name: string;
-  channel_type: "email";
+  channel_type: "email" | "slack";
   destination: string;
   enabled?: boolean;
 }
@@ -27,7 +29,7 @@ export interface CreateNotificationChannelPayload {
 export interface AlertRuleChannel {
   id: string;
   name: string;
-  channel_type: "email";
+  channel_type: NotificationChannelType;
 }
 
 export interface AlertRule {
