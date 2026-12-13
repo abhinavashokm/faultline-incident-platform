@@ -145,8 +145,8 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
             control={control}
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange} disabled={isSubmitting}>
-                <SelectTrigger id="rule-type" className="w-full">
-                  <SelectValue placeholder="Select rule type" />
+                <SelectTrigger id="rule-type" className="w-full text-body-sm">
+                  <SelectValue placeholder="Select trigger" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="new_issue">New issue detected</SelectItem>
@@ -182,10 +182,14 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
             </div>
             <Input
               id="name"
-              placeholder="e.g. Critical Production Issue Alert"
+              placeholder="e.g. Production critical errors"
               maxLength={ALERT_RULE_NAME_MAX_LENGTH}
               {...register("name")}
-              className={errors.name ? "border-error focus-visible:ring-error" : ""}
+              className={
+                errors.name
+                  ? "border-error text-body-sm placeholder:text-body-sm focus-visible:ring-error"
+                  : "text-body-sm placeholder:text-body-sm"
+              }
             />
             {errors.name ? (
               <p className="text-xs text-error">{errors.name.message}</p>
@@ -234,9 +238,13 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
               </Label>
               <Input
                 id="environment"
-                placeholder="e.g. production"
+                placeholder="All environments"
                 {...register("environment")}
-                className={errors.environment ? "border-error focus-visible:ring-error" : ""}
+                className={
+                  errors.environment
+                    ? "border-error text-body-sm placeholder:text-body-sm focus-visible:ring-error"
+                    : "text-body-sm placeholder:text-body-sm"
+                }
               />
               {errors.environment ? (
                 <p className="text-xs text-error">{errors.environment.message}</p>
@@ -264,7 +272,7 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
                     onValueChange={field.onChange}
                     disabled={isSubmitting}
                   >
-                    <SelectTrigger id="severity" className="w-full">
+                    <SelectTrigger id="severity" className="w-full text-body-sm">
                       <SelectValue placeholder="Select severity" />
                     </SelectTrigger>
                     <SelectContent>
