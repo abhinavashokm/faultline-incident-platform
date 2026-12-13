@@ -25,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
+import { formatDate } from "@/lib/format-date";
 import { useProjectBySlug } from "@/features/projects/hooks";
 import {
   listChannels,
@@ -347,11 +348,28 @@ export default function NotificationChannelsPage() {
           aria-label="Notification channels"
           className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
         >
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-3">
-            <span className="text-sm font-medium text-foreground">
-              {channels.length} {channels.length === 1 ? "channel" : "channels"}
-            </span>
-            <span className="text-xs text-muted-foreground">{activeCount} enabled</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/20 px-4 py-3">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-foreground">Configured Channels</h2>
+              <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+                {channels.length}
+              </span>
+            </div>
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                <span className="tabular-nums">{activeCount} active</span>
+              </span>
+              {channels.length - activeCount > 0 && (
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60"
+                    aria-hidden="true"
+                  />
+                  <span className="tabular-nums">{channels.length - activeCount} disabled</span>
+                </span>
+              )}
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-left">
@@ -425,13 +443,7 @@ export default function NotificationChannelsPage() {
                         </span>
                       </td>
                       <td className="py-4 px-4 whitespace-nowrap text-xs text-muted-foreground">
-                        {createdAt
-                          ? new Date(createdAt).toLocaleDateString(undefined, {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })
-                          : "—"}
+                        {createdAt ? formatDate(createdAt) : "—"}
                       </td>
                       <td className="py-4 px-4">
                         <div className="flex items-center justify-end gap-1">
