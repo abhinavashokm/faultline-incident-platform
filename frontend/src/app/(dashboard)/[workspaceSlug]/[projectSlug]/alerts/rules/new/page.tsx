@@ -42,69 +42,64 @@ export default function CreateAlertRulePage() {
     : null;
 
   return (
-    <div className="flex-1 space-y-6 p-6 max-w-4xl mx-auto">
-      {/* Page Header with Back Link */}
-      <div className="space-y-2 border-b pb-5">
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" className="gap-1.5 -ml-2 text-text-secondary" asChild>
-            <Link href={alertsListHref}>
-              <ArrowLeft className="h-4 w-4" />
-              <span>Back to Alert Rules</span>
-            </Link>
-          </Button>
-        </div>
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              Create Alert Rule
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Define triggers and dispatch destinations to notify your team when issues occur.
-            </p>
-          </div>
-        </div>
-      </div>
+    <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <header className="space-y-2">
+        <Button variant="ghost" size="sm" className="-ml-2 gap-1.5 text-text-secondary" asChild>
+          <Link href={alertsListHref}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to Alert Rules
+          </Link>
+        </Button>
+        <h1 className="text-3xl font-semibold tracking-tight text-foreground">Create alert rule</h1>
+        <p className="text-sm text-muted-foreground">
+          Define triggers and dispatch destinations to notify your team when issues occur.
+        </p>
+      </header>
 
-      {/* Loading State */}
       {isLoading ? (
-        <div className="flex min-h-[360px] flex-col items-center justify-center rounded-xl border border-dashed p-8 text-center animate-in fade-in-50">
-          <Loader2 className="h-8 w-8 animate-spin text-primary mb-3" />
-          <p className="text-sm text-muted-foreground">Loading notification channels...</p>
+        <div
+          role="status"
+          className="flex flex-col items-center justify-center rounded-lg border border-border bg-card px-6 py-14 text-center shadow-level-1"
+        >
+          <Loader2 className="mb-3 h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+          <p className="text-sm text-muted-foreground">Loading notification channels…</p>
         </div>
       ) : loadError ? (
-        /* Error State loading channels */
-        <div className="flex min-h-[300px] flex-col items-center justify-center rounded-xl border border-dashed border-error/40 p-8 text-center animate-in fade-in-50 bg-error-container/20">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-error/10 text-error mb-3">
-            <AlertTriangle className="h-6 w-6" />
-          </div>
-          <h2 className="text-lg font-semibold text-foreground mb-1">Failed to load channels</h2>
-          <p className="text-sm text-muted-foreground max-w-md mb-5">{loadError}</p>
-          <Button variant="outline" onClick={() => refetch()}>
+        <div
+          role="alert"
+          className="flex flex-col items-center justify-center rounded-lg border border-error/30 bg-error-container/30 px-6 py-12 text-center"
+        >
+          <span className="mb-3 grid h-10 w-10 place-items-center rounded-lg bg-error/10 text-error">
+            <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <h2 className="text-headline-sm font-semibold text-foreground">
+            Failed to load channels
+          </h2>
+          <p className="mt-1 max-w-md text-sm text-muted-foreground">{loadError}</p>
+          <Button variant="outline" size="sm" className="mt-4" onClick={() => refetch()}>
             Try again
           </Button>
         </div>
       ) : channels.length === 0 ? (
-        /* Empty State: If channel list is empty */
-        <div className="flex min-h-[420px] flex-col items-center justify-center rounded-xl border border-dashed p-8 text-center animate-in fade-in-50 bg-card">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-4">
-            <Radio className="h-8 w-8" />
-          </div>
-          <h2 className="text-lg font-semibold text-foreground mb-1">
+        <div className="flex flex-col items-center justify-center rounded-lg border border-border bg-card px-6 py-14 text-center shadow-level-1">
+          <span className="mb-3 grid h-10 w-10 place-items-center rounded-lg bg-primary-tint text-primary">
+            <Radio className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <h2 className="text-headline-sm font-semibold text-foreground">
             Add a notification channel first
           </h2>
-          <p className="text-sm text-muted-foreground max-w-md mb-6">
+          <p className="mt-1 max-w-md text-sm text-muted-foreground">
             Alert rules require at least one active notification channel to dispatch alerts.
             Configure an email or integration destination before creating rules.
           </p>
-          <Button className="gap-2" asChild>
+          <Button size="sm" className="mt-5 gap-1.5" asChild>
             <Link href={channelsHref}>
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4" aria-hidden="true" />
               Configure notification channels
             </Link>
           </Button>
         </div>
       ) : (
-        /* Active Form */
         <CreateAlertRuleForm projectId={projectId!} channels={channels} />
       )}
     </div>
