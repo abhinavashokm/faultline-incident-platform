@@ -38,7 +38,8 @@ export interface AlertRule {
   severity: "info" | "warning" | "critical";
   enabled: boolean;
   channels: AlertRuleChannel[];
-  created_at: string; // ISO 8601
+  created_at?: string; // ISO 8601 (snake_case)
+  createdAt?: string; // ISO 8601 (camelCase from apiClient)
 }
 
 export interface CreateAlertRulePayload {

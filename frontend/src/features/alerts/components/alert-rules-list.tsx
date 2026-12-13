@@ -39,7 +39,7 @@ export function AlertRulesList({ rules, onDeleteRule, onToggleRule }: AlertRules
     }
   };
 
-  const formatRuleDate = (dateStr: string) => formatDate(dateStr);
+  const formatRuleDate = (dateStr?: string) => formatDate(dateStr);
 
   return (
     <>
@@ -154,7 +154,7 @@ export function AlertRulesList({ rules, onDeleteRule, onToggleRule }: AlertRules
                     <td className="py-4 px-4 whitespace-nowrap text-xs text-muted-foreground">
                       <div className="flex items-center gap-1.5">
                         <Clock className="h-3.5 w-3.5 text-muted-foreground/70" />
-                        <span>{formatRuleDate(rule.created_at)}</span>
+                        <span>{formatRuleDate(rule.createdAt ?? rule.created_at)}</span>
                       </div>
                     </td>
 
