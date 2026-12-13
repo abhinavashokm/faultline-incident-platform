@@ -105,7 +105,7 @@ export function ProjectEditDialog({ project }: { project: Project }) {
                     <FormControl>
                       <textarea
                         {...field}
-                        className="block w-full rounded-md border border-border bg-card px-3 py-2 text-body-sm text-text-primary placeholder:text-body-sm placeholder:text-text-muted disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        className="block w-full rounded-md border border-border bg-card px-3 py-2 text-body-sm text-text-primary placeholder:text-xs placeholder:text-text-muted/75 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                         rows={4}
                         disabled={update.isPending}
                       />

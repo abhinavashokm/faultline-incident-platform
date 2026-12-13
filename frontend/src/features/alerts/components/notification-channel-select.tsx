@@ -81,7 +81,7 @@ export function NotificationChannelSelect({
       >
         <div className="flex flex-1 flex-wrap items-center gap-1.5 pr-2">
           {selectedChannels.length === 0 ? (
-            <span className="select-none text-body-sm text-text-muted">Select channels</span>
+            <span className="select-none text-xs text-text-muted/75">Select channels</span>
           ) : (
             selectedChannels.map((channel) => (
               <span

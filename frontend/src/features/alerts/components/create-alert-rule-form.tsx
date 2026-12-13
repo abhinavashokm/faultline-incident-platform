@@ -186,7 +186,7 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
           >
             <Input
               id="name"
-              placeholder="e.g. Production critical errors"
+              placeholder="e.g. Prod critical errors"
               maxLength={ALERT_RULE_NAME_MAX_LENGTH}
               {...register("name")}
               className={errors.name ? "border-error focus-visible:ring-error" : ""}

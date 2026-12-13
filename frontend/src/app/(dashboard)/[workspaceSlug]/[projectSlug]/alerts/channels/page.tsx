@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -618,8 +619,7 @@ export default function NotificationChannelsPage() {
               {/* Email Form Panel */}
               {channelType === "email" && (
                 <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="channelName">Channel Name</Label>
+                  <Field label="Channel Name" htmlFor="channelName">
                     <Input
                       id="channelName"
                       placeholder="e.g. Platform SRE Leads"
@@ -627,23 +627,22 @@ export default function NotificationChannelsPage() {
                       onChange={(e) => setChannelName(e.target.value)}
                       disabled={saveEmailChannelMutation.isPending}
                     />
-                  </div>
+                  </Field>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="recipientEmail">Recipient Email Addresses</Label>
-                    <div className="p-2.5 rounded-lg border border-input bg-background space-y-2">
+                  <Field label="Recipient Email Addresses" htmlFor="recipientEmail">
+                    <div className="space-y-2 rounded-md border border-border bg-card p-2.5 shadow-level-1">
                       {recipients.length > 0 && (
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap gap-1.5">
                           {recipients.map((email) => (
                             <span
                               key={email}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-muted text-xs font-mono text-foreground"
+                              className="inline-flex h-6 items-center gap-1.5 rounded-md border border-border bg-muted px-2 font-mono text-xs text-text-primary"
                             >
                               {email}
                               <button
                                 type="button"
                                 onClick={() => handleRemoveRecipient(email)}
-                                className="text-muted-foreground hover:text-destructive transition-colors"
+                                className="text-text-muted transition-colors hover:text-error"
                               >
                                 <X className="h-3 w-3" />
                               </button>
@@ -657,15 +656,16 @@ export default function NotificationChannelsPage() {
                         placeholder={
                           editingChannel
                             ? "Recipient email address"
-                            : "Add email address and press enter..."
+                            : "Add email and press Enter"
                         }
                         value={recipientEmail}
                         onChange={(e) => setRecipientEmail(e.target.value)}
                         onKeyDown={editingChannel ? undefined : handleAddRecipient}
                         disabled={saveEmailChannelMutation.isPending}
-                        className="w-full bg-transparent text-sm focus:outline-none placeholder:text-muted-foreground"
+                        className="w-full bg-transparent text-body-sm text-text-primary placeholder:text-xs placeholder:text-text-muted/75 focus:outline-none"
                       />
                     </div>
+                  </Field>
                     {editingChannel && (
                       <Label className="mt-3 flex items-center gap-2">
                         <input
@@ -678,7 +678,6 @@ export default function NotificationChannelsPage() {
                       </Label>
                     )}
                   </div>
-                </div>
               )}
               {channelType === "webhook" && (
                 <WebhookChannelForm

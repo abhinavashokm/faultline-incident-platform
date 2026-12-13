@@ -90,7 +90,7 @@ export function IncidentForm({
                 id="incident-title"
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
-                placeholder="e.g. Payment processing failures after deployment"
+                placeholder="e.g. Payment failures after deploy"
                 maxLength={INCIDENT_TITLE_MAX_LENGTH}
                 required
                 className="bg-canvas"
@@ -101,9 +101,9 @@ export function IncidentForm({
                 id="incident-description"
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                placeholder="Describe the symptoms, impact, or recent changes."
+                placeholder="Symptoms, impact, or recent changes…"
                 rows={4}
-                className="block w-full rounded-control border border-border bg-canvas px-3 py-2 text-body-sm placeholder:text-body-sm placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="block w-full rounded-control border border-border bg-canvas px-3 py-2 text-body-sm placeholder:text-xs placeholder:text-text-muted/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
             </Field>
             <fieldset className="min-w-0">

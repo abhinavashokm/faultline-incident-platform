@@ -147,7 +147,7 @@ export function ProjectCreateForm({ workspaceSlug }: ProjectCreateFormProps) {
               <Field label="Description" optional error={fieldState.error?.message}>
                 <FormControl>
                   <Input
-                    placeholder="e.g. Core service handling payment workflows and webhooks"
+                    placeholder="e.g. Payment workflows and webhooks"
                     disabled={isPending}
                     {...field}
                   />
