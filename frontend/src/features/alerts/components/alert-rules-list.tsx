@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Bell, Trash2, AlertTriangle, Loader2, CheckCircle2, Clock } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { AlertRule } from "../types";
 
@@ -35,18 +35,6 @@ export function AlertRulesList({ rules, onDeleteRule, onToggleRule }: AlertRules
       await onToggleRule(ruleId);
     } finally {
       setTogglingId(null);
-    }
-  };
-
-  const getSeverityBadgeVariant = (severity: AlertRule["severity"]) => {
-    switch (severity) {
-      case "critical":
-        return "error";
-      case "warning":
-        return "warning";
-      case "info":
-      default:
-        return "info";
     }
   };
 
@@ -143,9 +131,7 @@ export function AlertRulesList({ rules, onDeleteRule, onToggleRule }: AlertRules
 
                     {/* Severity */}
                     <td className="py-4 px-4 whitespace-nowrap">
-                      <Badge variant={getSeverityBadgeVariant(rule.severity)} showDot={true}>
-                        {rule.severity}
-                      </Badge>
+                      <StatusBadge kind="severity" status={rule.severity} />
                     </td>
 
                     {/* Enabled / Status */}

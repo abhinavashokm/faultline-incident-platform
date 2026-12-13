@@ -3,26 +3,10 @@
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { useId, useState } from "react";
 
-import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Label } from "@/components/ui/label";
 import type { StatusTransition } from "@/features/incidents/status";
-
-export function StatusBadge({
-  status,
-  variant,
-}: {
-  status: string;
-  variant: BadgeProps["variant"];
-}) {
-  return (
-    <Badge variant={variant}>
-      <span className="sr-only">Incident status: </span>
-      {status.replaceAll("_", " ")}
-    </Badge>
-  );
-}
 
 export function StatusActionButton({
   transition,

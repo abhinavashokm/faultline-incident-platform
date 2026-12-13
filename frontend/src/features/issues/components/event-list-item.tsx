@@ -3,6 +3,7 @@
 import React from "react";
 import { EventListItem } from "../types";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { cn } from "@/lib/utils";
 
 interface EventListItemRowProps {
@@ -89,16 +90,12 @@ export function EventListItemRow({ event, isSelected, onSelect }: EventListItemR
             </Badge>
           )}
 
-          {event.level === "warning" && (
-            <Badge variant="warning" showDot className="text-[10px] px-1.5 py-0">
-              warning
-            </Badge>
-          )}
-
-          {event.level === "fatal" && (
-            <Badge variant="error" showDot className="text-[10px] px-1.5 py-0">
-              fatal
-            </Badge>
+          {(event.level === "warning" || event.level === "fatal") && (
+            <StatusBadge
+              kind="level"
+              status={event.level}
+              className="text-[10px] px-1.5 py-0"
+            />
           )}
         </div>
       </div>

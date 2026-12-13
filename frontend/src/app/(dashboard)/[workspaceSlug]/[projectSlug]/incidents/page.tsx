@@ -5,8 +5,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { ClipboardList, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Input } from "@/components/ui/input";
 import {
@@ -238,22 +238,10 @@ export default function IncidentsPage({
                       </Link>
                     </th>
                     <td className="px-3.5 py-3">
-                      <Badge
-                        variant={
-                          incident.severity === "critical"
-                            ? "error"
-                            : incident.severity === "high"
-                              ? "warning"
-                              : "neutral"
-                        }
-                      >
-                        {incident.severity}
-                      </Badge>
+                      <StatusBadge kind="severity" status={incident.severity} />
                     </td>
                     <td className="px-3.5 py-3">
-                      <Badge variant={incident.status === "resolved" ? "success" : "info"}>
-                        {incident.status.replaceAll("_", " ")}
-                      </Badge>
+                      <StatusBadge kind="incident" status={incident.status} />
                     </td>
                     <td className="whitespace-nowrap px-3.5 py-3 text-text-secondary">
                       <time dateTime={incident.startedAt}>
