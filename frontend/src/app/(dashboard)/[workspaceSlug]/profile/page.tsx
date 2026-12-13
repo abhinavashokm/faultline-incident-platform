@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/use-toast";
 import { useAuth } from "@/features/auth/auth-context";
 import { PROFILE_FULL_NAME_MAX_LENGTH } from "@/features/auth/constants";
@@ -34,8 +34,7 @@ function PersonalInformationForm({ user }: { user: CurrentUserResponse }) {
   return (
     <form onSubmit={handleSubmit} className="rounded-lg border bg-card shadow-level-1">
       <fieldset disabled={update.isPending} className="min-w-0 space-y-5 p-5 sm:p-6">
-        <div className="space-y-2">
-          <Label htmlFor="profile-name">Full name</Label>
+        <Field label="Full name" htmlFor="profile-name">
           <Input
             id="profile-name"
             autoComplete="name"
@@ -44,9 +43,13 @@ function PersonalInformationForm({ user }: { user: CurrentUserResponse }) {
             maxLength={PROFILE_FULL_NAME_MAX_LENGTH}
             required
           />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="profile-email">Email address</Label>
+        </Field>
+        <Field
+          label="Email address"
+          htmlFor="profile-email"
+          description="Your email address is read-only."
+          descriptionId="profile-email-help"
+        >
           <Input
             id="profile-email"
             type="email"
@@ -55,10 +58,7 @@ function PersonalInformationForm({ user }: { user: CurrentUserResponse }) {
             aria-describedby="profile-email-help"
             className="bg-canvas text-text-secondary"
           />
-          <p id="profile-email-help" className="text-body-sm text-text-secondary">
-            Your email address is read-only.
-          </p>
-        </div>
+        </Field>
         {update.isError && (
           <p role="alert" className="text-body-sm text-error">
             {update.error.message}

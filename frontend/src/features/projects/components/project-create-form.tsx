@@ -7,16 +7,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Terminal, ArrowRight, Loader2, Info } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { AuthErrorAlert } from "@/features/auth/components/auth-error-alert";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormControl, FormField, FormLabel } from "@/components/ui/form";
 import { createProjectSchema, CreateProjectFormData } from "@/features/projects/schemas";
 import { useCreateProject, useListProjects } from "@/features/projects/hooks";
 import { PLATFORM_REGISTRY } from "@/features/projects/platform-registry";
@@ -104,9 +98,13 @@ export function ProjectCreateForm({ workspaceSlug }: ProjectCreateFormProps) {
             <FormField
               control={form.control}
               name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Project Name *</FormLabel>
+              render={({ field, fieldState }) => (
+                <Field
+                  label="Project Name"
+                  required
+                  description="Human-readable identifier for this service in issues & incidents."
+                  error={fieldState.error?.message}
+                >
                   <FormControl>
                     <Input
                       placeholder="Payments API"
@@ -118,11 +116,7 @@ export function ProjectCreateForm({ workspaceSlug }: ProjectCreateFormProps) {
                       }}
                     />
                   </FormControl>
-                  <p className="text-[11px] text-text-muted">
-                    Human-readable identifier for this service in issues &amp; incidents.
-                  </p>
-                  <FormMessage />
-                </FormItem>
+                </Field>
               )}
             />
 
@@ -130,17 +124,17 @@ export function ProjectCreateForm({ workspaceSlug }: ProjectCreateFormProps) {
             <FormField
               control={form.control}
               name="slug"
-              render={({ field }) => (
-                <FormItem>
-                  <div className="flex items-center justify-between">
-                    <FormLabel>Slug *</FormLabel>
-                    <span className="font-mono text-[11px] text-text-muted">URL-safe</span>
-                  </div>
+              render={({ field, fieldState }) => (
+                <Field
+                  label="Slug"
+                  required
+                  hint={<span className="font-mono">URL-safe</span>}
+                  error={fieldState.error?.message}
+                >
                   <FormControl>
                     <Input placeholder="payments-api" disabled={isPending} {...field} />
                   </FormControl>
-                  <FormMessage />
-                </FormItem>
+                </Field>
               )}
             />
           </div>
@@ -149,12 +143,8 @@ export function ProjectCreateForm({ workspaceSlug }: ProjectCreateFormProps) {
           <FormField
             control={form.control}
             name="description"
-            render={({ field }) => (
-              <FormItem>
-                <div className="flex items-center justify-between">
-                  <FormLabel>Description</FormLabel>
-                  <span className="text-[11px] text-text-muted">Optional</span>
-                </div>
+            render={({ field, fieldState }) => (
+              <Field label="Description" optional error={fieldState.error?.message}>
                 <FormControl>
                   <Input
                     placeholder="e.g. Core service handling payment workflows and webhooks"
@@ -162,8 +152,7 @@ export function ProjectCreateForm({ workspaceSlug }: ProjectCreateFormProps) {
                     {...field}
                   />
                 </FormControl>
-                <FormMessage />
-              </FormItem>
+              </Field>
             )}
           />
 

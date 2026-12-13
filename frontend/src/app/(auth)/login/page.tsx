@@ -9,16 +9,10 @@ import { Eye, EyeOff, ArrowRight, Loader2, Info } from "lucide-react";
 
 import { AuthShell } from "@/components/layout/auth-shell";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormControl, FormField } from "@/components/ui/form";
 import { loginSchema, LoginFormData } from "@/features/auth/schemas";
 import { useLogin } from "@/features/auth/hooks";
 import { AuthErrorAlert } from "@/features/auth/components/auth-error-alert";
@@ -129,11 +123,8 @@ export default function LoginPage() {
           <FormField
             control={form.control}
             name="email"
-            render={({ field }) => (
-              <FormItem>
-                <div className="flex items-center justify-between">
-                  <FormLabel>Work email</FormLabel>
-                </div>
+            render={({ field, fieldState }) => (
+              <Field label="Work email" error={fieldState.error?.message}>
                 <FormControl>
                   <Input
                     type="email"
@@ -143,17 +134,15 @@ export default function LoginPage() {
                     {...field}
                   />
                 </FormControl>
-                <FormMessage />
-              </FormItem>
+              </Field>
             )}
           />
 
           <FormField
             control={form.control}
             name="password"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Password</FormLabel>
+            render={({ field, fieldState }) => (
+              <Field label="Password" error={fieldState.error?.message}>
                 <div className="relative">
                   <FormControl>
                     <Input
@@ -174,8 +163,7 @@ export default function LoginPage() {
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
-                <FormMessage />
-              </FormItem>
+              </Field>
             )}
           />
 

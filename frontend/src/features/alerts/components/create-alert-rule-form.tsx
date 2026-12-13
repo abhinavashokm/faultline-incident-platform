@@ -8,8 +8,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, Loader2, AlertCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -136,27 +136,28 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
           </p>
         </div>
 
-        <div className="mt-5 space-y-1.5">
-          <Label htmlFor="rule-type" className="text-label-md font-medium text-text-primary">
-            Trigger event <span className="text-error">*</span>
-          </Label>
-          <Controller
-            name="rule_type"
-            control={control}
-            render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange} disabled={isSubmitting}>
-                <SelectTrigger id="rule-type" className="w-full text-body-sm">
-                  <SelectValue placeholder="Select trigger" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="new_issue">New issue detected</SelectItem>
-                </SelectContent>
-              </Select>
-            )}
-          />
-          <p className="text-xs text-text-muted">
-            Triggers immediately when a previously unseen error fingerprint or issue group occurs.
-          </p>
+        <div className="mt-5">
+          <Field
+            label="Trigger event"
+            htmlFor="rule-type"
+            required
+            description="Triggers immediately when a previously unseen error fingerprint or issue group occurs."
+          >
+            <Controller
+              name="rule_type"
+              control={control}
+              render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange} disabled={isSubmitting}>
+                  <SelectTrigger id="rule-type" className="w-full">
+                    <SelectValue placeholder="Select trigger" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="new_issue">New issue detected</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </Field>
         </div>
       </section>
 
@@ -171,43 +172,35 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
 
         <div className="mt-5 space-y-5">
           {/* Rule Name */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <Label htmlFor="name" className="text-label-md font-medium text-text-primary">
-                Rule name <span className="text-error">*</span>
-              </Label>
-              <span className="font-mono text-[11px] text-text-muted">
+          <Field
+            label="Rule name"
+            htmlFor="name"
+            required
+            hint={
+              <span className="font-mono">
                 {watchedName?.length || 0}/{ALERT_RULE_NAME_MAX_LENGTH}
               </span>
-            </div>
+            }
+            description="A concise, recognizable name describing what triggers this rule."
+            error={errors.name?.message}
+          >
             <Input
               id="name"
               placeholder="e.g. Production critical errors"
               maxLength={ALERT_RULE_NAME_MAX_LENGTH}
               {...register("name")}
-              className={
-                errors.name
-                  ? "border-error text-body-sm placeholder:text-body-sm focus-visible:ring-error"
-                  : "text-body-sm placeholder:text-body-sm"
-              }
+              className={errors.name ? "border-error focus-visible:ring-error" : ""}
             />
-            {errors.name ? (
-              <p className="text-xs text-error">{errors.name.message}</p>
-            ) : (
-              <p className="text-xs text-text-muted">
-                A concise, recognizable name describing what triggers this rule.
-              </p>
-            )}
-          </div>
+          </Field>
 
           {/* Notification Channels */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <Label className="text-label-md font-medium text-text-primary">
-                Notification channels <span className="text-error">*</span>
-              </Label>
-              <span className="text-[11px] text-text-muted">At least 1 required</span>
-            </div>
+          <Field
+            label="Notification channels"
+            required
+            hint="At least 1 required"
+            description="Select one or more configured channels where notifications will be delivered."
+            error={errors.channel_ids?.message}
+          >
             <Controller
               name="channel_ids"
               control={control}
@@ -221,48 +214,46 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
                 />
               )}
             />
-            {errors.channel_ids ? (
-              <p className="text-xs text-error">{errors.channel_ids.message}</p>
-            ) : (
-              <p className="text-xs text-text-muted">
-                Select one or more configured channels where notifications will be delivered.
-              </p>
-            )}
-          </div>
+          </Field>
 
           {/* Environment & Severity */}
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="environment" className="text-label-md font-medium text-text-primary">
-                Environment <span className="text-xs font-normal text-text-muted">(Optional)</span>
-              </Label>
-              <Input
-                id="environment"
-                placeholder="All environments"
-                {...register("environment")}
-                className={
-                  errors.environment
-                    ? "border-error text-body-sm placeholder:text-body-sm focus-visible:ring-error"
-                    : "text-body-sm placeholder:text-body-sm"
-                }
-              />
-              {errors.environment ? (
-                <p className="text-xs text-error">{errors.environment.message}</p>
-              ) : (
-                <p className="text-xs text-text-muted">
+            <Field
+              label="Environment"
+              htmlFor="environment"
+              optional
+              description={
+                <>
                   Leave blank for all environments. Lowercase only (e.g.{" "}
                   <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
                     production
                   </code>
                   ).
-                </p>
-              )}
-            </div>
+                </>
+              }
+              error={errors.environment?.message}
+            >
+              <Input
+                id="environment"
+                placeholder="All environments"
+                {...register("environment")}
+                className={errors.environment ? "border-error focus-visible:ring-error" : ""}
+              />
+            </Field>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="severity" className="text-label-md font-medium text-text-primary">
-                Severity <span className="text-xs font-normal text-text-muted">(Optional)</span>
-              </Label>
+            <Field
+              label="Severity"
+              htmlFor="severity"
+              optional
+              description={
+                <>
+                  Defaults to{" "}
+                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">warning</code>
+                  . Used to classify alerting urgency.
+                </>
+              }
+              error={errors.severity?.message}
+            >
               <Controller
                 name="severity"
                 control={control}
@@ -272,7 +263,7 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
                     onValueChange={field.onChange}
                     disabled={isSubmitting}
                   >
-                    <SelectTrigger id="severity" className="w-full text-body-sm">
+                    <SelectTrigger id="severity" className="w-full">
                       <SelectValue placeholder="Select severity" />
                     </SelectTrigger>
                     <SelectContent>
@@ -298,16 +289,7 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
                   </Select>
                 )}
               />
-              {errors.severity ? (
-                <p className="text-xs text-error">{errors.severity.message}</p>
-              ) : (
-                <p className="text-xs text-text-muted">
-                  Defaults to{" "}
-                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">warning</code>
-                  . Used to classify alerting urgency.
-                </p>
-              )}
-            </div>
+            </Field>
           </div>
         </div>
       </section>

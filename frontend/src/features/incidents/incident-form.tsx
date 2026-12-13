@@ -5,8 +5,8 @@ import Link from "next/link";
 import { Bug, ClipboardList } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { IssuePicker, type SelectedIssue } from "@/features/incidents/issue-picker";
 import { DEFAULT_INCIDENT_SEVERITY, INCIDENT_TITLE_MAX_LENGTH } from "./constants";
 
@@ -85,13 +85,7 @@ export function IncidentForm({
             </h2>
           </header>
           <div className="space-y-5 p-4 sm:p-6">
-            <div className="space-y-2">
-              <Label htmlFor="incident-title">
-                Incident title{" "}
-                <span className="text-error" aria-hidden="true">
-                  *
-                </span>
-              </Label>
+            <Field label="Incident title" htmlFor="incident-title" required>
               <Input
                 id="incident-title"
                 value={title}
@@ -101,20 +95,17 @@ export function IncidentForm({
                 required
                 className="bg-canvas"
               />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="incident-description">
-                Description <span className="text-muted-foreground">(optional)</span>
-              </Label>
+            </Field>
+            <Field label="Description" htmlFor="incident-description" optional>
               <textarea
                 id="incident-description"
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 placeholder="Describe the symptoms, impact, or recent changes."
                 rows={4}
-                className="block w-full rounded-control border border-border bg-canvas px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="block w-full rounded-control border border-border bg-canvas px-3 py-2 text-body-sm placeholder:text-body-sm placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
-            </div>
+            </Field>
             <fieldset className="min-w-0">
               <legend className="mb-2 text-sm font-medium">Severity</legend>
               <div className="grid gap-2 sm:grid-cols-2">

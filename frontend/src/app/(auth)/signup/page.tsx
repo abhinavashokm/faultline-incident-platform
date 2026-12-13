@@ -9,16 +9,10 @@ import { Eye, EyeOff, AlertCircle, ArrowRight, Loader2, Check } from "lucide-rea
 
 import { AuthShell } from "@/components/layout/auth-shell";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormControl, FormField } from "@/components/ui/form";
 import { signupSchema, SignupFormData } from "@/features/auth/schemas";
 import { useSignup } from "@/features/auth/hooks";
 import { env } from "@/lib/env";
@@ -82,9 +76,8 @@ export default function SignupPage() {
           <FormField
             control={form.control}
             name="name"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Full name</FormLabel>
+            render={({ field, fieldState }) => (
+              <Field label="Full name" error={fieldState.error?.message}>
                 <FormControl>
                   <Input
                     placeholder="Elena Vance"
@@ -93,20 +86,19 @@ export default function SignupPage() {
                     {...field}
                   />
                 </FormControl>
-                <FormMessage />
-              </FormItem>
+              </Field>
             )}
           />
 
           <FormField
             control={form.control}
             name="email"
-            render={({ field }) => (
-              <FormItem>
-                <div className="flex items-center justify-between">
-                  <FormLabel>Work email</FormLabel>
-                  <span className="font-mono text-[11px] text-text-muted">RFC 5322</span>
-                </div>
+            render={({ field, fieldState }) => (
+              <Field
+                label="Work email"
+                hint={<span className="font-mono">RFC 5322</span>}
+                error={fieldState.error?.message}
+              >
                 <FormControl>
                   <Input
                     type="email"
@@ -116,17 +108,15 @@ export default function SignupPage() {
                     {...field}
                   />
                 </FormControl>
-                <FormMessage />
-              </FormItem>
+              </Field>
             )}
           />
 
           <FormField
             control={form.control}
             name="password"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Password</FormLabel>
+            render={({ field, fieldState }) => (
+              <Field label="Password" error={fieldState.error?.message}>
                 <div className="relative">
                   <FormControl>
                     <Input
@@ -147,7 +137,6 @@ export default function SignupPage() {
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
-                <FormMessage />
 
                 {/* Password Strength Hints */}
                 {passwordValue.length > 0 && (
@@ -193,16 +182,15 @@ export default function SignupPage() {
                     </div>
                   </div>
                 )}
-              </FormItem>
+              </Field>
             )}
           />
 
           <FormField
             control={form.control}
             name="confirmPassword"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Confirm password</FormLabel>
+            render={({ field, fieldState }) => (
+              <Field label="Confirm password" error={fieldState.error?.message}>
                 <div className="relative">
                   <FormControl>
                     <Input
@@ -227,8 +215,7 @@ export default function SignupPage() {
                     )}
                   </button>
                 </div>
-                <FormMessage />
-              </FormItem>
+              </Field>
             )}
           />
 

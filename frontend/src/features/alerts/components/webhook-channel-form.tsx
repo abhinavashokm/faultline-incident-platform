@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, Info } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { NotificationChannel } from "../types";
@@ -176,8 +177,12 @@ export function WebhookChannelForm({
       })}
     >
       <fieldset disabled={isSubmitting} className="min-w-0 space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="webhook-name">Channel Name</Label>
+        <Field
+          label="Channel Name"
+          htmlFor="webhook-name"
+          error={errors.name?.message}
+          errorId="webhook-name-error"
+        >
           <Input
             id="webhook-name"
             placeholder="e.g. Platform SRE Leads"
@@ -186,11 +191,17 @@ export function WebhookChannelForm({
             aria-describedby={errors.name ? "webhook-name-error" : undefined}
             {...register("name", { onChange: (event) => onChannelNameChange(event.target.value) })}
           />
-          <FieldError id="webhook-name-error" message={errors.name?.message} />
-        </div>
+        </Field>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="webhook-url">Webhook URL</Label>
+        <Field
+          label="Webhook URL"
+          htmlFor="webhook-url"
+          description="Faultline sends a signed POST request to this URL."
+          descriptionId="webhook-url-help"
+          alwaysShowDescription
+          error={errors.url?.message}
+          errorId="webhook-url-error"
+        >
           <Input
             id="webhook-url"
             type="url"
@@ -202,11 +213,7 @@ export function WebhookChannelForm({
             }
             {...register("url", { onChange: () => clearErrors("auth.type") })}
           />
-          <p id="webhook-url-help" className="text-xs text-muted-foreground">
-            Faultline sends a signed POST request to this URL.
-          </p>
-          <FieldError id="webhook-url-error" message={errors.url?.message} />
-        </div>
+        </Field>
 
         <fieldset
           className="space-y-2"
@@ -259,8 +266,12 @@ export function WebhookChannelForm({
         </fieldset>
 
         {authType === "header" && (
-          <div className="space-y-1.5">
-            <Label htmlFor="webhook-header-name">Header name</Label>
+          <Field
+            label="Header name"
+            htmlFor="webhook-header-name"
+            error={headerNameError?.message}
+            errorId="webhook-header-name-error"
+          >
             <Input
               id="webhook-header-name"
               required
@@ -268,14 +279,16 @@ export function WebhookChannelForm({
               aria-describedby={headerNameError ? "webhook-header-name-error" : undefined}
               {...register("auth.name")}
             />
-            <FieldError id="webhook-header-name-error" message={headerNameError?.message} />
-          </div>
+          </Field>
         )}
         {(authType === "bearer" || authType === "header") && (
-          <div key={authType} className="space-y-1.5">
-            <Label htmlFor="webhook-auth-value">
-              {authType === "bearer" ? "Token" : "Header value"}
-            </Label>
+          <Field
+            key={authType}
+            label={authType === "bearer" ? "Token" : "Header value"}
+            htmlFor="webhook-auth-value"
+            error={authValueError?.message}
+            errorId="webhook-auth-value-error"
+          >
             <SecretInput
               id="webhook-auth-value"
               required
@@ -284,8 +297,7 @@ export function WebhookChannelForm({
               aria-describedby={authValueError ? "webhook-auth-value-error" : undefined}
               {...register("auth.value")}
             />
-            <FieldError id="webhook-auth-value-error" message={authValueError?.message} />
-          </div>
+          </Field>
         )}
 
         <Label className="flex w-fit cursor-pointer items-center gap-2.5">
