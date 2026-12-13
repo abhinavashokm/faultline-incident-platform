@@ -109,3 +109,19 @@ def test_user_hash_and_lengths():
             exception_type="ValueError",
             user_hash="a" * 65,
         )
+
+
+def test_occurred_at_requires_timezone_and_normalizes_to_utc():
+    with pytest.raises(ValidationError, match="timezone-aware"):
+        ErrorEventIngestRequest(
+            event_id=uuid.uuid4(),
+            occurred_at="2026-12-13T12:00:01",
+            exception_type="ValueError",
+        )
+
+    event = ErrorEventIngestRequest(
+        event_id=uuid.uuid4(),
+        occurred_at="2026-12-13T12:00:01+05:30",
+        exception_type="ValueError",
+    )
+    assert event.occurred_at == datetime(2026, 12, 13, 6, 30, 1, tzinfo=UTC)
