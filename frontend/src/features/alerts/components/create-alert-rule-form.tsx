@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, Loader2, AlertCircle, Sparkles } from "lucide-react";
+import { Check, Loader2, AlertCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -149,12 +149,7 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
                   <SelectValue placeholder="Select rule type" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="new_issue">
-                    <span className="flex items-center gap-2">
-                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                      <span>New issue detected</span>
-                    </span>
-                  </SelectItem>
+                  <SelectItem value="new_issue">New issue detected</SelectItem>
                 </SelectContent>
               </Select>
             )}
