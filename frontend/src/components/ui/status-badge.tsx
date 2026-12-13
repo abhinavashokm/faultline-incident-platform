@@ -1,6 +1,8 @@
 import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 export type StatusBadgeKind = "incident" | "issue" | "severity" | "level";
+export type StatusBadgeSize = "sm" | "md";
 
 type BadgeVariant = NonNullable<BadgeProps["variant"]>;
 
@@ -34,6 +36,21 @@ const DEFAULT_SR_LABELS: Record<StatusBadgeKind, string> = {
   level: "Level",
 };
 
+const SUBTLE_VARIANT_CLASSES: Record<BadgeVariant, string> = {
+  default: "bg-canvas text-text-secondary border-border/80",
+  error: "bg-error-container/55 text-error border-error/20",
+  warning: "bg-warning-container/60 text-warning-foreground border-warning/25",
+  success: "bg-success-container/55 text-success-foreground border-success/20",
+  info: "bg-info-container/55 text-info border-info/20",
+  ai: "bg-ai-container/55 text-ai-foreground border-ai/20",
+  neutral: "bg-muted/70 text-text-secondary border-border/80",
+};
+
+const SIZE_CLASSES: Record<StatusBadgeSize, string> = {
+  sm: "h-5 px-1.5 gap-1.5 text-[11px] leading-none",
+  md: "h-6 px-2 gap-1.5 text-xs leading-none",
+};
+
 export function getStatusBadgeVariant(
   kind: StatusBadgeKind,
   status: string,
@@ -54,12 +71,19 @@ export function getStatusBadgeVariant(
   }
 }
 
+function formatStatusText(value: string): string {
+  const normalized = value.replaceAll("_", " ").trim();
+  if (!normalized) return "";
+  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
+}
+
 export interface StatusBadgeProps extends Omit<BadgeProps, "variant" | "children"> {
   kind: StatusBadgeKind;
   status: string;
   level?: string;
   label?: string;
   srLabel?: string;
+  size?: StatusBadgeSize;
 }
 
 export function StatusBadge({
@@ -68,15 +92,27 @@ export function StatusBadge({
   level,
   label,
   srLabel,
+  size = "sm",
   showDot = true,
+  className,
   ...props
 }: StatusBadgeProps) {
   const variant = getStatusBadgeVariant(kind, status, level);
-  const displayLabel = label ?? status.replaceAll("_", " ");
+  const displayLabel = formatStatusText(label ?? status);
   const resolvedSrLabel = srLabel ?? DEFAULT_SR_LABELS[kind];
 
   return (
-    <Badge variant={variant} showDot={showDot} {...props}>
+    <Badge
+      variant={variant}
+      showDot={showDot}
+      className={cn(
+        "rounded-md font-sans font-medium normal-case tracking-normal whitespace-nowrap shrink-0",
+        SIZE_CLASSES[size],
+        SUBTLE_VARIANT_CLASSES[variant],
+        className,
+      )}
+      {...props}
+    >
       {resolvedSrLabel ? <span className="sr-only">{resolvedSrLabel}: </span> : null}
       {displayLabel}
     </Badge>

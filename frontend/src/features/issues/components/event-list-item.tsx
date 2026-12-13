@@ -91,11 +91,7 @@ export function EventListItemRow({ event, isSelected, onSelect }: EventListItemR
           )}
 
           {(event.level === "warning" || event.level === "fatal") && (
-            <StatusBadge
-              kind="level"
-              status={event.level}
-              className="text-[10px] px-1.5 py-0"
-            />
+            <StatusBadge kind="level" status={event.level} />
           )}
         </div>
       </div>
