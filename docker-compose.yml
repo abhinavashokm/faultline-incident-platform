@@ -138,6 +138,8 @@ services:
       GATEWAY_UPSTREAM_ALERTING_URL: http://alerting:8003
       GATEWAY_UPSTREAM_INCIDENT_URL: http://incident:8004
       GATEWAY_ENABLE_INCIDENT: "true"
+      GATEWAY_UPSTREAM_INVESTIGATION_URL: http://investigation:8005
+      GATEWAY_ENABLE_INVESTIGATION: "true"
       GATEWAY_REDIS_URL: redis://redis:6379/0
     depends_on:
       control-plane:
@@ -149,6 +151,8 @@ services:
       alerting:
         condition: service_healthy
       incident:
+        condition: service_healthy
+      investigation:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -404,6 +408,39 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8004/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    logging: *default-logging
+    restart: unless-stopped
+    profiles:
+      - backend
+
+  investigation:
+    build:
+      context: .
+      dockerfile: services/investigation/Dockerfile
+    container_name: faultline-investigation
+    working_dir: /app
+    volumes:
+      - ./services/investigation/app:/app/app:ro
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8005", "--reload"]
+    environment:
+      INVESTIGATION_DATABASE_URL: postgresql+asyncpg://faultline:faultline@postgres:5432/investigation
+      INVESTIGATION_DATABASE_SCHEMA: investigation
+      INVESTIGATION_SERVICE_PORT: "8005"
+      AUTH_PROVIDER: jwks
+      AUTH_JWKS_URL: http://control-plane:8000/.well-known/jwks.json
+      AUTH_ISSUER: faultline-control-plane
+      AUTH_AUDIENCE: faultline
+    depends_on:
+      postgres:
+        condition: service_healthy
+      control-plane:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8005/healthz', timeout=3).close()"]
       interval: 10s
       timeout: 5s
       retries: 10
