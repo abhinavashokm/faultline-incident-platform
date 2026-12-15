@@ -494,20 +494,25 @@ erDiagram
 
     investigation_knowledge_documents {
         uuid id PK
+        uuid workspace_id
         uuid project_id
         varchar title
         varchar source_type
         text source_uri
         varchar content_hash
+        varchar status
         timestamp updated_at
         timestamp created_at
     }
 
     investigation_knowledge_chunks {
         uuid id PK
+        uuid workspace_id FK
+        uuid project_id
         uuid document_id FK
         int chunk_index
         text content
+        varchar embedding_model
         vector embedding
         jsonb metadata
         timestamp created_at

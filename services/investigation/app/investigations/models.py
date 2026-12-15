@@ -2,11 +2,13 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
     ForeignKeyConstraint,
     Index,
+    Integer,
     Numeric,
     String,
     Text,
@@ -17,10 +19,15 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.constants import (
+    EMBEDDING_DIMENSIONS,
     INVESTIGATION_SCHEMA,
     MAX_ACTION_TYPE_LENGTH,
     MAX_COLLECTION_STATUS_LENGTH,
     MAX_CONFIDENCE_LABEL_LENGTH,
+    MAX_CONTENT_HASH_LENGTH,
+    MAX_DOCUMENT_STATUS_LENGTH,
+    MAX_DOCUMENT_TITLE_LENGTH,
+    MAX_EMBEDDING_MODEL_LENGTH,
     MAX_MODEL_NAME_LENGTH,
     MAX_PRIORITY_LENGTH,
     MAX_SOURCE_TYPE_LENGTH,
@@ -196,4 +203,101 @@ class Recommendation(Base):
     rationale: Mapped[str | None] = mapped_column(Text)
     priority: Mapped[str | None] = mapped_column(String(MAX_PRIORITY_LENGTH))
     status: Mapped[str] = mapped_column(String(), server_default="proposed")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class KnowledgeDocument(Base):
+    """Workspace- or project-scoped knowledge document for retrieval."""
+
+    __tablename__ = "knowledge_documents"
+    __table_args__ = (
+        CheckConstraint(
+            "source_type IN ('runbook', 'resolved_incident', 'past_investigation', 'manual')",
+            name="knowledge_documents_source_type_ck",
+        ),
+        # 'ready' only after all chunks are embedded and stored
+        CheckConstraint(
+            "status IN ('pending', 'ready', 'failed')",
+            name="knowledge_documents_status_ck",
+        ),
+        Index(
+            "uq_knowledge_documents_workspace_id_id",
+            "workspace_id",
+            "id",
+            unique=True,
+        ),
+        Index(
+            "uq_knowledge_documents_source_uri",
+            "workspace_id",
+            "source_type",
+            "source_uri",
+            unique=True,
+            postgresql_where=text("source_uri IS NOT NULL"),
+        ),
+        Index(
+            "ix_knowledge_documents_workspace_project",
+            "workspace_id",
+            "project_id",
+        ),
+        {"schema": INVESTIGATION_SCHEMA},
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    workspace_id: Mapped[UUID]
+    project_id: Mapped[UUID | None]
+    title: Mapped[str] = mapped_column(String(MAX_DOCUMENT_TITLE_LENGTH))
+    source_type: Mapped[str] = mapped_column(String(MAX_SOURCE_TYPE_LENGTH))
+    source_uri: Mapped[str | None] = mapped_column(Text)
+    content_hash: Mapped[str | None] = mapped_column(String(MAX_CONTENT_HASH_LENGTH))
+    status: Mapped[str] = mapped_column(
+        String(MAX_DOCUMENT_STATUS_LENGTH),
+        server_default="pending",
+    )
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class KnowledgeChunk(Base):
+    """Embedded chunk belonging to a knowledge document."""
+
+    __tablename__ = "knowledge_chunks"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "document_id"],
+            [
+                f"{INVESTIGATION_SCHEMA}.knowledge_documents.workspace_id",
+                f"{INVESTIGATION_SCHEMA}.knowledge_documents.id",
+            ],
+            ondelete="CASCADE",
+            name="fk_knowledge_chunks_document",
+        ),
+        Index(
+            "uq_knowledge_chunks_document_chunk_index",
+            "document_id",
+            "chunk_index",
+            unique=True,
+        ),
+        Index(
+            "ix_knowledge_chunks_workspace_project",
+            "workspace_id",
+            "project_id",
+        ),
+        Index(
+            "ix_knowledge_chunks_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+        {"schema": INVESTIGATION_SCHEMA},
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    workspace_id: Mapped[UUID]
+    project_id: Mapped[UUID | None]
+    document_id: Mapped[UUID]
+    chunk_index: Mapped[int] = mapped_column(Integer())
+    content: Mapped[str] = mapped_column(Text)
+    embedding_model: Mapped[str] = mapped_column(String(MAX_EMBEDDING_MODEL_LENGTH))
+    embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIMENSIONS))
+    chunk_metadata: Mapped[dict[str, object] | None] = mapped_column("metadata", JSONB)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
