@@ -465,12 +465,16 @@ erDiagram
 
     investigation_evidence {
         uuid id PK
+        uuid workspace_id FK
+        uuid project_id FK
         uuid investigation_id FK
         varchar source_type
         uuid source_record_id
         text source_reference
+        varchar collection_status
         text evidence_summary
         numeric relevance_score
+        boolean cited_by_llm
         timestamp collected_at
         jsonb metadata
     }

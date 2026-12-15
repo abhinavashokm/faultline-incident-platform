@@ -45,8 +45,9 @@ class Investigation(Base):
             name="investigations_confidence_label_ck",
         ),
         Index(
-            "uq_investigations_workspace_id_id",
+            "uq_investigations_workspace_project_id",
             "workspace_id",
+            "project_id",
             "id",
             unique=True,
         ),
@@ -90,9 +91,10 @@ class Evidence(Base):
     __tablename__ = "evidence"
     __table_args__ = (
         ForeignKeyConstraint(
-            ["workspace_id", "investigation_id"],
+            ["workspace_id", "project_id", "investigation_id"],
             [
                 f"{INVESTIGATION_SCHEMA}.investigations.workspace_id",
+                f"{INVESTIGATION_SCHEMA}.investigations.project_id",
                 f"{INVESTIGATION_SCHEMA}.investigations.id",
             ],
             ondelete="CASCADE",
@@ -119,8 +121,9 @@ class Evidence(Base):
             "collected_at",
         ),
         Index(
-            "ix_evidence_workspace_source",
+            "ix_evidence_workspace_project_source",
             "workspace_id",
+            "project_id",
             "source_type",
             "source_record_id",
         ),
@@ -129,6 +132,7 @@ class Evidence(Base):
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     workspace_id: Mapped[UUID]
+    project_id: Mapped[UUID]
     investigation_id: Mapped[UUID]
     source_type: Mapped[str] = mapped_column(String(MAX_SOURCE_TYPE_LENGTH))
     source_record_id: Mapped[UUID | None]
