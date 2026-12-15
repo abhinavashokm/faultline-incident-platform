@@ -18,9 +18,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.constants import (
     INVESTIGATION_SCHEMA,
+    MAX_ACTION_TYPE_LENGTH,
     MAX_COLLECTION_STATUS_LENGTH,
     MAX_CONFIDENCE_LABEL_LENGTH,
     MAX_MODEL_NAME_LENGTH,
+    MAX_PRIORITY_LENGTH,
     MAX_SOURCE_TYPE_LENGTH,
     MAX_SUBJECT_TYPE_LENGTH,
 )
@@ -146,3 +148,52 @@ class Evidence(Base):
     cited_by_llm: Mapped[bool] = mapped_column(Boolean(), server_default=text("false"))
     collected_at: Mapped[datetime] = mapped_column(server_default=func.now())
     evidence_metadata: Mapped[dict[str, object] | None] = mapped_column("metadata", JSONB)
+
+
+class Recommendation(Base):
+    """Proposed remediation or follow-up action for an investigation."""
+
+    __tablename__ = "recommendations"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "project_id", "investigation_id"],
+            [
+                f"{INVESTIGATION_SCHEMA}.investigations.workspace_id",
+                f"{INVESTIGATION_SCHEMA}.investigations.project_id",
+                f"{INVESTIGATION_SCHEMA}.investigations.id",
+            ],
+            ondelete="CASCADE",
+            name="fk_recommendations_investigation",
+        ),
+        CheckConstraint(
+            "action_type IN ("
+            "'rollback', 'config_change', 'code_fix', 'investigate_further', 'other'"
+            ")",
+            name="recommendations_action_type_ck",
+        ),
+        # Extended when approval workflows are added
+        CheckConstraint(
+            "status IN ('proposed')",
+            name="recommendations_status_ck",
+        ),
+        CheckConstraint(
+            "priority IS NULL OR priority IN ('low', 'medium', 'high')",
+            name="recommendations_priority_ck",
+        ),
+        Index(
+            "ix_recommendations_investigation_id",
+            "investigation_id",
+        ),
+        {"schema": INVESTIGATION_SCHEMA},
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    workspace_id: Mapped[UUID]
+    project_id: Mapped[UUID]
+    investigation_id: Mapped[UUID]
+    action_type: Mapped[str] = mapped_column(String(MAX_ACTION_TYPE_LENGTH))
+    description: Mapped[str] = mapped_column(Text)
+    rationale: Mapped[str | None] = mapped_column(Text)
+    priority: Mapped[str | None] = mapped_column(String(MAX_PRIORITY_LENGTH))
+    status: Mapped[str] = mapped_column(String(), server_default="proposed")
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

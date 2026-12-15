@@ -481,12 +481,14 @@ erDiagram
 
     investigation_recommendations {
         uuid id PK
+        uuid workspace_id FK
+        uuid project_id FK
         uuid investigation_id FK
+        varchar action_type
         text description
         text rationale
         varchar priority
         varchar status
-        boolean requires_approval
         timestamp created_at
     }
 

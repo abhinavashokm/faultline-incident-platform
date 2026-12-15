@@ -609,13 +609,19 @@ Table investigation.evidence {
 
 Table investigation.recommendations {
   id uuid [pk]
+  workspace_id uuid [not null]  // opaque ID, no cross-service FK
+  project_id uuid [not null]  // opaque ID, no cross-service FK
   investigation_id uuid [not null]
+  action_type varchar(30) [not null]  // CHECK in ('rollback','config_change','code_fix','investigate_further','other')
   description text [not null]
   rationale text
-  priority varchar(30)
-  status varchar [not null, default: 'proposed']
-  requires_approval boolean [not null, default: true]
+  priority varchar(30)  // CHECK (priority IS NULL OR priority IN ('low','medium','high'))
+  status varchar [not null, default: 'proposed']  // CHECK in ('proposed'); extended when approval workflows are added
   created_at timestamp [not null, default: `now()`]
+
+  indexes {
+    (investigation_id)
+  }
 }
 
 Table investigation.knowledge_documents {
@@ -644,7 +650,7 @@ Table investigation.knowledge_chunks {
 }
 
 Ref: investigation.evidence.(workspace_id, project_id, investigation_id) > investigation.investigations.(workspace_id, project_id, id) [delete: cascade]
-Ref: investigation.recommendations.investigation_id > investigation.investigations.id
+Ref: investigation.recommendations.(workspace_id, project_id, investigation_id) > investigation.investigations.(workspace_id, project_id, id) [delete: cascade]
 Ref: investigation.knowledge_chunks.document_id > investigation.knowledge_documents.id
 
 
