@@ -116,7 +116,7 @@ class SlackChannelCreate(ChannelCreateFields):
         host = (value.host or "").lower()
         if host != "hooks.slack.com":
             raise ValueError("Slack webhook URL must use hooks.slack.com")
-        if not value.path.startswith("/services/"):
+        if not (value.path or "").startswith("/services/"):
             raise ValueError("Slack webhook URL must point to a /services/ webhook path")
         return value
 

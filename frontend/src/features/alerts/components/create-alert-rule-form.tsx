@@ -248,7 +248,9 @@ export function CreateAlertRuleForm({ projectId, channels }: CreateAlertRuleForm
               description={
                 <>
                   Defaults to{" "}
-                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">warning</code>
+                  <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
+                    warning
+                  </code>
                   . Used to classify alerting urgency.
                 </>
               }

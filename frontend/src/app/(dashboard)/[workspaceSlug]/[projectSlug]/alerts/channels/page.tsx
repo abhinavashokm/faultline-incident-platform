@@ -712,9 +712,7 @@ export default function NotificationChannelsPage() {
                         id="recipientEmail"
                         type="email"
                         placeholder={
-                          editingChannel
-                            ? "Recipient email address"
-                            : "Add email and press Enter"
+                          editingChannel ? "Recipient email address" : "Add email and press Enter"
                         }
                         value={recipientEmail}
                         onChange={(e) => setRecipientEmail(e.target.value)}
@@ -724,18 +722,18 @@ export default function NotificationChannelsPage() {
                       />
                     </div>
                   </Field>
-                    {editingChannel && (
-                      <Label className="mt-3 flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={emailEnabled}
-                          disabled={isSubmitting}
-                          onChange={(event) => setEmailEnabled(event.target.checked)}
-                        />
-                        Enabled
-                      </Label>
-                    )}
-                  </div>
+                  {editingChannel && (
+                    <Label className="mt-3 flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={emailEnabled}
+                        disabled={isSubmitting}
+                        onChange={(event) => setEmailEnabled(event.target.checked)}
+                      />
+                      Enabled
+                    </Label>
+                  )}
+                </div>
               )}
               {channelType === "slack" && (
                 <SlackChannelForm

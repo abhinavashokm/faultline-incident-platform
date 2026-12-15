@@ -43,9 +43,7 @@ export function Field({
               *
             </span>
           )}
-          {optional && (
-            <span className="ml-1 text-xs font-normal text-text-muted">(Optional)</span>
-          )}
+          {optional && <span className="ml-1 text-xs font-normal text-text-muted">(Optional)</span>}
         </Label>
         {hint && <span className="text-[11px] text-text-muted">{hint}</span>}
       </div>
