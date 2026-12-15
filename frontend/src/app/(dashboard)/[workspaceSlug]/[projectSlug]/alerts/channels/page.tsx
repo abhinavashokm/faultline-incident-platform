@@ -20,10 +20,12 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/use-toast";
+import { formatDate } from "@/lib/format-date";
 import { useProjectBySlug } from "@/features/projects/hooks";
 import {
   listChannels,
@@ -34,13 +36,19 @@ import {
   deleteChannel,
   type UpdateWebhookChannelPayload,
 } from "@/features/alerts/api/alertRulesApi";
+import { SlackChannelForm } from "@/features/alerts/components/slack-channel-form";
 import { WebhookChannelForm } from "@/features/alerts/components/webhook-channel-form";
 import { WebhookSigningSecretDialog } from "@/features/alerts/components/webhook-signing-secret-dialog";
 import { ApiError } from "@/lib/api-client";
 
-import type { NotificationChannel } from "@/features/alerts/types";
+import type {
+  CreateNotificationChannelPayload,
+  NotificationChannel,
+  NotificationChannelType,
+} from "@/features/alerts/types";
 
 const webhookFormId = "create-webhook-channel";
+const slackFormId = "create-slack-channel";
 
 export default function NotificationChannelsPage() {
   const params = useParams();
@@ -66,13 +74,15 @@ export default function NotificationChannelsPage() {
     dialog?.showModal();
     return () => dialog?.close();
   }, [isModalOpen]);
-  const [channelType, setChannelType] = useState<"email" | "webhook">("email");
+  const [channelType, setChannelType] = useState<NotificationChannelType>("email");
   const [channelName, setChannelName] = useState("");
   const [recipientEmail, setRecipientEmail] = useState("");
   const [recipients, setRecipients] = useState<string[]>([]);
   const [formValidationError, setFormValidationError] = useState<string | null>(null);
   const [isWebhookSubmitting, setIsWebhookSubmitting] = useState(false);
+  const [isSlackSubmitting, setIsSlackSubmitting] = useState(false);
   const webhookInFlight = useRef(false);
+  const slackInFlight = useRef(false);
   const [webhookConfirmation, setWebhookConfirmation] = useState<{
     projectId: string;
     secret: string;
@@ -192,7 +202,7 @@ export default function NotificationChannelsPage() {
   const handleEditChannel = (channel: NotificationChannel) => {
     resetEmailFields();
     const type = channel.channelType ?? channel.channel_type;
-    if (type !== "email" && type !== "webhook") return;
+    if (type !== "email" && type !== "webhook" && type !== "slack") return;
     setEditingChannel(channel);
     setChannelType(type);
     setChannelName(channel.name);
@@ -201,10 +211,40 @@ export default function NotificationChannelsPage() {
     setIsModalOpen(true);
   };
 
-  const handleSelectChannelType = (type: "email" | "webhook") => {
+  const handleSelectChannelType = (type: NotificationChannelType) => {
     if (type === channelType) return;
     resetEmailFields();
     setChannelType(type);
+  };
+
+  const handleSaveSlack = async (payload: CreateNotificationChannelPayload) => {
+    if (!projectId || slackInFlight.current) return;
+    slackInFlight.current = true;
+    setIsSlackSubmitting(true);
+    try {
+      if (editingChannel) {
+        await updateChannel(projectId, editingChannel.id, payload);
+        toast({ title: "Channel updated", variant: "success" });
+      } else {
+        const created = await createChannel(projectId, payload);
+        toast({
+          title: "Channel created",
+          description: `Notification channel "${created.name}" has been configured successfully.`,
+          variant: "success",
+        });
+      }
+      handleCloseModal();
+      void queryClient.invalidateQueries({ queryKey: ["notification-channels", projectId] });
+    } catch (err) {
+      toast({
+        title: "Channel save failed",
+        description: err instanceof Error ? err.message : "Failed to save channel",
+        variant: "destructive",
+      });
+    } finally {
+      slackInFlight.current = false;
+      setIsSlackSubmitting(false);
+    }
   };
 
   const handleSaveWebhook = async (payload: UpdateWebhookChannelPayload) => {
@@ -264,7 +304,8 @@ export default function NotificationChannelsPage() {
   };
 
   const isLoading = isProjectLoading || isChannelsLoading;
-  const isSubmitting = saveEmailChannelMutation.isPending || isWebhookSubmitting;
+  const isSubmitting =
+    saveEmailChannelMutation.isPending || isWebhookSubmitting || isSlackSubmitting;
   const activeCount = channels.filter((c) => c.enabled).length;
 
   return (
@@ -346,11 +387,28 @@ export default function NotificationChannelsPage() {
           aria-label="Notification channels"
           className="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
         >
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-3">
-            <span className="text-sm font-medium text-foreground">
-              {channels.length} {channels.length === 1 ? "channel" : "channels"}
-            </span>
-            <span className="text-xs text-muted-foreground">{activeCount} enabled</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/20 px-4 py-3">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-foreground">Configured Channels</h2>
+              <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
+                {channels.length}
+              </span>
+            </div>
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                <span className="tabular-nums">{activeCount} active</span>
+              </span>
+              {channels.length - activeCount > 0 && (
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60"
+                    aria-hidden="true"
+                  />
+                  <span className="tabular-nums">{channels.length - activeCount} disabled</span>
+                </span>
+              )}
+            </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-left">
@@ -377,9 +435,9 @@ export default function NotificationChannelsPage() {
                 {channels.map((channel) => {
                   const channelType = channel.channelType ?? channel.channel_type;
                   const isWebhook = channelType === "webhook";
-                  const destination = isWebhook
-                    ? new URL(channel.destination).host
-                    : channel.destination;
+                  const isSlack = channelType === "slack";
+                  const destination =
+                    isWebhook || isSlack ? new URL(channel.destination).host : channel.destination;
                   const createdAt = channel.createdAt || channel.created_at;
                   return (
                     <tr key={channel.id} className="hover:bg-muted/30 transition-colors">
@@ -388,6 +446,8 @@ export default function NotificationChannelsPage() {
                           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
                             {isWebhook ? (
                               <Webhook className="h-4 w-4" />
+                            ) : isSlack ? (
+                              <MessageSquare className="h-4 w-4" />
                             ) : (
                               <Mail className="h-4 w-4" />
                             )}
@@ -397,7 +457,7 @@ export default function NotificationChannelsPage() {
                               {channel.name}
                             </div>
                             <div className="text-xs font-normal text-muted-foreground">
-                              {isWebhook ? "Webhook" : "Email"}
+                              {isWebhook ? "Webhook" : isSlack ? "Slack" : "Email"}
                             </div>
                           </div>
                         </div>
@@ -424,13 +484,7 @@ export default function NotificationChannelsPage() {
                         </span>
                       </td>
                       <td className="py-4 px-4 whitespace-nowrap text-xs text-muted-foreground">
-                        {createdAt
-                          ? new Date(createdAt).toLocaleDateString(undefined, {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })
-                          : "—"}
+                        {createdAt ? formatDate(createdAt) : "—"}
                       </td>
                       <td className="py-4 px-4">
                         <div className="flex items-center justify-end gap-1">
@@ -570,21 +624,26 @@ export default function NotificationChannelsPage() {
                       </div>
                     </button>
 
-                    {/* Slack Option - Disabled */}
+                    {/* Slack Option */}
                     <button
                       type="button"
-                      disabled
-                      aria-disabled="true"
-                      className="p-3.5 rounded-xl text-left border border-border bg-muted/40 opacity-60 cursor-not-allowed flex flex-col gap-2"
+                      onClick={() => handleSelectChannelType("slack")}
+                      aria-pressed={channelType === "slack"}
+                      disabled={isSubmitting}
+                      className={`p-3.5 rounded-xl text-left border transition-all flex flex-col gap-2 ${
+                        channelType === "slack"
+                          ? "border-primary bg-primary/5 shadow-sm"
+                          : "border-border bg-card hover:bg-muted/50"
+                      }`}
                     >
                       <div className="flex items-center justify-between w-full">
-                        <MessageSquare className="h-5 w-5 text-muted-foreground" />
-                        <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
-                          Soon
-                        </span>
+                        <MessageSquare className="h-5 w-5 text-primary" />
+                        {channelType === "slack" && (
+                          <span className="w-2 h-2 rounded-full bg-primary" />
+                        )}
                       </div>
                       <div>
-                        <div className="text-sm font-semibold text-muted-foreground">Slack</div>
+                        <div className="text-sm font-semibold text-foreground">Slack</div>
                         <div className="text-xs text-muted-foreground">Incoming Webhook</div>
                       </div>
                     </button>
@@ -618,8 +677,7 @@ export default function NotificationChannelsPage() {
               {/* Email Form Panel */}
               {channelType === "email" && (
                 <div className="space-y-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="channelName">Channel Name</Label>
+                  <Field label="Channel Name" htmlFor="channelName">
                     <Input
                       id="channelName"
                       placeholder="e.g. Platform SRE Leads"
@@ -627,23 +685,22 @@ export default function NotificationChannelsPage() {
                       onChange={(e) => setChannelName(e.target.value)}
                       disabled={saveEmailChannelMutation.isPending}
                     />
-                  </div>
+                  </Field>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="recipientEmail">Recipient Email Addresses</Label>
-                    <div className="p-2.5 rounded-lg border border-input bg-background space-y-2">
+                  <Field label="Recipient Email Addresses" htmlFor="recipientEmail">
+                    <div className="space-y-2 rounded-md border border-border bg-card p-2.5 shadow-level-1">
                       {recipients.length > 0 && (
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap gap-1.5">
                           {recipients.map((email) => (
                             <span
                               key={email}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-muted text-xs font-mono text-foreground"
+                              className="inline-flex h-6 items-center gap-1.5 rounded-md border border-border bg-muted px-2 font-mono text-xs text-text-primary"
                             >
                               {email}
                               <button
                                 type="button"
                                 onClick={() => handleRemoveRecipient(email)}
-                                className="text-muted-foreground hover:text-destructive transition-colors"
+                                className="text-text-muted transition-colors hover:text-error"
                               >
                                 <X className="h-3 w-3" />
                               </button>
@@ -655,30 +712,37 @@ export default function NotificationChannelsPage() {
                         id="recipientEmail"
                         type="email"
                         placeholder={
-                          editingChannel
-                            ? "Recipient email address"
-                            : "Add email address and press enter..."
+                          editingChannel ? "Recipient email address" : "Add email and press Enter"
                         }
                         value={recipientEmail}
                         onChange={(e) => setRecipientEmail(e.target.value)}
                         onKeyDown={editingChannel ? undefined : handleAddRecipient}
                         disabled={saveEmailChannelMutation.isPending}
-                        className="w-full bg-transparent text-sm focus:outline-none placeholder:text-muted-foreground"
+                        className="w-full bg-transparent text-body-sm text-text-primary placeholder:text-xs placeholder:text-text-muted/75 focus:outline-none"
                       />
                     </div>
-                    {editingChannel && (
-                      <Label className="mt-3 flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={emailEnabled}
-                          disabled={isSubmitting}
-                          onChange={(event) => setEmailEnabled(event.target.checked)}
-                        />
-                        Enabled
-                      </Label>
-                    )}
-                  </div>
+                  </Field>
+                  {editingChannel && (
+                    <Label className="mt-3 flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={emailEnabled}
+                        disabled={isSubmitting}
+                        onChange={(event) => setEmailEnabled(event.target.checked)}
+                      />
+                      Enabled
+                    </Label>
+                  )}
                 </div>
+              )}
+              {channelType === "slack" && (
+                <SlackChannelForm
+                  formId={slackFormId}
+                  editingChannel={editingChannel ?? undefined}
+                  channelName={channelName}
+                  onChannelNameChange={setChannelName}
+                  onSave={handleSaveSlack}
+                />
               )}
               {channelType === "webhook" && (
                 <WebhookChannelForm
@@ -702,9 +766,15 @@ export default function NotificationChannelsPage() {
                 Cancel
               </Button>
               <Button
-                type={channelType === "webhook" ? "submit" : "button"}
-                form={channelType === "webhook" ? webhookFormId : undefined}
-                disabled={isSubmitting || (channelType === "webhook" && !projectId)}
+                type={channelType === "email" ? "button" : "submit"}
+                form={
+                  channelType === "webhook"
+                    ? webhookFormId
+                    : channelType === "slack"
+                      ? slackFormId
+                      : undefined
+                }
+                disabled={isSubmitting || (channelType !== "email" && !projectId)}
                 onClick={channelType === "email" ? handleSaveChannel : undefined}
                 className="min-w-32 gap-2"
                 aria-busy={isSubmitting}

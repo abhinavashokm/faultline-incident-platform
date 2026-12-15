@@ -3,10 +3,12 @@
 import React, { useState } from "react";
 import { EventDetail } from "../types";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Copy, Check, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { COPY_FEEDBACK_TIMEOUT_MS } from "@/lib/constants";
+import { formatDateTime } from "@/lib/format-date";
 
 interface EventHeaderProps {
   event: EventDetail;
@@ -37,8 +39,8 @@ export function EventHeader({
     setTimeout(() => setCopiedId(false), COPY_FEEDBACK_TIMEOUT_MS);
   };
 
-  const occurredDate = new Date(event.occurredAt).toLocaleString();
-  const receivedDate = new Date(event.receivedAt).toLocaleString();
+  const occurredDate = formatDateTime(event.occurredAt, { includeSeconds: true });
+  const receivedDate = formatDateTime(event.receivedAt, { includeSeconds: true });
 
   return (
     <div className="space-y-4">
@@ -107,15 +109,8 @@ export function EventHeader({
       {/* Main Exception Title & Badges */}
       <div className="space-y-2">
         <div className="flex items-center gap-2 flex-wrap">
-          {event.level === "warning" && (
-            <Badge variant="warning" showDot>
-              warning
-            </Badge>
-          )}
-          {event.level === "fatal" && (
-            <Badge variant="error" showDot>
-              fatal
-            </Badge>
+          {(event.level === "warning" || event.level === "fatal") && (
+            <StatusBadge kind="level" status={event.level} />
           )}
           {event.eventType !== "error" && (
             <Badge variant="neutral" showDot={false}>

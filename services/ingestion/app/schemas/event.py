@@ -1,6 +1,6 @@
 import json
 import re
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -84,6 +84,14 @@ class ErrorEventIngestRequest(BaseModel):
     context: dict[str, Any] = Field(default_factory=dict)
 
     model_config = ConfigDict(extra="ignore")
+
+    @field_validator("occurred_at")
+    @classmethod
+    def require_timezone_and_normalize_utc(cls, v: datetime) -> datetime:
+        """Require a timezone-aware timestamp and normalize it to UTC."""
+        if v.tzinfo is None or v.utcoffset() is None:
+            raise ValueError("occurred_at must be timezone-aware (e.g. Z or +05:30)")
+        return v.astimezone(UTC)
 
     @field_validator("message")
     @classmethod

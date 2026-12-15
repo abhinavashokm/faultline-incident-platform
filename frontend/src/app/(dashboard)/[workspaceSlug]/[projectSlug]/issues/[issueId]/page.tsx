@@ -20,7 +20,7 @@ import {
   Loader2,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -190,20 +190,7 @@ export default function IssueDetailPage() {
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1">
-              <Badge
-                variant={
-                  issue.status === "resolved"
-                    ? "success"
-                    : issue.status === "ignored"
-                      ? "neutral"
-                      : issue.level === "fatal"
-                        ? "error"
-                        : "warning"
-                }
-                showDot
-              >
-                {issue.status}
-              </Badge>
+              <StatusBadge kind="issue" status={issue.status} level={issue.level} />
             </div>
 
             <h1 className="text-headline-md font-semibold text-text-primary tracking-tight break-words">

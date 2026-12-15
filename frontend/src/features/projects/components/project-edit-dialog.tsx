@@ -6,15 +6,9 @@ import { Loader2, Pencil } from "lucide-react";
 import { useForm } from "react-hook-form";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { Form, FormControl, FormField } from "@/components/ui/form";
 import { toast } from "@/components/ui/use-toast";
 import { AuthErrorAlert } from "@/features/auth/components/auth-error-alert";
 import { useUpdateProject } from "../hooks";
@@ -90,9 +84,8 @@ export function ProjectEditDialog({ project }: { project: Project }) {
               <FormField
                 control={form.control}
                 name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Project name</FormLabel>
+                render={({ field, fieldState }) => (
+                  <Field label="Project name" error={fieldState.error?.message}>
                     <FormControl>
                       <Input
                         {...field}
@@ -101,26 +94,23 @@ export function ProjectEditDialog({ project }: { project: Project }) {
                         disabled={update.isPending}
                       />
                     </FormControl>
-                    <FormMessage />
-                  </FormItem>
+                  </Field>
                 )}
               />
               <FormField
                 control={form.control}
                 name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Description</FormLabel>
+                render={({ field, fieldState }) => (
+                  <Field label="Description" optional error={fieldState.error?.message}>
                     <FormControl>
                       <textarea
                         {...field}
-                        className="block w-full rounded-md border border-border bg-card px-3 py-2 text-body-sm text-text-primary disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        className="block w-full rounded-md border border-border bg-card px-3 py-2 text-body-sm text-text-primary placeholder:text-xs placeholder:text-text-muted/75 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                         rows={4}
                         disabled={update.isPending}
                       />
                     </FormControl>
-                    <FormMessage />
-                  </FormItem>
+                  </Field>
                 )}
               />
               <div className="flex justify-end gap-2 border-t border-border pt-4">

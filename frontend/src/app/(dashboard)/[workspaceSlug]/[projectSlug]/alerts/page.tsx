@@ -3,8 +3,14 @@
 import React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Bell, Plus, Radio, SlidersHorizontal } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { AlertTriangle, Bell, Plus, Radio, SlidersHorizontal } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useProjectBySlug } from "@/features/projects/hooks";
+import { listAlerts } from "@/features/alerts/api/alertRulesApi";
+import { AlertsList } from "@/features/alerts/components/alerts-list";
 
 export default function AlertsPage() {
   const params = useParams();
@@ -12,6 +18,28 @@ export default function AlertsPage() {
   const projectSlug = (params?.projectSlug as string) || "";
   const channelsHref = `/${workspaceSlug}/${projectSlug}/alerts/channels`;
   const rulesHref = `/${workspaceSlug}/${projectSlug}/alerts/rules`;
+
+  const { project, isLoading: isProjectLoading } = useProjectBySlug(projectSlug);
+  const projectId = project?.id;
+
+  const {
+    data: alerts = [],
+    isLoading: isAlertsLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: ["alerts", projectId, workspaceSlug],
+    queryFn: () => listAlerts(projectId!),
+    enabled: Boolean(projectId),
+  });
+
+  const isLoading = isProjectLoading || (Boolean(projectId) && isAlertsLoading);
+  const loadError = isError
+    ? error instanceof Error
+      ? error.message
+      : "Failed to load alerts"
+    : null;
 
   return (
     <div className="flex-1 space-y-6 p-6">
@@ -40,25 +68,52 @@ export default function AlertsPage() {
         </div>
       </div>
 
-      {/* Empty State / Fired Alerts Placeholder */}
-      <div className="flex min-h-[420px] flex-col items-center justify-center rounded-lg border border-dashed p-8 text-center animate-in fade-in-50">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-4">
-          <Bell className="h-8 w-8" />
+      {/* Main Content Area */}
+      {isLoading ? (
+        <div className="rounded-xl border border-border bg-card p-6 shadow-sm space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-border">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-4 w-20" />
+          </div>
+          <div className="space-y-3">
+            <Skeleton className="h-12 w-full rounded-lg" />
+            <Skeleton className="h-12 w-full rounded-lg" />
+            <Skeleton className="h-12 w-full rounded-lg" />
+          </div>
         </div>
-        <h2 className="text-lg font-semibold text-foreground mb-1">
-          No alerts yet. Create a rule to get notified.
-        </h2>
-        <p className="text-sm text-muted-foreground max-w-md mb-6">
-          Set up automated alert rules to trigger when issues, spikes, or error regressions occur in
-          real time.
-        </p>
-        <Button asChild className="gap-2">
-          <Link href={`${rulesHref}/new`}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Create alert rule
-          </Link>
-        </Button>
-      </div>
+      ) : loadError ? (
+        <div className="flex min-h-[360px] flex-col items-center justify-center rounded-xl border border-dashed border-error/40 p-8 text-center bg-error-container/10">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-error/10 text-error mb-4">
+            <AlertTriangle className="h-7 w-7" />
+          </div>
+          <h2 className="text-lg font-semibold text-foreground mb-1">Failed to load alerts</h2>
+          <p className="text-sm text-muted-foreground max-w-md mb-6">{loadError}</p>
+          <Button variant="outline" onClick={() => refetch()}>
+            Retry
+          </Button>
+        </div>
+      ) : alerts.length === 0 ? (
+        <div className="flex min-h-[420px] flex-col items-center justify-center rounded-lg border border-dashed p-8 text-center animate-in fade-in-50">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary mb-4">
+            <Bell className="h-8 w-8" />
+          </div>
+          <h2 className="text-lg font-semibold text-foreground mb-1">
+            No alerts yet. Create a rule to get notified.
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-md mb-6">
+            Set up automated alert rules to trigger when issues, spikes, or error regressions occur
+            in real time.
+          </p>
+          <Button asChild className="gap-2">
+            <Link href={`${rulesHref}/new`}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Create alert rule
+            </Link>
+          </Button>
+        </div>
+      ) : (
+        <AlertsList alerts={alerts} workspaceSlug={workspaceSlug} projectSlug={projectSlug} />
+      )}
     </div>
   );
 }

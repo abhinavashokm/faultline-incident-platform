@@ -6,7 +6,7 @@ from sqlalchemy import delete, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.alerts.models import AlertRule
+from app.alerts.models import Alert, AlertRule
 from app.delivery.models import AlertRuleChannel, NotificationChannel
 
 
@@ -142,6 +142,34 @@ class AlertRuleRepository:
                     )
                 )
             )
+        )
+        result = await self.session.execute(query)
+        return result.scalars().all()
+
+
+class AlertRepository:
+    """Repository for triggered alerts data access.
+    Queries and flushes only; never commits transactions.
+    """
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def list_by_project(
+        self,
+        workspace_id: uuid.UUID,
+        project_id: uuid.UUID,
+        limit: int,
+    ) -> Sequence[Alert]:
+        """Fetch triggered alerts for a project ordered by last_triggered_at descending."""
+        query = (
+            select(Alert)
+            .where(
+                Alert.workspace_id == workspace_id,
+                Alert.project_id == project_id,
+            )
+            .order_by(Alert.last_triggered_at.desc(), Alert.id.desc())
+            .limit(limit)
         )
         result = await self.session.execute(query)
         return result.scalars().all()

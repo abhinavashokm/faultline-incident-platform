@@ -1,5 +1,6 @@
 import { apiClient } from "@/lib/api-client";
 import {
+  Alert,
   NotificationChannel,
   CreateNotificationChannelPayload,
   AlertRule,
@@ -109,4 +110,13 @@ export async function toggleAlertRule(
  */
 export async function deleteAlertRule(projectId: string, id: string): Promise<void> {
   return apiClient.delete<void>(`/api/v1/projects/${projectId}/alert-rules/${id}`);
+}
+
+/**
+ * List triggered alerts for a project.
+ */
+export async function listAlerts(projectId: string, limit?: number): Promise<Alert[]> {
+  return apiClient.get<Alert[]>(`/api/v1/projects/${projectId}/alerts`, {
+    params: limit !== undefined ? { limit } : undefined,
+  });
 }

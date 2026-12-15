@@ -1,8 +1,8 @@
-from datetime import datetime
-from typing import Any
+from datetime import UTC, datetime
+from typing import Annotated, Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
 
 from app.core.constants import (
     MAX_ENVIRONMENT_LENGTH,
@@ -10,6 +10,20 @@ from app.core.constants import (
     MAX_RULE_TYPE_LENGTH,
     MAX_SEVERITY_LENGTH,
 )
+
+
+def _serialize_utc(dt: datetime | None) -> str | None:
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+UtcDatetime = Annotated[
+    datetime,
+    PlainSerializer(_serialize_utc, return_type=str | None, when_used="json"),
+]
 
 
 class AlertRuleChannelResponse(BaseModel):
@@ -58,8 +72,8 @@ class AlertRuleResponse(AlertRuleBase):
     project_id: UUID
     created_by: UUID | None = None
     channels: list[AlertRuleChannelResponse] = Field(default_factory=list)
-    created_at: datetime
-    updated_at: datetime | None = None
+    created_at: UtcDatetime
+    updated_at: UtcDatetime | None = None
 
 
 class AlertRulePaginationMeta(BaseModel):
@@ -84,11 +98,11 @@ class AlertResponse(BaseModel):
     severity: str
     status: str
     occurrence_count: int
-    first_triggered_at: datetime
-    last_triggered_at: datetime
+    first_triggered_at: UtcDatetime
+    last_triggered_at: UtcDatetime
     acknowledged_by: UUID | None = None
-    acknowledged_at: datetime | None = None
-    recovered_at: datetime | None = None
+    acknowledged_at: UtcDatetime | None = None
+    recovered_at: UtcDatetime | None = None
     details: dict[str, Any] | None = None
-    created_at: datetime
-    updated_at: datetime | None = None
+    created_at: UtcDatetime
+    updated_at: UtcDatetime | None = None

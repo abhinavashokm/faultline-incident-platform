@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 
-import { badgeVariants } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Input } from "@/components/ui/input";
 import { listIssuesApi } from "@/features/issues/api";
 import { SEARCH_DEBOUNCE_MS } from "@/lib/constants";
@@ -148,18 +148,13 @@ export function IssuePicker({ projectId, selected, onChange }: IssuePickerProps)
                           <span className="min-w-0 break-words text-sm font-medium">
                             {issue.title}
                           </span>
-                          <span
-                            className={badgeVariants({
-                              variant:
-                                issue.status === "unresolved"
-                                  ? "error"
-                                  : issue.status === "resolved"
-                                    ? "success"
-                                    : "neutral",
-                            })}
-                          >
-                            {issue.status === "unresolved" ? "Open" : issue.status}
-                          </span>
+                          <StatusBadge
+                            kind="issue"
+                            status={issue.status}
+                            level={issue.level}
+                            label={issue.status === "unresolved" ? "Open" : undefined}
+                            showDot={false}
+                          />
                         </span>
                         {issue.exceptionType && (
                           <span className="block break-words font-mono text-xs text-muted-foreground">

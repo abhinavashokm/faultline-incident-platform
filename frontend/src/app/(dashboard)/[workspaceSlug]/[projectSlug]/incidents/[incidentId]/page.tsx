@@ -5,16 +5,12 @@ import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/reac
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { toast } from "@/components/ui/use-toast";
 import { getIncident, incidentsQueryKey, updateIncidentStatus } from "@/features/incidents/api";
 import { getStatusPresentation, type StatusTransition } from "@/features/incidents/status";
-import {
-  StatusActionButton,
-  StatusBadge,
-  StatusChangeModal,
-} from "@/features/incidents/status-controls";
+import { StatusActionButton, StatusChangeModal } from "@/features/incidents/status-controls";
 import { useProjectBySlug } from "@/features/projects/hooks";
 import { ApiError } from "@/lib/api-client";
 import { INCIDENT_DETAIL_MAX_RETRIES } from "@/lib/constants";
@@ -142,19 +138,13 @@ export default function IncidentDetailPage({
             <div className="space-y-4 p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <StatusBadge status={incident.status} variant={presentation?.variant} />
-                  <Badge
-                    variant={
-                      incident.severity === "critical"
-                        ? "error"
-                        : incident.severity === "high"
-                          ? "warning"
-                          : "neutral"
-                    }
+                  <StatusBadge kind="incident" status={incident.status} />
+                  <StatusBadge
+                    kind="severity"
+                    status={incident.severity}
+                    label={`${incident.severity} severity`}
                     showDot={false}
-                  >
-                    {incident.severity} severity
-                  </Badge>
+                  />
                 </div>
                 {nextTransition && (
                   <StatusActionButton

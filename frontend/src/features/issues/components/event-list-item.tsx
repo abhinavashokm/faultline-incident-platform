@@ -3,7 +3,9 @@
 import React from "react";
 import { EventListItem } from "../types";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { cn } from "@/lib/utils";
+import { formatDateTime, parseUtcDate } from "@/lib/format-date";
 
 interface EventListItemRowProps {
   event: EventListItem;
@@ -12,28 +14,25 @@ interface EventListItemRowProps {
 }
 
 function formatRelativeTime(dateString: string): string {
-  try {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffSec = Math.floor((now.getTime() - date.getTime()) / 1000);
+  const date = parseUtcDate(dateString);
+  if (!date) return dateString;
+  const now = new Date();
+  const diffSec = Math.floor((now.getTime() - date.getTime()) / 1000);
 
-    if (diffSec < 60) return "just now";
-    const diffMin = Math.floor(diffSec / 60);
-    if (diffMin < 60) return `${diffMin}m ago`;
-    const diffHours = Math.floor(diffMin / 60);
-    if (diffHours < 24) return `${diffHours}h ago`;
-    const diffDays = Math.floor(diffHours / 24);
-    if (diffDays < 30) return `${diffDays}d ago`;
-    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  } catch {
-    return dateString;
-  }
+  if (diffSec < 60) return "just now";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 30) return `${diffDays}d ago`;
+  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(date);
 }
 
 export function EventListItemRow({ event, isSelected, onSelect }: EventListItemRowProps) {
   const relativeTime = formatRelativeTime(event.occurredAt);
-  const occurredDate = new Date(event.occurredAt).toLocaleString();
-  const receivedDate = new Date(event.receivedAt).toLocaleString();
+  const occurredDate = formatDateTime(event.occurredAt, { includeSeconds: true });
+  const receivedDate = formatDateTime(event.receivedAt, { includeSeconds: true });
   const tooltipText = `Occurred: ${occurredDate}\nReceived: ${receivedDate}`;
 
   // Primary line: "exception_type: message" (one line, truncated)
@@ -89,16 +88,8 @@ export function EventListItemRow({ event, isSelected, onSelect }: EventListItemR
             </Badge>
           )}
 
-          {event.level === "warning" && (
-            <Badge variant="warning" showDot className="text-[10px] px-1.5 py-0">
-              warning
-            </Badge>
-          )}
-
-          {event.level === "fatal" && (
-            <Badge variant="error" showDot className="text-[10px] px-1.5 py-0">
-              fatal
-            </Badge>
+          {(event.level === "warning" || event.level === "fatal") && (
+            <StatusBadge kind="level" status={event.level} />
           )}
         </div>
       </div>

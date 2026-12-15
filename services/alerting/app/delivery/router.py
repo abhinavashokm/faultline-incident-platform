@@ -12,6 +12,7 @@ from app.delivery.schemas import (
     DeliveryResponse,
     NotificationChannelCreate,
     NotificationChannelResponse,
+    SlackChannelCreate,
     WebhookChannelCreate,
     WebhookChannelCreated,
 )
@@ -47,7 +48,8 @@ async def list_notification_channels(
 async def create_notification_channel(
     project_id: UUID,
     channel_in: Annotated[
-        NotificationChannelCreate | WebhookChannelCreate, Body(discriminator="channel_type")
+        NotificationChannelCreate | WebhookChannelCreate | SlackChannelCreate,
+        Body(discriminator="channel_type"),
     ],
     request: Request,
     response: Response,
@@ -109,7 +111,8 @@ async def update_notification_channel(
     project_id: UUID,
     channel_id: UUID,
     channel_in: Annotated[
-        NotificationChannelCreate | WebhookChannelCreate, Body(discriminator="channel_type")
+        NotificationChannelCreate | WebhookChannelCreate | SlackChannelCreate,
+        Body(discriminator="channel_type"),
     ],
     principal: Principal = Depends(get_principal),
     session: AsyncSession = Depends(get_session),

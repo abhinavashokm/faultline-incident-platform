@@ -76,6 +76,7 @@ If required context files are missing or ambiguous, inspect the available files 
 - Do not bypass service boundaries by accessing another service's database or importing its implementation.
 - Before adding an endpoint or event, check the existing contract and implementation for consistency.
 - If the documented contract conflicts with existing code, flag the discrepancy instead of silently changing the intended design.
+- **Frontend API Case Conversion:** `frontend/src/lib/api-client.ts` automatically converts `snake_case` backend response keys to `camelCase` (e.g., `created_at` → `createdAt`) and `camelCase` request bodies to `snake_case` by default. Frontend TypeScript types and components consuming `apiClient` must read `camelCase` field names (unless `convertCase: false` is explicitly passed).
 
 ## Database and Migrations
 

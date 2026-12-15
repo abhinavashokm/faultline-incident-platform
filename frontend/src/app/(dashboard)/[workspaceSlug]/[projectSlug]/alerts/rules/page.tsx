@@ -4,15 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  ChevronRight,
-  Plus,
-  SlidersHorizontal,
-  Bell,
-  AlertTriangle,
-  ShieldCheck,
-  Zap,
-} from "lucide-react";
+import { ChevronRight, Plus, Bell, AlertTriangle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -125,8 +117,6 @@ export default function AlertRulesPage() {
     await toggleMutation.mutateAsync({ id, enabled: !rule.enabled });
   };
 
-  const activeRulesCount = rules.filter((r) => r.enabled).length;
-
   return (
     <div className="flex-1 space-y-6 p-6 max-w-7xl mx-auto">
       {/* Breadcrumb & Header matching Notification Channels page */}
@@ -152,56 +142,6 @@ export default function AlertRulesPage() {
               Create rule
             </Link>
           </Button>
-        </div>
-      </div>
-
-      {/* Stat Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-xl border bg-card text-card-foreground shadow-sm flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-              <SlidersHorizontal className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="text-lg font-semibold">
-                {isLoading ? "--" : `${rules.length} Loaded`}
-              </div>
-              <div className="text-xs text-muted-foreground">Alert rules loaded</div>
-            </div>
-          </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-muted text-xs font-medium text-muted-foreground">
-            {isLoading ? "--" : `${activeRulesCount} Active`}
-          </span>
-        </div>
-
-        <div className="p-4 rounded-xl border bg-card text-card-foreground shadow-sm flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-              <Zap className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="text-lg font-semibold">Real-time</div>
-              <div className="text-xs text-muted-foreground">Evaluation latency</div>
-            </div>
-          </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-muted text-xs font-mono text-muted-foreground">
-            &lt; 50ms
-          </span>
-        </div>
-
-        <div className="p-4 rounded-xl border bg-card text-card-foreground shadow-sm flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-600 dark:text-purple-400">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="text-lg font-semibold">Deduplicated</div>
-              <div className="text-xs text-muted-foreground">Fingerprint aggregation</div>
-            </div>
-          </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-muted text-xs font-mono text-muted-foreground">
-            Active
-          </span>
         </div>
       </div>
 

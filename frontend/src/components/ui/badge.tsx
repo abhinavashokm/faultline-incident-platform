@@ -33,14 +33,14 @@ const dotColors: Record<string, string> = {
 };
 
 export interface BadgeProps
-  extends React.HTMLAttributes<HTMLDivElement>, VariantProps<typeof badgeVariants> {
+  extends React.HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> {
   showDot?: boolean;
 }
 
 function Badge({ className, variant = "default", showDot = true, children, ...props }: BadgeProps) {
   const currentVariant = variant || "default";
   return (
-    <div className={cn(badgeVariants({ variant }), className)} {...props}>
+    <span className={cn(badgeVariants({ variant }), className)} {...props}>
       {showDot && (
         <span
           className={cn(
@@ -50,7 +50,7 @@ function Badge({ className, variant = "default", showDot = true, children, ...pr
         />
       )}
       <span>{children}</span>
-    </div>
+    </span>
   );
 }
 

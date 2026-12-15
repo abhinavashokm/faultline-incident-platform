@@ -9,8 +9,9 @@ from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.alerts.models import AlertRule
-from app.alerts.repository import AlertRuleRepository
+from app.alerts.repository import AlertRepository, AlertRuleRepository
 from app.alerts.schemas import (
+    AlertResponse,
     AlertRuleChannelResponse,
     AlertRuleCreate,
     AlertRuleListResponse,
@@ -208,3 +209,21 @@ class AlertRuleService:
         await self.repository.delete(rule)
         await self.session.commit()
         logger.info("Deleted alert rule id=%s project_id=%s", rule_id, project_id)
+
+
+class AlertService:
+    """Service owning business rules and read operations for triggered alerts."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+        self.repository = AlertRepository(session)
+
+    async def list_alerts(
+        self,
+        workspace_id: uuid.UUID,
+        project_id: uuid.UUID,
+        limit: int,
+    ) -> list[AlertResponse]:
+        """Return triggered alerts for a project within the authenticated workspace."""
+        alerts = await self.repository.list_by_project(workspace_id, project_id, limit)
+        return [AlertResponse.model_validate(alert) for alert in alerts]

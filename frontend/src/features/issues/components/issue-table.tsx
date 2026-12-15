@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, EyeOff, AlertOctagon, Loader2 } from "lucide-react";
 import { IssueListItem, IssueStatus } from "../types";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { startNavigationProgress } from "@/components/layout/navigation-progress";
 import { cn } from "@/lib/utils";
@@ -198,20 +198,7 @@ export function IssueTable({
 
                   {/* Status Badge (Pill, mono 11px uppercase with dot) */}
                   <td className="py-2 px-3.5 text-center">
-                    <Badge
-                      variant={
-                        issue.status === "resolved"
-                          ? "success"
-                          : issue.status === "ignored"
-                            ? "neutral"
-                            : issue.level === "fatal"
-                              ? "error"
-                              : "warning"
-                      }
-                      showDot
-                    >
-                      {issue.status}
-                    </Badge>
+                    <StatusBadge kind="issue" status={issue.status} level={issue.level} />
                   </td>
                 </tr>
               );
