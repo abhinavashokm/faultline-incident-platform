@@ -33,6 +33,8 @@ If required context files are missing or ambiguous, inspect the available files 
 - Services must never import another service's code.
 - Shared packages are `libs/faultline-auth`, `libs/proto`, and `libs/events`. Use each package only for its intended shared responsibilities.
 - Configuration comes from environment variables through `pydantic-settings`. Never hardcode service hosts, credentials, or environment-specific configuration.
+- Document every environment variable in the service's `.env.example` (and root `.env.example` when shared) using placeholder values—never real secrets.
+- Place reused domain constants and schema/validation bounds (such as max field lengths, status literals, and pagination defaults) in `app/core/constants.py` rather than duplicating literals across modules.
 
 ## Kafka and Reliability
 
