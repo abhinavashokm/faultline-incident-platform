@@ -1,13 +1,27 @@
 from datetime import datetime
+from decimal import Decimal
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, Index, String, Text, func, text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    ForeignKeyConstraint,
+    Index,
+    Numeric,
+    String,
+    Text,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.constants import (
     INVESTIGATION_SCHEMA,
+    MAX_COLLECTION_STATUS_LENGTH,
     MAX_CONFIDENCE_LABEL_LENGTH,
     MAX_MODEL_NAME_LENGTH,
+    MAX_SOURCE_TYPE_LENGTH,
     MAX_SUBJECT_TYPE_LENGTH,
 )
 from app.core.db import Base
@@ -29,6 +43,12 @@ class Investigation(Base):
         CheckConstraint(
             "confidence_label IS NULL OR confidence_label IN ('low', 'medium', 'high')",
             name="investigations_confidence_label_ck",
+        ),
+        Index(
+            "uq_investigations_workspace_id_id",
+            "workspace_id",
+            "id",
+            unique=True,
         ),
         Index(
             "uq_investigations_active_subject",
@@ -62,3 +82,63 @@ class Investigation(Base):
     completed_at: Mapped[datetime | None]
     error_message: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Evidence(Base):
+    """Collected evidence item linked to a tenant-scoped investigation."""
+
+    __tablename__ = "evidence"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "investigation_id"],
+            [
+                f"{INVESTIGATION_SCHEMA}.investigations.workspace_id",
+                f"{INVESTIGATION_SCHEMA}.investigations.id",
+            ],
+            ondelete="CASCADE",
+            name="fk_evidence_investigation",
+        ),
+        CheckConstraint(
+            "source_type IN ("
+            "'issue', 'alert', 'deployment', 'release', 'incident', "
+            "'knowledge_chunk', 'loki', 'prometheus', 'github'"
+            ")",
+            name="evidence_source_type_ck",
+        ),
+        CheckConstraint(
+            "collection_status IN ('collected', 'unavailable', 'empty')",
+            name="evidence_collection_status_ck",
+        ),
+        CheckConstraint(
+            "relevance_score IS NULL OR relevance_score BETWEEN 0 AND 1",
+            name="evidence_relevance_score_ck",
+        ),
+        Index(
+            "ix_evidence_investigation_collected_at",
+            "investigation_id",
+            "collected_at",
+        ),
+        Index(
+            "ix_evidence_workspace_source",
+            "workspace_id",
+            "source_type",
+            "source_record_id",
+        ),
+        {"schema": INVESTIGATION_SCHEMA},
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    workspace_id: Mapped[UUID]
+    investigation_id: Mapped[UUID]
+    source_type: Mapped[str] = mapped_column(String(MAX_SOURCE_TYPE_LENGTH))
+    source_record_id: Mapped[UUID | None]
+    source_reference: Mapped[str | None] = mapped_column(Text)
+    collection_status: Mapped[str] = mapped_column(
+        String(MAX_COLLECTION_STATUS_LENGTH),
+        server_default="collected",
+    )
+    evidence_summary: Mapped[str | None] = mapped_column(Text)
+    relevance_score: Mapped[Decimal | None] = mapped_column(Numeric(6, 4))
+    cited_by_llm: Mapped[bool] = mapped_column(Boolean(), server_default=text("false"))
+    collected_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    evidence_metadata: Mapped[dict[str, object] | None] = mapped_column("metadata", JSONB)

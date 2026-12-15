@@ -580,6 +580,7 @@ Table investigation.investigations {
   created_at timestamp [not null, default: `now()`]
 
   indexes {
+    (workspace_id, id) [unique]  // target for composite child FKs
     (workspace_id, subject_type, subject_id) [unique, note: "partial: where status in ('pending','running')"]
     (workspace_id, subject_type, subject_id, created_at)
   }
@@ -587,14 +588,22 @@ Table investigation.investigations {
 
 Table investigation.evidence {
   id uuid [pk]
+  workspace_id uuid [not null]  // opaque ID, matches parent investigation
   investigation_id uuid [not null]
-  source_type varchar(50) [not null]
+  source_type varchar(50) [not null]  // CHECK in ('issue','alert','deployment','release','incident','knowledge_chunk','loki','prometheus','github')
   source_record_id uuid
   source_reference text
+  collection_status varchar(20) [not null, default: 'collected']  // CHECK in ('collected','unavailable','empty'); if != 'collected', evidence_summary may describe the failure
   evidence_summary text
-  relevance_score numeric(6,4)
+  relevance_score numeric(6,4)  // CHECK (relevance_score IS NULL OR relevance_score BETWEEN 0 AND 1)
+  cited_by_llm boolean [not null, default: false]
   collected_at timestamp [not null, default: `now()`]
   metadata jsonb
+
+  indexes {
+    (investigation_id, collected_at)
+    (workspace_id, source_type, source_record_id)
+  }
 }
 
 Table investigation.recommendations {
@@ -633,7 +642,7 @@ Table investigation.knowledge_chunks {
   }
 }
 
-Ref: investigation.evidence.investigation_id > investigation.investigations.id
+Ref: investigation.evidence.(workspace_id, investigation_id) > investigation.investigations.(workspace_id, id) [delete: cascade]
 Ref: investigation.recommendations.investigation_id > investigation.investigations.id
 Ref: investigation.knowledge_chunks.document_id > investigation.knowledge_documents.id
 
