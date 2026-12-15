@@ -84,7 +84,7 @@ Authentication failures never block or crash the host app. Failed sends are drop
 
 ## Key lifecycle
 
-Created at project creation (hash stored, raw value shown once). Revoked in the Control Plane. Rotation policy is undecided (for example, two active keys during rotation). Exact fields come from `.local/db/schema.dbml`.
+Created at project creation (hash stored, raw value shown once). Revoked in the Control Plane. Rotation policy is undecided (for example, two active keys during rotation). Exact fields come from `docs/db/schema.dbml`.
 
 ## Open decisions
 
