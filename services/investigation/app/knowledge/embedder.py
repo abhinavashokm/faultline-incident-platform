@@ -1,17 +1,29 @@
 import asyncio
 import logging
+from typing import Protocol
 
 from openai import AsyncOpenAI, OpenAIError
 
+from app.core.config import Settings
 from app.core.constants import (
     DEFAULT_EMBEDDING_BATCH_SIZE,
     DEFAULT_EMBEDDING_MODEL,
+    DEFAULT_EMBEDDING_PROVIDER,
     DEFAULT_EMBEDDING_TIMEOUT_SECONDS,
     EMBEDDING_DIMENSIONS,
 )
 from app.core.exceptions import EmbeddingError
 
 logger = logging.getLogger(__name__)
+
+
+class Embedder(Protocol):
+    """Embedding provider interface for knowledge indexing and retrieval."""
+
+    @property
+    def model(self) -> str: ...
+
+    async def embed(self, texts: list[str]) -> list[list[float]]: ...
 
 
 class OpenAIEmbedder:
@@ -114,3 +126,16 @@ class OpenAIEmbedder:
             batch = texts[start : start + self._batch_size]
             all_vectors.extend(await self._embed_batch(client, batch))
         return all_vectors
+
+
+def create_embedder(settings: Settings) -> Embedder:
+    """Construct an Embedder instance from service settings."""
+    provider = settings.embedding_provider.strip().lower()
+    if provider == DEFAULT_EMBEDDING_PROVIDER:
+        return OpenAIEmbedder(
+            api_key=settings.openai_api_key,
+            model=settings.embedding_model,
+            dimensions=settings.embedding_dimensions,
+            timeout_seconds=settings.embedding_timeout_seconds,
+        )
+    raise ValueError(f"Unsupported embedding provider: {settings.embedding_provider}")

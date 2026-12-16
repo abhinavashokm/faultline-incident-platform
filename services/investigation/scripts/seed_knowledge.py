@@ -17,7 +17,7 @@ if str(SERVICE_ROOT) not in sys.path:
 from app.core.config import Settings  # noqa: E402
 from app.core.db import create_engine, create_session_factory  # noqa: E402
 from app.core.logging import setup_logging  # noqa: E402
-from app.knowledge.embedder import OpenAIEmbedder  # noqa: E402
+from app.knowledge.embedder import create_embedder  # noqa: E402
 from app.knowledge.service import KnowledgeIndexerService  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -164,12 +164,7 @@ async def _run_cli(args: argparse.Namespace) -> int:
     engine = create_engine(settings)
     try:
         session_factory = create_session_factory(engine)
-        embedder = OpenAIEmbedder(
-            api_key=settings.openai_api_key,
-            model=settings.embedding_model,
-            dimensions=settings.embedding_dimensions,
-            timeout_seconds=settings.embedding_timeout_seconds,
-        )
+        embedder = create_embedder(settings)
         indexer = KnowledgeIndexerService(
             session_factory=session_factory,
             embedder=embedder,

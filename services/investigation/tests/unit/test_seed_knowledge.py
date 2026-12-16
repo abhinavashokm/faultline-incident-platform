@@ -215,7 +215,7 @@ async def test_run_cli_returns_nonzero_when_any_document_fails() -> None:
     with (
         patch("scripts.seed_knowledge.create_engine", return_value=fake_engine),
         patch("scripts.seed_knowledge.create_session_factory", return_value=MagicMock()),
-        patch("scripts.seed_knowledge.OpenAIEmbedder", return_value=MagicMock()),
+        patch("scripts.seed_knowledge.create_embedder", return_value=MagicMock()),
         patch(
             "scripts.seed_knowledge.seed_knowledge",
             new=AsyncMock(return_value=SeedSummary(indexed=7, skipped=0, failed=1)),

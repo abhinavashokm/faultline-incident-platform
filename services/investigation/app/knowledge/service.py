@@ -2,7 +2,6 @@ import hashlib
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Protocol
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -15,18 +14,10 @@ from app.core.constants import (
 from app.core.exceptions import EmbeddingError
 from app.investigations.models import KnowledgeChunk
 from app.knowledge.chunker import chunk_text
+from app.knowledge.embedder import Embedder
 from app.knowledge.repository import KnowledgeRepository
 
 logger = logging.getLogger(__name__)
-
-
-class Embedder(Protocol):
-    """Embedding provider interface used by KnowledgeIndexerService."""
-
-    @property
-    def model(self) -> str: ...
-
-    async def embed(self, texts: list[str]) -> list[list[float]]: ...
 
 
 @dataclass(frozen=True, slots=True)

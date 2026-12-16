@@ -27,6 +27,10 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("investigation_openai_api_key", "openai_api_key"),
     )
+    embedding_provider: str = Field(
+        default="openai",
+        validation_alias=AliasChoices("investigation_embedding_provider", "embedding_provider"),
+    )
     embedding_model: str = Field(
         default="text-embedding-3-small",
         validation_alias=AliasChoices("investigation_embedding_model", "embedding_model"),
