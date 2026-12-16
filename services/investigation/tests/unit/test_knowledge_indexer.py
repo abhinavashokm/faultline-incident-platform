@@ -136,13 +136,16 @@ class FakeEmbedder:
 def _make_service(
     store: InMemoryKnowledgeStore,
     embedder: FakeEmbedder,
+    *,
+    chunk_size_tokens: int = 50,
+    chunk_overlap_tokens: int = 10,
 ) -> KnowledgeIndexerService:
     session_factory = FakeSessionFactory()
     return KnowledgeIndexerService(
         session_factory=session_factory,  # type: ignore[arg-type]
         embedder=embedder,
-        chunk_size_tokens=50,
-        chunk_overlap_tokens=10,
+        chunk_size_tokens=chunk_size_tokens,
+        chunk_overlap_tokens=chunk_overlap_tokens,
         repository_factory=lambda _session: FakeKnowledgeRepository(store),
     )
 
@@ -254,3 +257,59 @@ async def test_indexer_marks_document_failed_on_embedder_error() -> None:
     doc = next(iter(store.documents.values()))
     assert doc.status == "failed"
     assert store.chunks.get(doc.id, []) == []
+
+
+@pytest.mark.parametrize(
+    ("new_model", "new_chunk_size", "new_overlap"),
+    [
+        ("text-embedding-3-large", 50, 10),
+        ("text-embedding-3-small", 25, 10),
+        ("text-embedding-3-small", 50, 5),
+    ],
+)
+async def test_indexer_reindexes_when_indexing_config_changes(
+    new_model: str,
+    new_chunk_size: int,
+    new_overlap: int,
+) -> None:
+    store = InMemoryKnowledgeStore()
+    workspace_id = uuid4()
+    content = "Check consumer group lag and verify partition assignment. " * 10
+
+    first_embedder = FakeEmbedder(model="text-embedding-3-small")
+    first_service = _make_service(
+        store,
+        first_embedder,
+        chunk_size_tokens=50,
+        chunk_overlap_tokens=10,
+    )
+    first = await first_service.index_document(
+        workspace_id=workspace_id,
+        project_id=None,
+        title="Kafka Lag Runbook",
+        source_type="runbook",
+        source_uri="runbooks/kafka-lag.md",
+        content=content,
+    )
+
+    second_embedder = FakeEmbedder(model=new_model)
+    second_service = _make_service(
+        store,
+        second_embedder,
+        chunk_size_tokens=new_chunk_size,
+        chunk_overlap_tokens=new_overlap,
+    )
+    second = await second_service.index_document(
+        workspace_id=workspace_id,
+        project_id=None,
+        title="Kafka Lag Runbook",
+        source_type="runbook",
+        source_uri="runbooks/kafka-lag.md",
+        content=content,
+    )
+
+    assert second.skipped is False
+    assert second.document_id == first.document_id
+    assert second.status == "ready"
+    assert len(second_embedder.calls) == 1
+    assert all(c.embedding_model == new_model for c in store.chunks[first.document_id])

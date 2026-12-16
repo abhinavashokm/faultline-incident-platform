@@ -39,9 +39,25 @@ class IndexResult:
     skipped: bool
 
 
-def compute_content_hash(content: str) -> str:
-    """Compute a deterministic SHA-256 hex digest for document content."""
-    return hashlib.sha256(content.encode("utf-8")).hexdigest()
+def compute_content_hash(
+    content: str,
+    *,
+    embedding_model: str,
+    chunk_size_tokens: int,
+    chunk_overlap_tokens: int,
+) -> str:
+    """Compute a deterministic SHA-256 hex digest for content and indexing config."""
+    hasher = hashlib.sha256()
+    for part in (
+        embedding_model,
+        str(chunk_size_tokens),
+        str(chunk_overlap_tokens),
+        content,
+    ):
+        encoded = part.encode("utf-8")
+        hasher.update(f"{len(encoded)}:".encode("ascii"))
+        hasher.update(encoded)
+    return hasher.hexdigest()
 
 
 class KnowledgeIndexerService:
@@ -87,7 +103,12 @@ class KnowledgeIndexerService:
         if source_type not in KNOWLEDGE_SOURCE_TYPES:
             raise ValueError(f"Unsupported knowledge source_type: {source_type}")
 
-        content_hash = compute_content_hash(content)
+        content_hash = compute_content_hash(
+            content,
+            embedding_model=self._embedder.model,
+            chunk_size_tokens=self._chunk_size_tokens,
+            chunk_overlap_tokens=self._chunk_overlap_tokens,
+        )
 
         async with self._session_factory() as session:
             async with session.begin():
