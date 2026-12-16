@@ -50,3 +50,6 @@ class Settings(BaseSettings):
             "embedding_timeout_seconds",
         ),
     )
+
+
+settings = Settings()
