@@ -2,6 +2,10 @@ from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.constants import (
+    DEFAULT_EVIDENCE_HTTP_RETRIES,
+    DEFAULT_EVIDENCE_HTTP_TIMEOUT_SECONDS,
+    DEFAULT_EVIDENCE_MAX_ISSUES,
+    DEFAULT_PROCESSING_URL,
     DEFAULT_RETRIEVAL_MIN_SCORE,
     DEFAULT_RETRIEVAL_QUERY_MAX_CHARS,
     DEFAULT_RETRIEVAL_TOP_K_INCIDENTS,
@@ -76,6 +80,38 @@ class Settings(BaseSettings):
     query_max_chars: int = Field(
         default=DEFAULT_RETRIEVAL_QUERY_MAX_CHARS,
         validation_alias=AliasChoices("investigation_query_max_chars", "query_max_chars"),
+    )
+    processing_url: str = Field(
+        default=DEFAULT_PROCESSING_URL,
+        validation_alias=AliasChoices("investigation_processing_url", "processing_url"),
+    )
+    processing_internal_service_secret: str = Field(
+        default="",
+        validation_alias=AliasChoices(
+            "processing_internal_service_secret",
+            "investigation_processing_internal_service_secret",
+        ),
+    )
+    evidence_http_timeout_seconds: float = Field(
+        default=DEFAULT_EVIDENCE_HTTP_TIMEOUT_SECONDS,
+        validation_alias=AliasChoices(
+            "investigation_evidence_http_timeout_seconds",
+            "evidence_http_timeout_seconds",
+        ),
+    )
+    evidence_http_retries: int = Field(
+        default=DEFAULT_EVIDENCE_HTTP_RETRIES,
+        validation_alias=AliasChoices(
+            "investigation_evidence_http_retries",
+            "evidence_http_retries",
+        ),
+    )
+    evidence_max_issues: int = Field(
+        default=DEFAULT_EVIDENCE_MAX_ISSUES,
+        validation_alias=AliasChoices(
+            "investigation_evidence_max_issues",
+            "evidence_max_issues",
+        ),
     )
 
 

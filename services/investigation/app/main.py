@@ -13,6 +13,8 @@ from app.core.logging import setup_logging
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = Settings()
+    if not settings.processing_internal_service_secret.strip():
+        raise RuntimeError("PROCESSING_INTERNAL_SERVICE_SECRET must be configured")
     setup_logging(settings.log_level)
     configure_auth()
 

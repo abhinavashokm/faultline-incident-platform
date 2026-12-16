@@ -95,9 +95,13 @@ def test_build_query_text_skips_empty_fields_and_includes_issues() -> None:
         title="  Checkout API 500 spike  ",
         description="   ",
         issues=[
-            IncidentIssueSnapshot(issue_title="DB pool exhausted", error_type="TimeoutError"),
-            IncidentIssueSnapshot(issue_title=None, error_type=""),
-            IncidentIssueSnapshot(issue_title="Redis connection reset", error_type=None),
+            IncidentIssueSnapshot(
+                issue_id=uuid4(), issue_title="DB pool exhausted", error_type="TimeoutError"
+            ),
+            IncidentIssueSnapshot(issue_id=uuid4(), issue_title=None, error_type=""),
+            IncidentIssueSnapshot(
+                issue_id=uuid4(), issue_title="Redis connection reset", error_type=None
+            ),
         ],
     )
 
@@ -112,7 +116,7 @@ def test_build_query_text_truncates_to_max_chars() -> None:
     snapshot = IncidentSnapshot(
         title="A" * 50,
         description="B" * 50,
-        issues=[IncidentIssueSnapshot(issue_title="C" * 50, error_type="D" * 50)],
+        issues=[IncidentIssueSnapshot(issue_id=uuid4(), issue_title="C" * 50, error_type="D" * 50)],
     )
 
     result = build_query_text(snapshot, max_chars=75)
@@ -125,7 +129,7 @@ def test_build_query_text_returns_empty_when_all_fields_missing() -> None:
     snapshot = IncidentSnapshot(
         title=None,
         description="  ",
-        issues=[IncidentIssueSnapshot(issue_title="", error_type=None)],
+        issues=[IncidentIssueSnapshot(issue_id=uuid4(), issue_title="", error_type=None)],
     )
 
     assert build_query_text(snapshot) == ""
@@ -171,7 +175,11 @@ async def test_retriever_embeds_once_and_merges_two_searches() -> None:
     snapshot = IncidentSnapshot(
         title="Database timeouts",
         description="Elevated 500s on /checkout",
-        issues=[IncidentIssueSnapshot(issue_title="Pool timeout", error_type="TimeoutError")],
+        issues=[
+            IncidentIssueSnapshot(
+                issue_id=uuid4(), issue_title="Pool timeout", error_type="TimeoutError"
+            )
+        ],
     )
     results = await service.retrieve(
         workspace_id=workspace_id,

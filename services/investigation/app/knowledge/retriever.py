@@ -31,6 +31,7 @@ __all__ = [
 class IncidentIssueSnapshot(BaseModel):
     """Minimal snapshot of an issue linked to an incident."""
 
+    issue_id: UUID
     issue_title: str | None = None
     error_type: str | None = None
 

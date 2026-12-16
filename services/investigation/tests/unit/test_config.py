@@ -67,3 +67,25 @@ def test_retrieval_settings_defaults_and_env_override(monkeypatch: pytest.Monkey
     assert overridden.top_k_incidents == 4
     assert overridden.min_score == 0.75
     assert overridden.query_max_chars == 1500
+
+
+def test_evidence_settings_defaults_and_env_override(monkeypatch: pytest.MonkeyPatch) -> None:
+    defaults = Settings(_env_file=None)
+    assert defaults.processing_url == "http://localhost:8002"
+    assert defaults.processing_internal_service_secret == ""
+    assert defaults.evidence_http_timeout_seconds == 5.0
+    assert defaults.evidence_http_retries == 1
+    assert defaults.evidence_max_issues == 5
+
+    monkeypatch.setenv("INVESTIGATION_PROCESSING_URL", "http://processing.internal:8002")
+    monkeypatch.setenv("PROCESSING_INTERNAL_SERVICE_SECRET", "super-secret-value")
+    monkeypatch.setenv("INVESTIGATION_EVIDENCE_HTTP_TIMEOUT_SECONDS", "8.5")
+    monkeypatch.setenv("INVESTIGATION_EVIDENCE_HTTP_RETRIES", "2")
+    monkeypatch.setenv("INVESTIGATION_EVIDENCE_MAX_ISSUES", "7")
+
+    overridden = Settings(_env_file=None)
+    assert overridden.processing_url == "http://processing.internal:8002"
+    assert overridden.processing_internal_service_secret == "super-secret-value"
+    assert overridden.evidence_http_timeout_seconds == 8.5
+    assert overridden.evidence_http_retries == 2
+    assert overridden.evidence_max_issues == 7
