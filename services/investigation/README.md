@@ -50,3 +50,15 @@ docker compose --profile backend up -d --build investigation
 ```sh
 services/investigation/.venv/bin/pytest services/investigation/tests/
 ```
+
+## Seed Sample Knowledge
+
+> **Note:** The documents in `services/investigation/seed_data/knowledge/` (5 runbooks and 3 resolved incidents) are **seeded sample data** for local development and testing.
+
+Run the idempotent seed script against a target workspace and project (requires PostgreSQL and `INVESTIGATION_OPENAI_API_KEY` / `OPENAI_API_KEY`):
+
+```sh
+.venv/bin/python services/investigation/scripts/seed_knowledge.py \
+  --workspace-id <WORKSPACE_UUID> \
+  --project-id <PROJECT_UUID>
+```
