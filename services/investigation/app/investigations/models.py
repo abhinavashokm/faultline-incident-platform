@@ -6,6 +6,7 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    DateTime,
     ForeignKeyConstraint,
     Index,
     Integer,
@@ -88,10 +89,10 @@ class Investigation(Base):
     likely_cause: Mapped[str | None] = mapped_column(Text)
     confidence_label: Mapped[str | None] = mapped_column(String(MAX_CONFIDENCE_LABEL_LENGTH))
     model_name: Mapped[str | None] = mapped_column(String(MAX_MODEL_NAME_LENGTH))
-    started_at: Mapped[datetime | None]
-    completed_at: Mapped[datetime | None]
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     error_message: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class Evidence(Base):
@@ -153,7 +154,9 @@ class Evidence(Base):
     evidence_summary: Mapped[str | None] = mapped_column(Text)
     relevance_score: Mapped[Decimal | None] = mapped_column(Numeric(6, 4))
     cited_by_llm: Mapped[bool] = mapped_column(Boolean(), server_default=text("false"))
-    collected_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    collected_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
     evidence_metadata: Mapped[dict[str, object] | None] = mapped_column("metadata", JSONB)
 
 
@@ -203,11 +206,11 @@ class Recommendation(Base):
     rationale: Mapped[str | None] = mapped_column(Text)
     priority: Mapped[str | None] = mapped_column(String(MAX_PRIORITY_LENGTH))
     status: Mapped[str] = mapped_column(String(), server_default="proposed")
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class KnowledgeDocument(Base):
-    """Workspace- or project-scoped knowledge document for retrieval."""
+    """Project-scoped knowledge document for retrieval."""
 
     __tablename__ = "knowledge_documents"
     __table_args__ = (
@@ -229,6 +232,7 @@ class KnowledgeDocument(Base):
         Index(
             "uq_knowledge_documents_source_uri",
             "workspace_id",
+            "project_id",
             "source_type",
             "source_uri",
             unique=True,
@@ -244,7 +248,7 @@ class KnowledgeDocument(Base):
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     workspace_id: Mapped[UUID]
-    project_id: Mapped[UUID | None]
+    project_id: Mapped[UUID]
     title: Mapped[str] = mapped_column(String(MAX_DOCUMENT_TITLE_LENGTH))
     source_type: Mapped[str] = mapped_column(String(MAX_SOURCE_TYPE_LENGTH))
     source_uri: Mapped[str | None] = mapped_column(Text)
@@ -253,8 +257,8 @@ class KnowledgeDocument(Base):
         String(MAX_DOCUMENT_STATUS_LENGTH),
         server_default="pending",
     )
-    updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class KnowledgeChunk(Base):
@@ -300,4 +304,4 @@ class KnowledgeChunk(Base):
     embedding_model: Mapped[str] = mapped_column(String(MAX_EMBEDDING_MODEL_LENGTH))
     embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIMENSIONS))
     chunk_metadata: Mapped[dict[str, object] | None] = mapped_column("metadata", JSONB)
-    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

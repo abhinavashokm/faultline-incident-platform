@@ -457,10 +457,10 @@ erDiagram
         text likely_cause
         varchar confidence_label
         varchar model_name
-        timestamp started_at
-        timestamp completed_at
+        timestamptz started_at
+        timestamptz completed_at
         text error_message
-        timestamp created_at
+        timestamptz created_at
     }
 
     investigation_evidence {
@@ -475,7 +475,7 @@ erDiagram
         text evidence_summary
         numeric relevance_score
         boolean cited_by_llm
-        timestamp collected_at
+        timestamptz collected_at
         jsonb metadata
     }
 
@@ -489,7 +489,7 @@ erDiagram
         text rationale
         varchar priority
         varchar status
-        timestamp created_at
+        timestamptz created_at
     }
 
     investigation_knowledge_documents {
@@ -501,8 +501,8 @@ erDiagram
         text source_uri
         varchar content_hash
         varchar status
-        timestamp updated_at
-        timestamp created_at
+        timestamptz updated_at
+        timestamptz created_at
     }
 
     investigation_knowledge_chunks {
@@ -515,7 +515,7 @@ erDiagram
         varchar embedding_model
         vector embedding
         jsonb metadata
-        timestamp created_at
+        timestamptz created_at
     }
 
     investigation_investigations ||--o{ investigation_evidence : gathers
