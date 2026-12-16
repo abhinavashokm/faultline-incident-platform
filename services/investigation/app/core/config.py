@@ -1,6 +1,13 @@
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.core.constants import (
+    DEFAULT_RETRIEVAL_MIN_SCORE,
+    DEFAULT_RETRIEVAL_QUERY_MAX_CHARS,
+    DEFAULT_RETRIEVAL_TOP_K_INCIDENTS,
+    DEFAULT_RETRIEVAL_TOP_K_RUNBOOKS,
+)
+
 
 class Settings(BaseSettings):
     """Configuration for Investigation service.
@@ -53,6 +60,22 @@ class Settings(BaseSettings):
             "investigation_embedding_timeout_seconds",
             "embedding_timeout_seconds",
         ),
+    )
+    top_k_runbooks: int = Field(
+        default=DEFAULT_RETRIEVAL_TOP_K_RUNBOOKS,
+        validation_alias=AliasChoices("investigation_top_k_runbooks", "top_k_runbooks"),
+    )
+    top_k_incidents: int = Field(
+        default=DEFAULT_RETRIEVAL_TOP_K_INCIDENTS,
+        validation_alias=AliasChoices("investigation_top_k_incidents", "top_k_incidents"),
+    )
+    min_score: float = Field(
+        default=DEFAULT_RETRIEVAL_MIN_SCORE,
+        validation_alias=AliasChoices("investigation_min_score", "min_score"),
+    )
+    query_max_chars: int = Field(
+        default=DEFAULT_RETRIEVAL_QUERY_MAX_CHARS,
+        validation_alias=AliasChoices("investigation_query_max_chars", "query_max_chars"),
     )
 
 

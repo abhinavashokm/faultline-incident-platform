@@ -48,3 +48,22 @@ def test_knowledge_settings_defaults_and_env_override(monkeypatch: pytest.Monkey
     assert overridden.chunk_size_tokens == 400
     assert overridden.chunk_overlap_tokens == 60
     assert overridden.embedding_timeout_seconds == 15.5
+
+
+def test_retrieval_settings_defaults_and_env_override(monkeypatch: pytest.MonkeyPatch) -> None:
+    defaults = Settings(_env_file=None)
+    assert defaults.top_k_runbooks == 3
+    assert defaults.top_k_incidents == 2
+    assert defaults.min_score == 0.5
+    assert defaults.query_max_chars == 2000
+
+    monkeypatch.setenv("INVESTIGATION_TOP_K_RUNBOOKS", "5")
+    monkeypatch.setenv("INVESTIGATION_TOP_K_INCIDENTS", "4")
+    monkeypatch.setenv("INVESTIGATION_MIN_SCORE", "0.75")
+    monkeypatch.setenv("INVESTIGATION_QUERY_MAX_CHARS", "1500")
+
+    overridden = Settings(_env_file=None)
+    assert overridden.top_k_runbooks == 5
+    assert overridden.top_k_incidents == 4
+    assert overridden.min_score == 0.75
+    assert overridden.query_max_chars == 1500
