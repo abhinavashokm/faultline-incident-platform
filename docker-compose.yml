@@ -112,6 +112,7 @@ services:
       PROCESSING_DATABASE_URL: postgresql+asyncpg://faultline:faultline@postgres:5432/processing
       ALERTING_DATABASE_URL: postgresql+asyncpg://faultline:faultline@postgres:5432/alerting
       INCIDENT_DATABASE_URL: postgresql+asyncpg://faultline:faultline@postgres:5432/incident
+      INVESTIGATION_DATABASE_URL: postgresql+asyncpg://faultline:faultline@postgres:5432/investigation
       # Required field – placeholder is fine for migrate-only container
       CONTROL_PLANE_INTERNAL_SERVICE_SECRET: placeholder-migrate-only
     restart: "no"
