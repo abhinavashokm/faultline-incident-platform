@@ -34,7 +34,8 @@ COPY services/incident /app/incident
 
 # ── Install investigation (for its alembic env + models + pgvector) ───────────
 COPY services/investigation /app/investigation
-RUN pip install /app/investigation
+RUN pip install /app/investigation \
+    && rm -rf /usr/local/lib/python3.12/site-packages/app
 
 # ── Migration entrypoint script ───────────────────────────────────────────────
 COPY deploy/migrate/migrate.sh /migrate.sh
