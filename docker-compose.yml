@@ -13,7 +13,7 @@ services:
 
   # ── Infrastructure ──────────────────────────────────────────────────────────
   postgres:
-    image: postgres:16
+    image: pgvector/pgvector:pg16
     container_name: faultline-postgres
     environment:
       POSTGRES_USER: faultline
