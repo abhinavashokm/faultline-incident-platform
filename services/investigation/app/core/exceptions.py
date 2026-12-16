@@ -12,3 +12,7 @@ class ConflictError(InvestigationError):
 
 class ServiceUnavailableError(InvestigationError):
     """Raised when a required downstream dependency is unavailable."""
+
+
+class EmbeddingError(InvestigationError):
+    """Raised when generating embeddings fails or returns invalid dimensions."""

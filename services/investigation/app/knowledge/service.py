@@ -1,0 +1,185 @@
+import hashlib
+import logging
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Protocol
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.core.constants import (
+    DEFAULT_CHUNK_OVERLAP_TOKENS,
+    DEFAULT_CHUNK_SIZE_TOKENS,
+    KNOWLEDGE_SOURCE_TYPES,
+)
+from app.core.exceptions import EmbeddingError
+from app.investigations.models import KnowledgeChunk
+from app.knowledge.chunker import chunk_text
+from app.knowledge.repository import KnowledgeRepository
+
+logger = logging.getLogger(__name__)
+
+
+class Embedder(Protocol):
+    """Embedding provider interface used by KnowledgeIndexerService."""
+
+    @property
+    def model(self) -> str: ...
+
+    async def embed(self, texts: list[str]) -> list[list[float]]: ...
+
+
+@dataclass(frozen=True, slots=True)
+class IndexResult:
+    """Outcome of indexing a knowledge document."""
+
+    document_id: UUID
+    status: str
+    chunk_count: int
+    skipped: bool
+
+
+def compute_content_hash(content: str) -> str:
+    """Compute a deterministic SHA-256 hex digest for document content."""
+    return hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+
+class KnowledgeIndexerService:
+    """Coordinates chunking, embedding, and transactional persistence for knowledge docs."""
+
+    def __init__(
+        self,
+        *,
+        session_factory: async_sessionmaker[AsyncSession],
+        embedder: Embedder,
+        chunk_size_tokens: int = DEFAULT_CHUNK_SIZE_TOKENS,
+        chunk_overlap_tokens: int = DEFAULT_CHUNK_OVERLAP_TOKENS,
+        repository_factory: Callable[[AsyncSession], KnowledgeRepository] = KnowledgeRepository,
+    ) -> None:
+        self._session_factory = session_factory
+        self._embedder = embedder
+        self._chunk_size_tokens = chunk_size_tokens
+        self._chunk_overlap_tokens = chunk_overlap_tokens
+        self._repository_factory = repository_factory
+
+    async def _mark_failed(self, workspace_id: UUID, document_id: UUID) -> None:
+        async with self._session_factory() as session:
+            async with session.begin():
+                repo = self._repository_factory(session)
+                await repo.set_document_status(
+                    workspace_id=workspace_id,
+                    document_id=document_id,
+                    status="failed",
+                )
+
+    async def index_document(
+        self,
+        *,
+        workspace_id: UUID,
+        project_id: UUID | None,
+        title: str,
+        source_type: str,
+        source_uri: str | None,
+        content: str,
+        metadata: dict[str, object] | None = None,
+    ) -> IndexResult:
+        """Chunk, embed, and persist a knowledge document idempotently."""
+        if source_type not in KNOWLEDGE_SOURCE_TYPES:
+            raise ValueError(f"Unsupported knowledge source_type: {source_type}")
+
+        content_hash = compute_content_hash(content)
+
+        async with self._session_factory() as session:
+            async with session.begin():
+                repo = self._repository_factory(session)
+                if source_uri is not None:
+                    existing = await repo.get_document_by_source(
+                        workspace_id=workspace_id,
+                        source_type=source_type,
+                        source_uri=source_uri,
+                    )
+                    if (
+                        existing is not None
+                        and existing.status == "ready"
+                        and existing.content_hash == content_hash
+                    ):
+                        logger.info(
+                            "Skipping unchanged knowledge document %s (source_type=%s)",
+                            existing.id,
+                            source_type,
+                        )
+                        return IndexResult(
+                            document_id=existing.id,
+                            status=existing.status,
+                            chunk_count=0,
+                            skipped=True,
+                        )
+
+                document = await repo.upsert_pending_document(
+                    workspace_id=workspace_id,
+                    project_id=project_id,
+                    title=title,
+                    source_type=source_type,
+                    source_uri=source_uri,
+                    content_hash=content_hash,
+                )
+                document_id = document.id
+                doc_workspace_id = document.workspace_id
+                doc_project_id = document.project_id
+
+        chunks = chunk_text(
+            content,
+            chunk_size_tokens=self._chunk_size_tokens,
+            overlap_tokens=self._chunk_overlap_tokens,
+        )
+
+        try:
+            vectors = await self._embedder.embed(chunks)
+        except EmbeddingError:
+            logger.exception(
+                "Embedding failed for knowledge document %s (workspace_id=%s)",
+                document_id,
+                doc_workspace_id,
+            )
+            await self._mark_failed(doc_workspace_id, document_id)
+            raise
+
+        chunk_models = [
+            KnowledgeChunk(
+                workspace_id=doc_workspace_id,
+                project_id=doc_project_id,
+                document_id=document_id,
+                chunk_index=idx,
+                content=chunk_content,
+                embedding_model=self._embedder.model,
+                embedding=vector,
+                chunk_metadata=metadata,
+            )
+            for idx, (chunk_content, vector) in enumerate(zip(chunks, vectors, strict=True))
+        ]
+
+        async with self._session_factory() as session:
+            async with session.begin():
+                repo = self._repository_factory(session)
+                await repo.replace_document_chunks(
+                    workspace_id=doc_workspace_id,
+                    document_id=document_id,
+                    chunks=chunk_models,
+                )
+                await repo.set_document_status(
+                    workspace_id=doc_workspace_id,
+                    document_id=document_id,
+                    status="ready",
+                )
+
+        logger.info(
+            "Indexed knowledge document %s with %d chunks",
+            document_id,
+            len(chunk_models),
+        )
+        return IndexResult(
+            document_id=document_id,
+            status="ready",
+            chunk_count=len(chunk_models),
+            skipped=False,
+        )

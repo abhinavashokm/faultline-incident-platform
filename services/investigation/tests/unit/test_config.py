@@ -24,3 +24,27 @@ def test_settings_load_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.db_max_overflow == 24
     assert settings.service_port == 9005
     assert settings.log_level == "DEBUG"
+
+
+def test_knowledge_settings_defaults_and_env_override(monkeypatch: pytest.MonkeyPatch) -> None:
+    defaults = Settings(_env_file=None)
+    assert defaults.embedding_model == "text-embedding-3-small"
+    assert defaults.embedding_dimensions == 1536
+    assert defaults.chunk_size_tokens == 300
+    assert defaults.chunk_overlap_tokens == 50
+    assert defaults.embedding_timeout_seconds == 30.0
+
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-123")
+    monkeypatch.setenv("EMBEDDING_MODEL", "text-embedding-3-large")
+    monkeypatch.setenv("EMBEDDING_DIMENSIONS", "3072")
+    monkeypatch.setenv("CHUNK_SIZE_TOKENS", "400")
+    monkeypatch.setenv("CHUNK_OVERLAP_TOKENS", "60")
+    monkeypatch.setenv("EMBEDDING_TIMEOUT_SECONDS", "15.5")
+
+    overridden = Settings(_env_file=None)
+    assert overridden.openai_api_key == "sk-test-123"
+    assert overridden.embedding_model == "text-embedding-3-large"
+    assert overridden.embedding_dimensions == 3072
+    assert overridden.chunk_size_tokens == 400
+    assert overridden.chunk_overlap_tokens == 60
+    assert overridden.embedding_timeout_seconds == 15.5
