@@ -16,6 +16,7 @@ if str(SERVICE_ROOT) not in sys.path:
 
 from app.core.config import Settings  # noqa: E402
 from app.core.db import create_engine, create_session_factory  # noqa: E402
+from app.core.exceptions import EmbeddingError  # noqa: E402
 from app.core.logging import setup_logging  # noqa: E402
 from app.knowledge.embedder import create_embedder  # noqa: E402
 from app.knowledge.service import KnowledgeIndexerService  # noqa: E402
@@ -109,13 +110,17 @@ async def seed_knowledge(
                 source_uri=doc.source_uri,
                 content=doc.content,
             )
-        except Exception:
+        except Exception as exc:
             failed += 1
-            logger.exception(
-                "Failed to index seed document %s (source_type=%s)",
+            logger.error(
+                "Failed to index seed document %s (source_type=%s): %s",
                 doc.source_uri,
                 doc.source_type,
+                exc,
             )
+            if isinstance(exc, EmbeddingError) and exc.fatal:
+                logger.error("Aborting seed due to fatal embedding error: %s", exc)
+                break
             continue
 
         if result.skipped:

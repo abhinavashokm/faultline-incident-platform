@@ -112,8 +112,9 @@ class _FakeKnowledgeRepository(KnowledgeRepository):
 
 
 class _MockEmbedder:
-    def __init__(self, *, fail_on_call: int | None = None) -> None:
+    def __init__(self, *, fail_on_call: int | None = None, fatal: bool = False) -> None:
         self._fail_on_call = fail_on_call
+        self._fatal = fatal
         self.calls: list[list[str]] = []
 
     @property
@@ -123,7 +124,7 @@ class _MockEmbedder:
     async def embed(self, texts: list[str]) -> list[list[float]]:
         self.calls.append(texts)
         if self._fail_on_call is not None and len(self.calls) == self._fail_on_call:
-            raise EmbeddingError("mock embedding failure")
+            raise EmbeddingError("mock embedding failure", fatal=self._fatal)
         return [[0.1, 0.2, 0.3, 0.4] for _ in texts]
 
 
@@ -194,6 +195,22 @@ async def test_seed_knowledge_counts_failures_when_embedder_errors() -> None:
 
     assert summary == SeedSummary(indexed=7, skipped=0, failed=1)
     assert summary.has_failures is True
+
+
+async def test_seed_knowledge_aborts_early_on_fatal_embedding_error() -> None:
+    store = _InMemoryStore()
+    embedder = _MockEmbedder(fail_on_call=1, fatal=True)
+    indexer = _make_indexer(store, embedder)
+
+    summary = await seed_knowledge(
+        indexer=indexer,
+        workspace_id=uuid4(),
+        project_id=uuid4(),
+    )
+
+    assert summary == SeedSummary(indexed=0, skipped=0, failed=1)
+    assert summary.has_failures is True
+    assert len(embedder.calls) == 1
 
 
 def test_parse_args_requires_workspace_and_project_ids() -> None:

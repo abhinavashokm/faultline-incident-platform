@@ -2,7 +2,13 @@ import asyncio
 import logging
 from typing import Protocol
 
-from openai import AsyncOpenAI, OpenAIError
+from openai import (
+    AsyncOpenAI,
+    AuthenticationError,
+    OpenAIError,
+    PermissionDeniedError,
+    RateLimitError,
+)
 
 from app.core.config import Settings
 from app.core.constants import (
@@ -65,7 +71,7 @@ class OpenAIEmbedder:
         if self._client is not None:
             return self._client
         if not self._api_key:
-            raise EmbeddingError("OpenAI API key is not configured")
+            raise EmbeddingError("OpenAI API key is not configured", fatal=True)
         self._client = AsyncOpenAI(
             api_key=self._api_key,
             timeout=self._timeout_seconds,
@@ -93,13 +99,18 @@ class OpenAIEmbedder:
                 f"Embedding request timed out after {self._timeout_seconds}s"
             ) from exc
         except OpenAIError as exc:
+            fatal = _is_fatal_openai_error(exc)
             logger.warning(
-                "OpenAI embedding request failed (model=%s, batch_size=%d, error=%s)",
+                "OpenAI embedding request failed (model=%s, batch_size=%d, error=%s, fatal=%s)",
                 self._model,
                 len(batch),
                 type(exc).__name__,
+                fatal,
             )
-            raise EmbeddingError(f"OpenAI embedding request failed: {type(exc).__name__}") from exc
+            raise EmbeddingError(
+                f"OpenAI embedding request failed: {type(exc).__name__}",
+                fatal=fatal,
+            ) from exc
 
         items = sorted(response.data, key=lambda item: item.index)
         if len(items) != len(batch):
@@ -126,6 +137,21 @@ class OpenAIEmbedder:
             batch = texts[start : start + self._batch_size]
             all_vectors.extend(await self._embed_batch(client, batch))
         return all_vectors
+
+
+def _is_fatal_openai_error(exc: OpenAIError) -> bool:
+    """Return True for non-recoverable OpenAI auth, permission, or zero-credit errors."""
+    if isinstance(exc, (AuthenticationError, PermissionDeniedError)):
+        return True
+    if isinstance(exc, RateLimitError):
+        code = getattr(exc, "code", None)
+        message = str(exc).lower()
+        return (
+            code == "insufficient_quota"
+            or "no credits" in message
+            or "insufficient_quota" in message
+        )
+    return False
 
 
 def create_embedder(settings: Settings) -> Embedder:

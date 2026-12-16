@@ -16,3 +16,7 @@ class ServiceUnavailableError(InvestigationError):
 
 class EmbeddingError(InvestigationError):
     """Raised when generating embeddings fails or returns invalid dimensions."""
+
+    def __init__(self, message: str = "", *, fatal: bool = False) -> None:
+        super().__init__(message)
+        self.fatal = fatal
