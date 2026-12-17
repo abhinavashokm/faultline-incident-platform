@@ -100,6 +100,66 @@ class InvestigationRepository:
         )
         return await self._session.scalar(stmt)
 
+    async def get_latest_by_subject(
+        self,
+        *,
+        workspace_id: UUID,
+        project_id: UUID,
+        subject_type: str,
+        subject_id: UUID,
+    ) -> Investigation | None:
+        """Fetch the most recent investigation for a subject scoped by workspace and project."""
+        stmt = (
+            select(Investigation)
+            .where(
+                Investigation.workspace_id == workspace_id,
+                Investigation.project_id == project_id,
+                Investigation.subject_type == subject_type,
+                Investigation.subject_id == subject_id,
+            )
+            .order_by(Investigation.created_at.desc())
+            .limit(1)
+        )
+        return await self._session.scalar(stmt)
+
+    async def list_evidence_for_investigation(
+        self,
+        *,
+        workspace_id: UUID,
+        project_id: UUID,
+        investigation_id: UUID,
+    ) -> list[Evidence]:
+        """List evidence rows for an investigation scoped by workspace and project."""
+        stmt = (
+            select(Evidence)
+            .where(
+                Evidence.workspace_id == workspace_id,
+                Evidence.project_id == project_id,
+                Evidence.investigation_id == investigation_id,
+            )
+            .order_by(Evidence.collected_at.asc())
+        )
+        return list((await self._session.scalars(stmt)).all())
+
+    async def list_recommendations_for_investigation(
+        self,
+        *,
+        workspace_id: UUID,
+        project_id: UUID,
+        investigation_id: UUID,
+    ) -> list[Recommendation]:
+        """List recommendation rows for an investigation scoped by workspace and project."""
+        stmt = (
+            select(Recommendation)
+            .where(
+                Recommendation.workspace_id == workspace_id,
+                Recommendation.project_id == project_id,
+                Recommendation.investigation_id == investigation_id,
+            )
+            .order_by(Recommendation.created_at.asc())
+        )
+        return list((await self._session.scalars(stmt)).all())
+
     async def create_pending(
         self,
         *,

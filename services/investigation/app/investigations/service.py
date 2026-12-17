@@ -1,5 +1,6 @@
 import logging
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol
 from uuid import UUID
@@ -10,11 +11,20 @@ from app.analysis.schemas import AnalysisResult
 from app.core.constants import INVESTIGATION_STATUS_FAILED, SUBJECT_TYPES
 from app.core.exceptions import ConflictError, NotFoundError
 from app.evidence.collector import EvidenceDraft
-from app.investigations.models import Investigation
+from app.investigations.models import Evidence, Investigation, Recommendation
 from app.investigations.repository import InvestigationRepository
 from app.knowledge.retriever import IncidentSnapshot, RetrievedChunk
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class InvestigationDetails:
+    """Investigation record paired with its persisted evidence and recommendations."""
+
+    investigation: Investigation
+    evidence: tuple[Evidence, ...]
+    recommendations: tuple[Recommendation, ...]
 
 
 class KnowledgeRetrieverProtocol(Protocol):
@@ -91,6 +101,45 @@ class InvestigationService:
                     subject_id=subject_id,
                     subject_snapshot=snapshot_payload,
                 )
+
+    async def get_latest_investigation(
+        self,
+        *,
+        workspace_id: UUID,
+        project_id: UUID,
+        subject_type: str,
+        subject_id: UUID,
+    ) -> InvestigationDetails | None:
+        """Fetch the latest investigation for a subject along with evidence and recommendations."""
+        if subject_type not in SUBJECT_TYPES:
+            raise ValueError(f"Unsupported subject_type: {subject_type}")
+
+        async with self._session_factory() as session:
+            repo = self._repository_factory(session)
+            investigation = await repo.get_latest_by_subject(
+                workspace_id=workspace_id,
+                project_id=project_id,
+                subject_type=subject_type,
+                subject_id=subject_id,
+            )
+            if investigation is None:
+                return None
+
+            evidence = await repo.list_evidence_for_investigation(
+                workspace_id=workspace_id,
+                project_id=project_id,
+                investigation_id=investigation.id,
+            )
+            recommendations = await repo.list_recommendations_for_investigation(
+                workspace_id=workspace_id,
+                project_id=project_id,
+                investigation_id=investigation.id,
+            )
+            return InvestigationDetails(
+                investigation=investigation,
+                evidence=tuple(evidence),
+                recommendations=tuple(recommendations),
+            )
 
     async def run_investigation(
         self,
