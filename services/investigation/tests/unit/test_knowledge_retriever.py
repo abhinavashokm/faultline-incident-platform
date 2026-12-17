@@ -201,7 +201,7 @@ async def test_retriever_embeds_once_and_merges_two_searches() -> None:
         embedding_model="text-embedding-3-small",
         source_type="runbook",
         limit=3,
-        min_score=0.5,
+        min_score=0.35,
     )
     assert repo.calls[1] == SearchCall(
         workspace_id=workspace_id,
@@ -210,7 +210,7 @@ async def test_retriever_embeds_once_and_merges_two_searches() -> None:
         embedding_model="text-embedding-3-small",
         source_type="resolved_incident",
         limit=2,
-        min_score=0.5,
+        min_score=0.35,
     )
 
 

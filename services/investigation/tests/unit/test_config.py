@@ -54,7 +54,7 @@ def test_retrieval_settings_defaults_and_env_override(monkeypatch: pytest.Monkey
     defaults = Settings(_env_file=None)
     assert defaults.top_k_runbooks == 3
     assert defaults.top_k_incidents == 2
-    assert defaults.min_score == 0.5
+    assert defaults.min_score == 0.35
     assert defaults.query_max_chars == 2000
 
     monkeypatch.setenv("INVESTIGATION_TOP_K_RUNBOOKS", "5")
@@ -67,6 +67,22 @@ def test_retrieval_settings_defaults_and_env_override(monkeypatch: pytest.Monkey
     assert overridden.top_k_incidents == 4
     assert overridden.min_score == 0.75
     assert overridden.query_max_chars == 1500
+
+
+def test_llm_settings_defaults_and_env_override(monkeypatch: pytest.MonkeyPatch) -> None:
+    defaults = Settings(_env_file=None)
+    assert defaults.llm_model == ""
+    assert defaults.llm_timeout_seconds == 30.0
+    assert defaults.confidence_strong_threshold == 0.6
+
+    monkeypatch.setenv("LLM_MODEL", "gpt-4o-mini")
+    monkeypatch.setenv("INVESTIGATION_LLM_TIMEOUT_SECONDS", "45.0")
+    monkeypatch.setenv("INVESTIGATION_CONFIDENCE_STRONG_THRESHOLD", "0.7")
+
+    overridden = Settings(_env_file=None)
+    assert overridden.llm_model == "gpt-4o-mini"
+    assert overridden.llm_timeout_seconds == 45.0
+    assert overridden.confidence_strong_threshold == 0.7
 
 
 def test_evidence_settings_defaults_and_env_override(monkeypatch: pytest.MonkeyPatch) -> None:

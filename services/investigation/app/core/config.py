@@ -2,9 +2,11 @@ from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.constants import (
+    DEFAULT_CONFIDENCE_STRONG_THRESHOLD,
     DEFAULT_EVIDENCE_HTTP_RETRIES,
     DEFAULT_EVIDENCE_HTTP_TIMEOUT_SECONDS,
     DEFAULT_EVIDENCE_MAX_ISSUES,
+    DEFAULT_LLM_TIMEOUT_SECONDS,
     DEFAULT_PROCESSING_URL,
     DEFAULT_RETRIEVAL_MIN_SCORE,
     DEFAULT_RETRIEVAL_QUERY_MAX_CHARS,
@@ -80,6 +82,21 @@ class Settings(BaseSettings):
     query_max_chars: int = Field(
         default=DEFAULT_RETRIEVAL_QUERY_MAX_CHARS,
         validation_alias=AliasChoices("investigation_query_max_chars", "query_max_chars"),
+    )
+    llm_model: str = Field(
+        default="",
+        validation_alias=AliasChoices("investigation_llm_model", "llm_model"),
+    )
+    llm_timeout_seconds: float = Field(
+        default=DEFAULT_LLM_TIMEOUT_SECONDS,
+        validation_alias=AliasChoices("investigation_llm_timeout_seconds", "llm_timeout_seconds"),
+    )
+    confidence_strong_threshold: float = Field(
+        default=DEFAULT_CONFIDENCE_STRONG_THRESHOLD,
+        validation_alias=AliasChoices(
+            "investigation_confidence_strong_threshold",
+            "confidence_strong_threshold",
+        ),
     )
     processing_url: str = Field(
         default=DEFAULT_PROCESSING_URL,
