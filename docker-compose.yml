@@ -427,10 +427,13 @@ services:
     volumes:
       - ./services/investigation/app:/app/app:ro
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8005", "--reload"]
+    env_file:
+      - ./services/investigation/.env
     environment:
       INVESTIGATION_DATABASE_URL: postgresql+asyncpg://faultline:faultline@postgres:5432/investigation
       INVESTIGATION_DATABASE_SCHEMA: investigation
       INVESTIGATION_SERVICE_PORT: "8005"
+      INVESTIGATION_PROCESSING_URL: http://processing-api:8002
       AUTH_PROVIDER: jwks
       AUTH_JWKS_URL: http://control-plane:8000/.well-known/jwks.json
       AUTH_ISSUER: faultline-control-plane
