@@ -452,6 +452,7 @@ erDiagram
         uuid project_id
         varchar subject_type
         uuid subject_id
+        jsonb subject_snapshot
         varchar status
         text summary
         text likely_cause

@@ -84,6 +84,7 @@ class Investigation(Base):
     project_id: Mapped[UUID]
     subject_type: Mapped[str] = mapped_column(String(MAX_SUBJECT_TYPE_LENGTH))
     subject_id: Mapped[UUID]
+    subject_snapshot: Mapped[dict[str, object]] = mapped_column(JSONB, nullable=False)
     status: Mapped[str] = mapped_column(String(), server_default="pending")
     summary: Mapped[str | None] = mapped_column(Text)
     likely_cause: Mapped[str | None] = mapped_column(Text)

@@ -569,6 +569,7 @@ Table investigation.investigations {
   project_id uuid [not null]
   subject_type varchar(20) [not null]  // CHECK in ('incident','issue')
   subject_id uuid [not null]  // opaque ID, no cross-service FK
+  subject_snapshot jsonb [not null]
   status varchar [not null, default: 'pending']  // CHECK in ('pending','running','completed','inconclusive','failed')
   summary text
   likely_cause text
