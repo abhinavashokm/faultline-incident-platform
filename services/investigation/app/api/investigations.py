@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, status
+from fastapi import APIRouter, status
 
 from app.api.schemas import (
     CreateIncidentInvestigationRequest,
@@ -10,7 +10,11 @@ from app.api.schemas import (
     RecommendationItemResponse,
 )
 from app.core.exceptions import NotFoundError
-from app.dependencies import CurrentPrincipal, InvestigationServiceDep
+from app.dependencies import (
+    CurrentPrincipal,
+    InvestigationServiceDep,
+    InvestigationWorkerDep,
+)
 from app.knowledge.retriever import IncidentSnapshot
 
 router = APIRouter(
@@ -28,11 +32,11 @@ async def create_incident_investigation(
     project_id: UUID,
     incident_id: UUID,
     body: CreateIncidentInvestigationRequest,
-    background_tasks: BackgroundTasks,
     principal: CurrentPrincipal,
     service: InvestigationServiceDep,
+    worker: InvestigationWorkerDep,
 ) -> CreateInvestigationResponse:
-    """Create a pending incident investigation and schedule background execution."""
+    """Create a pending incident investigation and wake the async execution worker."""
     snapshot = IncidentSnapshot(
         title=body.title,
         description=body.description,
@@ -45,12 +49,7 @@ async def create_incident_investigation(
         subject_id=incident_id,
         snapshot=snapshot,
     )
-    background_tasks.add_task(
-        service.run_investigation,
-        workspace_id=principal.workspace_id,
-        project_id=project_id,
-        investigation_id=investigation.id,
-    )
+    worker.notify()
     return CreateInvestigationResponse(
         investigation_id=investigation.id,
         status=investigation.status,

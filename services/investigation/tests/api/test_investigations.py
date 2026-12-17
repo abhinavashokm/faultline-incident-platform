@@ -7,9 +7,10 @@ from faultline_auth import Principal, get_principal
 from httpx import ASGITransport, AsyncClient
 
 from app.core.exceptions import ConflictError
-from app.dependencies import get_investigation_service
+from app.dependencies import get_investigation_service, get_investigation_worker
 from app.investigations.models import Evidence, Investigation, Recommendation
 from app.investigations.service import InvestigationDetails, InvestigationService
+from app.investigations.worker import InvestigationWorker
 from app.main import create_app
 
 
@@ -39,10 +40,12 @@ async def test_create_incident_investigation_returns_202_and_schedules_run() -> 
     )
     mock_service = MagicMock(spec=InvestigationService)
     mock_service.create_investigation = AsyncMock(return_value=created)
-    mock_service.run_investigation = AsyncMock()
+    mock_worker = MagicMock(spec=InvestigationWorker)
 
     app.dependency_overrides[get_principal] = lambda: principal
     app.dependency_overrides[get_investigation_service] = lambda: mock_service
+    app.dependency_overrides[get_investigation_worker] = lambda: MagicMock(spec=InvestigationWorker)
+    app.dependency_overrides[get_investigation_worker] = lambda: mock_worker
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
@@ -64,11 +67,7 @@ async def test_create_incident_investigation_returns_202_and_schedules_run() -> 
     assert call_kwargs["subject_id"] == incident_id
     assert call_kwargs["snapshot"].title == "DB pool exhausted"
 
-    mock_service.run_investigation.assert_awaited_once_with(
-        workspace_id=principal.workspace_id,
-        project_id=project_id,
-        investigation_id=investigation_id,
-    )
+    mock_worker.notify.assert_called_once_with()
 
 
 async def test_create_incident_investigation_returns_409_on_conflict() -> None:
@@ -81,6 +80,7 @@ async def test_create_incident_investigation_returns_409_on_conflict() -> None:
 
     app.dependency_overrides[get_principal] = lambda: principal
     app.dependency_overrides[get_investigation_service] = lambda: mock_service
+    app.dependency_overrides[get_investigation_worker] = lambda: MagicMock(spec=InvestigationWorker)
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
@@ -157,6 +157,7 @@ async def test_get_latest_incident_investigation_returns_200() -> None:
 
     app.dependency_overrides[get_principal] = lambda: principal
     app.dependency_overrides[get_investigation_service] = lambda: mock_service
+    app.dependency_overrides[get_investigation_worker] = lambda: MagicMock(spec=InvestigationWorker)
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
@@ -184,6 +185,7 @@ async def test_get_latest_incident_investigation_returns_404_when_missing() -> N
 
     app.dependency_overrides[get_principal] = lambda: principal
     app.dependency_overrides[get_investigation_service] = lambda: mock_service
+    app.dependency_overrides[get_investigation_worker] = lambda: MagicMock(spec=InvestigationWorker)
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:

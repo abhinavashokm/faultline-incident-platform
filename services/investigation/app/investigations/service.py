@@ -1,7 +1,7 @@
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Protocol
 from uuid import UUID
 
@@ -140,6 +140,35 @@ class InvestigationService:
                 evidence=tuple(evidence),
                 recommendations=tuple(recommendations),
             )
+
+    async def list_pending_targets(
+        self,
+        *,
+        limit: int,
+    ) -> list[tuple[UUID, UUID, UUID]]:
+        """List (workspace_id, project_id, investigation_id) for pending investigations."""
+        async with self._session_factory() as session:
+            repo = self._repository_factory(session)
+            return await repo.list_pending_ids(limit=limit)
+
+    async def recover_stale_running(
+        self,
+        *,
+        stale_after_seconds: float,
+    ) -> int:
+        """Mark investigations stuck in running past stale_after_seconds as failed."""
+        if stale_after_seconds <= 0:
+            raise ValueError("stale_after_seconds must be positive")
+        now = datetime.now(UTC)
+        stale_before = now - timedelta(seconds=stale_after_seconds)
+        async with self._session_factory() as session:
+            async with session.begin():
+                repo = self._repository_factory(session)
+                return await repo.fail_stale_running(
+                    stale_before=stale_before,
+                    completed_at=now,
+                    error_message="Investigation timed out or was interrupted while running",
+                )
 
     async def run_investigation(
         self,

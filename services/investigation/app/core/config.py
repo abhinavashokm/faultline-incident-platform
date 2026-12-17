@@ -12,6 +12,11 @@ from app.core.constants import (
     DEFAULT_RETRIEVAL_QUERY_MAX_CHARS,
     DEFAULT_RETRIEVAL_TOP_K_INCIDENTS,
     DEFAULT_RETRIEVAL_TOP_K_RUNBOOKS,
+    DEFAULT_WORKER_BATCH_SIZE,
+    DEFAULT_WORKER_ENABLED,
+    DEFAULT_WORKER_MAX_CONCURRENCY,
+    DEFAULT_WORKER_POLL_INTERVAL_SECONDS,
+    DEFAULT_WORKER_STALE_TIMEOUT_SECONDS,
 )
 
 
@@ -128,6 +133,35 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices(
             "investigation_evidence_max_issues",
             "evidence_max_issues",
+        ),
+    )
+    worker_enabled: bool = Field(
+        default=DEFAULT_WORKER_ENABLED,
+        validation_alias=AliasChoices("investigation_worker_enabled", "worker_enabled"),
+    )
+    worker_poll_interval_seconds: float = Field(
+        default=DEFAULT_WORKER_POLL_INTERVAL_SECONDS,
+        validation_alias=AliasChoices(
+            "investigation_worker_poll_interval_seconds",
+            "worker_poll_interval_seconds",
+        ),
+    )
+    worker_max_concurrency: int = Field(
+        default=DEFAULT_WORKER_MAX_CONCURRENCY,
+        validation_alias=AliasChoices(
+            "investigation_worker_max_concurrency",
+            "worker_max_concurrency",
+        ),
+    )
+    worker_batch_size: int = Field(
+        default=DEFAULT_WORKER_BATCH_SIZE,
+        validation_alias=AliasChoices("investigation_worker_batch_size", "worker_batch_size"),
+    )
+    worker_stale_timeout_seconds: float = Field(
+        default=DEFAULT_WORKER_STALE_TIMEOUT_SECONDS,
+        validation_alias=AliasChoices(
+            "investigation_worker_stale_timeout_seconds",
+            "worker_stale_timeout_seconds",
         ),
     )
 

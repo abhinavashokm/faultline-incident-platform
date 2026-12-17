@@ -160,6 +160,52 @@ class InvestigationRepository:
         )
         return list((await self._session.scalars(stmt)).all())
 
+    async def list_pending_ids(
+        self,
+        *,
+        limit: int,
+    ) -> list[tuple[UUID, UUID, UUID]]:
+        """List (workspace_id, project_id, investigation_id) for oldest pending investigations."""
+        if limit <= 0:
+            return []
+        stmt = (
+            select(
+                Investigation.workspace_id,
+                Investigation.project_id,
+                Investigation.id,
+            )
+            .where(Investigation.status == "pending")
+            .order_by(Investigation.created_at.asc())
+            .limit(limit)
+        )
+        rows = (await self._session.execute(stmt)).all()
+        return [(row[0], row[1], row[2]) for row in rows]
+
+    async def fail_stale_running(
+        self,
+        *,
+        stale_before: datetime,
+        completed_at: datetime,
+        error_message: str,
+    ) -> int:
+        """Mark stale running investigations as failed and return the number updated."""
+        stmt = (
+            update(Investigation)
+            .where(
+                Investigation.status == "running",
+                Investigation.started_at.is_not(None),
+                Investigation.started_at < stale_before,
+            )
+            .values(
+                status="failed",
+                completed_at=completed_at,
+                error_message=error_message,
+            )
+            .returning(Investigation.id)
+        )
+        updated_ids = list((await self._session.scalars(stmt)).all())
+        return len(updated_ids)
+
     async def create_pending(
         self,
         *,

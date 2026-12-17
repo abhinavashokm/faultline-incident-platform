@@ -5,19 +5,16 @@ from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from faultline_auth import configure_auth
 
-from app.analysis.llm_client import create_llm_client
-from app.analysis.service import InvestigationAnalysisService
 from app.api.health import router as health_router
 from app.api.investigations import router as investigations_router
-from app.clients.processing import ProcessingClient
 from app.core.config import Settings
 from app.core.db import create_engine, create_session_factory
 from app.core.exceptions import ConflictError, NotFoundError
 from app.core.logging import setup_logging
-from app.evidence.collector import EvidenceCollector
-from app.investigations.service import InvestigationService
-from app.knowledge.embedder import create_embedder
-from app.knowledge.retriever import KnowledgeRetrieverService
+from app.investigations.runtime import (
+    build_investigation_service,
+    build_investigation_worker,
+)
 
 
 @asynccontextmanager
@@ -30,44 +27,21 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     engine = create_engine(settings)
     session_factory = create_session_factory(engine)
-    embedder = create_embedder(settings)
-    retriever = KnowledgeRetrieverService(
-        session_factory=session_factory,
-        embedder=embedder,
-        top_k_runbooks=settings.top_k_runbooks,
-        top_k_incidents=settings.top_k_incidents,
-        min_score=settings.min_score,
-        query_max_chars=settings.query_max_chars,
-    )
-    processing_client = ProcessingClient(
-        base_url=settings.processing_url,
-        service_token=settings.processing_internal_service_secret,
-        timeout_seconds=settings.evidence_http_timeout_seconds,
-        retries=settings.evidence_http_retries,
-    )
-    evidence_collector = EvidenceCollector(
-        processing_client=processing_client,
-        max_issues=settings.evidence_max_issues,
-    )
-    llm_client = create_llm_client(settings)
-    analysis_service = InvestigationAnalysisService(
-        llm_client=llm_client,
-        strong_match_threshold=settings.confidence_strong_threshold,
-    )
-    investigation_service = InvestigationService(
-        session_factory=session_factory,
-        retriever=retriever,
-        evidence_collector=evidence_collector,
-        analysis_service=analysis_service,
-    )
+    investigation_service = build_investigation_service(settings, session_factory)
+    investigation_worker = build_investigation_worker(settings, investigation_service)
 
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.investigation_service = investigation_service
+    app.state.investigation_worker = investigation_worker
+
+    if settings.worker_enabled:
+        investigation_worker.start()
     try:
         yield
     finally:
+        await investigation_worker.stop()
         await engine.dispose()
 
 
