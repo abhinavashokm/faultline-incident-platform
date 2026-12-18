@@ -5,4 +5,4 @@ Title: $title
 Level: $level
 Environment: $environment
 Release: $release
-First Seen (UTC): $first_seen$cta_text
+First Seen: $first_seen$cta_text

@@ -111,8 +111,8 @@ def render_test_notification_email(
     )
 
 
-def _format_timestamp_utc(value: str) -> str:
-    """Format an ISO-8601 timestamp into a human-readable UTC string, falling back to raw."""
+def _format_timestamp(value: str) -> str:
+    """Format an ISO-8601 timestamp into a human-readable timezone-aware string."""
     stripped = value.strip()
     if not stripped:
         return value
@@ -122,7 +122,8 @@ def _format_timestamp_utc(value: str) -> str:
         return value
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=UTC)
-    return dt.astimezone(UTC).strftime("%b %d, %Y, %H:%M:%S UTC")
+    tz_label = dt.tzname() or dt.strftime("%z")
+    return f"{dt.strftime('%b %d, %Y, %H:%M:%S')} {tz_label}"
 
 
 def render_issue_alert_email(
@@ -136,7 +137,7 @@ def render_issue_alert_email(
     issue_link: str = "",
 ) -> RenderedEmail:
     """Render the new-issue alert email."""
-    formatted_first_seen = _format_timestamp_utc(first_seen)
+    formatted_first_seen = _format_timestamp(first_seen)
     cta_text = f"\n\nView Issue: {issue_link}" if issue_link else ""
     cta_html = (
         f'<p style="margin:0;"><a href="{html.escape(issue_link, quote=True)}" '
