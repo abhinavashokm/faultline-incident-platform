@@ -9,7 +9,6 @@ import {
   Gauge,
   Bell,
   Flame,
-  SearchCode,
   X,
   Server,
   Package,
@@ -101,11 +100,6 @@ export function Sidebar({
       name: "Incidents",
       href: currentProjectSlug ? `${basePrefix}/incidents` : `/${workspaceSlug}/projects`,
       icon: Flame,
-    },
-    {
-      name: "Investigations",
-      href: `${basePrefix}/investigations`,
-      icon: SearchCode,
     },
   ];
 
