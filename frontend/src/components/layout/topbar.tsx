@@ -13,7 +13,6 @@ import {
   Plus,
   User,
   LogOut,
-  Settings,
   Bell,
   Moon,
   Sun,
@@ -311,13 +310,6 @@ export function Topbar({
                 >
                   <FolderKanban className="h-4 w-4 text-text-muted" />
                   <span>Manage Projects</span>
-                </Link>
-                <Link
-                  href={`/${workspaceSlug}/settings`}
-                  className="flex items-center gap-2 px-2.5 py-1.5 rounded text-body-sm text-text-secondary hover:bg-canvas hover:text-text-primary"
-                >
-                  <Settings className="h-4 w-4 text-text-muted" />
-                  <span>Workspace Settings</span>
                 </Link>
                 <Link
                   href={`/${workspaceSlug}/profile`}
