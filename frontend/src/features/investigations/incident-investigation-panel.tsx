@@ -160,7 +160,11 @@ export function IncidentInvestigationPanel({
                 {investigation.recommendations.map((rec) => (
                   <li key={rec.id} className="rounded-lg border bg-canvas px-3.5 py-2.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <StatusBadge kind="priority" status={rec.priority ?? "medium"} showDot={false} />
+                      <StatusBadge
+                        kind="priority"
+                        status={rec.priority ?? "medium"}
+                        showDot={false}
+                      />
                       <span className="font-mono text-label-sm uppercase text-text-secondary">
                         {formatActionType(rec.actionType)}
                       </span>
@@ -197,10 +201,7 @@ export function IncidentInvestigationPanel({
                       : null;
                   const matchLabel = formatRelevance(ev.relevanceScore);
                   return (
-                    <li
-                      key={ev.id}
-                      className="rounded-lg border bg-canvas px-3 py-2 text-label-md"
-                    >
+                    <li key={ev.id} className="rounded-lg border bg-canvas px-3 py-2 text-label-md">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-label-sm uppercase text-foreground">
