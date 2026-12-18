@@ -1,16 +1,22 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Bell, Plus, Radio, SlidersHorizontal } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/components/ui/use-toast";
 import { useProjectBySlug } from "@/features/projects/hooks";
-import { listAlerts } from "@/features/alerts/api/alertRulesApi";
+import {
+  listAlerts,
+  listNotificationDeliveries,
+  retryNotificationDelivery,
+} from "@/features/alerts/api/alertRulesApi";
 import { AlertsList } from "@/features/alerts/components/alerts-list";
+import { NotificationDelivery } from "@/features/alerts/types";
 
 export default function AlertsPage() {
   const params = useParams();
@@ -21,6 +27,9 @@ export default function AlertsPage() {
 
   const { project, isLoading: isProjectLoading } = useProjectBySlug(projectSlug);
   const projectId = project?.id;
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [retryingDeliveryId, setRetryingDeliveryId] = useState<string | null>(null);
 
   const {
     data: alerts = [],
@@ -32,6 +41,44 @@ export default function AlertsPage() {
     queryKey: ["alerts", projectId, workspaceSlug],
     queryFn: () => listAlerts(projectId!),
     enabled: Boolean(projectId),
+  });
+
+  const { data: deliveries = [] } = useQuery({
+    queryKey: ["notification-deliveries", projectId],
+    queryFn: () => listNotificationDeliveries(projectId!, { limit: 100 }),
+    enabled: Boolean(projectId),
+  });
+
+  const deliveriesByAlertId = useMemo(() => {
+    const grouped: Record<string, NotificationDelivery[]> = {};
+    for (const delivery of deliveries) {
+      if (!grouped[delivery.alertId]) {
+        grouped[delivery.alertId] = [];
+      }
+      grouped[delivery.alertId].push(delivery);
+    }
+    return grouped;
+  }, [deliveries]);
+
+  const retryMutation = useMutation({
+    mutationFn: (deliveryId: string) => retryNotificationDelivery(projectId!, deliveryId),
+    onMutate: (deliveryId) => {
+      setRetryingDeliveryId(deliveryId);
+    },
+    onSuccess: () => {
+      toast({ title: "Notification queued for retry", variant: "success" });
+      void queryClient.invalidateQueries({ queryKey: ["notification-deliveries", projectId] });
+    },
+    onError: (err) => {
+      toast({
+        title: "Failed to retry notification",
+        description: err instanceof Error ? err.message : "An unexpected error occurred",
+        variant: "destructive",
+      });
+    },
+    onSettled: () => {
+      setRetryingDeliveryId(null);
+    },
   });
 
   const isLoading = isProjectLoading || (Boolean(projectId) && isAlertsLoading);
@@ -112,7 +159,14 @@ export default function AlertsPage() {
           </Button>
         </div>
       ) : (
-        <AlertsList alerts={alerts} workspaceSlug={workspaceSlug} projectSlug={projectSlug} />
+        <AlertsList
+          alerts={alerts}
+          workspaceSlug={workspaceSlug}
+          projectSlug={projectSlug}
+          deliveriesByAlertId={deliveriesByAlertId}
+          retryingDeliveryId={retryingDeliveryId}
+          onRetryDelivery={(deliveryId) => retryMutation.mutate(deliveryId)}
+        />
       )}
     </div>
   );

@@ -5,9 +5,9 @@ from datetime import UTC, datetime
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import contains_eager
+from sqlalchemy.orm import contains_eager, selectinload
 
-from app.core.constants import DEFAULT_DELIVERY_BATCH_SIZE
+from app.core.constants import DEFAULT_DELIVERY_BATCH_SIZE, DEFAULT_PAGE_LIMIT
 from app.delivery.models import Delivery, DeliveryAttempt, NotificationChannel
 
 logger = logging.getLogger(__name__)
@@ -87,3 +87,47 @@ class DeliveryRepository:
             delivery.last_error = error_message
 
         await self.session.flush()
+
+    async def list_by_project(
+        self,
+        workspace_id: uuid.UUID,
+        project_id: uuid.UUID,
+        *,
+        alert_id: uuid.UUID | None = None,
+        limit: int = DEFAULT_PAGE_LIMIT,
+    ) -> Sequence[Delivery]:
+        """List deliveries for a project scoped to workspace, newest first."""
+        query = (
+            select(Delivery)
+            .where(
+                Delivery.workspace_id == workspace_id,
+                Delivery.project_id == project_id,
+            )
+            .options(selectinload(Delivery.attempts), selectinload(Delivery.channel))
+            .order_by(Delivery.created_at.desc())
+            .limit(limit)
+        )
+        if alert_id is not None:
+            query = query.where(Delivery.alert_id == alert_id)
+
+        result = await self.session.execute(query)
+        return result.scalars().all()
+
+    async def get_by_id(
+        self,
+        workspace_id: uuid.UUID,
+        project_id: uuid.UUID,
+        delivery_id: uuid.UUID,
+    ) -> Delivery | None:
+        """Fetch a single delivery by ID scoped to workspace and project."""
+        query = (
+            select(Delivery)
+            .where(
+                Delivery.id == delivery_id,
+                Delivery.workspace_id == workspace_id,
+                Delivery.project_id == project_id,
+            )
+            .options(selectinload(Delivery.attempts), selectinload(Delivery.channel))
+        )
+        result = await self.session.execute(query)
+        return result.scalar_one_or_none()

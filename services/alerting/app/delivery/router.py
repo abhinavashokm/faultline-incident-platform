@@ -2,11 +2,13 @@ import logging
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Body, Depends, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, Query, Request, Response, status
 from faultline_auth import Principal, get_principal
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.constants import DEFAULT_PAGE_LIMIT, MAX_PAGE_LIMIT, MIN_PAGE_LIMIT
 from app.core.db import get_session
+from app.delivery.delivery_service import DeliveryService
 from app.delivery.email import EmailSender, get_email_sender
 from app.delivery.schemas import (
     DeliveryResponse,
@@ -147,10 +149,18 @@ async def delete_notification_channel(
 )
 async def list_deliveries(
     project_id: UUID,
+    alert_id: UUID | None = None,
+    limit: int = Query(default=DEFAULT_PAGE_LIMIT, ge=MIN_PAGE_LIMIT, le=MAX_PAGE_LIMIT),
     principal: Principal = Depends(get_principal),
+    session: AsyncSession = Depends(get_session),
 ) -> list[DeliveryResponse]:
     """List notification deliveries and history."""
-    return []
+    return await DeliveryService(session).list_deliveries(
+        principal.workspace_id,
+        project_id,
+        alert_id=alert_id,
+        limit=limit,
+    )
 
 
 @router.post(
@@ -162,6 +172,11 @@ async def retry_delivery(
     project_id: UUID,
     alert_id: UUID,
     principal: Principal = Depends(get_principal),
+    session: AsyncSession = Depends(get_session),
 ) -> DeliveryResponse:
     """Retry a failed or pending notification delivery."""
-    raise NotImplementedError("Delivery retry will be wired in the service implementation")
+    return await DeliveryService(session).retry_delivery(
+        principal.workspace_id,
+        project_id,
+        alert_id,
+    )

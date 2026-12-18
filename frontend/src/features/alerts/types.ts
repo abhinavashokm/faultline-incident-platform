@@ -117,3 +117,34 @@ export interface Alert {
   createdAt: string;
   updatedAt: string | null;
 }
+
+export interface DeliveryAttempt {
+  id: string;
+  deliveryId: string;
+  attemptNumber: number;
+  status: string;
+  httpStatusCode: number | null;
+  responseSummary: string | null;
+  errorMessage: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+export interface NotificationDelivery {
+  id: string;
+  projectId: string;
+  alertId: string;
+  channelId: string;
+  idempotencyKey: string;
+  status: "pending" | "delivered" | "failed" | string;
+  attemptCount: number;
+  nextAttemptAt: string | null;
+  deliveredAt: string | null;
+  lastError: string | null;
+  payload: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string | null;
+  channelName: string | null;
+  channelType: NotificationChannelType | string | null;
+  attempts: DeliveryAttempt[];
+}
