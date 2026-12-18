@@ -81,3 +81,19 @@ def test_sdk_internal_exceptions_never_reach_host_app():
             assert flushed_direct is None
 
     faultline.close()
+
+
+def test_init_defaults_environment_to_none():
+    client = faultline.init(
+        dsn="https://test_key@errors.example.com",
+        install_sys_excepthook=False,
+    )
+    try:
+        assert client.config.environment is None
+        with patch.object(client.transport, "send", return_value=True) as mock_send:
+            faultline.capture_message("hello")
+            assert mock_send.called
+            sent_event = mock_send.call_args[0][0]
+            assert sent_event["environment"] is None
+    finally:
+        faultline.close()

@@ -172,7 +172,7 @@ class PerformanceBatcher:
 
         batch_payload = {
             "batch_id": str(uuid.uuid4()),
-            "environment": target_client.config.environment,
+            "environment": target_client.config.environment or "production",
             "release": target_client.config.release or "unknown",
             "service": target_client.config.service or "",
             "interval_start": interval_start_iso,

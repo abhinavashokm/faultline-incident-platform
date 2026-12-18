@@ -27,7 +27,7 @@ def init(
     dsn: str,
     *,
     release: str | None = None,
-    environment: str = "production",
+    environment: str | None = None,
     service: str | None = None,
     project_root: str | None = None,
     install_sys_excepthook: bool = True,

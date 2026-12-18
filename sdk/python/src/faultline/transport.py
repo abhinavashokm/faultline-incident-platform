@@ -295,7 +295,7 @@ class Transport:
 
         payload = {
             "instance_id": self._instance_id,
-            "environment": self.config.environment,
+            "environment": self.config.environment or "production",
             "release": self.config.release,
             "service": self.config.service,
             "sdk_version": SDK_VERSION,

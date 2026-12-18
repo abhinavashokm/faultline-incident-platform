@@ -16,13 +16,8 @@ export function EventMetadata({ environment, release, userHash, fingerprint }: E
   const [copiedFingerprint, setCopiedFingerprint] = useState(false);
   const [isDebugOpen, setIsDebugOpen] = useState(false);
 
-  const hasEnvOrRelease = Boolean(environment || release);
   const hasUser = Boolean(userHash);
   const hasDebug = Boolean(fingerprint);
-
-  if (!hasEnvOrRelease && !hasUser && !hasDebug) {
-    return null;
-  }
 
   const handleCopyFingerprint = () => {
     if (!fingerprint) return;
@@ -34,16 +29,17 @@ export function EventMetadata({ environment, release, userHash, fingerprint }: E
   return (
     <div className="space-y-4">
       {/* Environment, Release & User Tags */}
-      {(hasEnvOrRelease || hasUser) && (
-        <div className="rounded-lg border border-border bg-card p-4 shadow-level-1 grid grid-cols-1 sm:grid-cols-3 gap-4 text-label-md">
-          {environment && (
-            <div className="space-y-0.5">
-              <span className="text-text-muted text-[11px] uppercase tracking-wider block font-medium">
-                Environment
-              </span>
-              <span className="font-mono text-body-sm text-text-primary">{environment}</span>
-            </div>
+      <div className="rounded-lg border border-border bg-card p-4 shadow-level-1 grid grid-cols-1 sm:grid-cols-3 gap-4 text-label-md">
+        <div className="space-y-0.5">
+          <span className="text-text-muted text-[11px] uppercase tracking-wider block font-medium">
+            Environment
+          </span>
+          {environment ? (
+            <span className="font-mono text-body-sm text-text-primary">{environment}</span>
+          ) : (
+            <span className="text-body-sm text-text-muted italic">Not provided</span>
           )}
+        </div>
 
           {release && (
             <div className="space-y-0.5">
@@ -72,8 +68,7 @@ export function EventMetadata({ environment, release, userHash, fingerprint }: E
               </span>
             </div>
           )}
-        </div>
-      )}
+      </div>
 
       {/* Debug Fingerprint (Collapsed by default) */}
       {hasDebug && (

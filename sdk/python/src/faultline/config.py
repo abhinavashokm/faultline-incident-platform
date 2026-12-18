@@ -13,7 +13,7 @@ class Config:
 
     dsn: Dsn
     release: str | None = None
-    environment: str = "production"
+    environment: str | None = None
     service: str | None = None
     project_root: str | None = None
     max_queue_size: int = 1000
@@ -31,7 +31,7 @@ class Config:
         cls,
         dsn: str,
         release: str | None = None,
-        environment: str = "production",
+        environment: str | None = None,
         service: str | None = None,
         project_root: str | None = None,
         **kwargs: Any,
@@ -40,7 +40,7 @@ class Config:
 
         # If release is not passed, read from APP_RELEASE environment variable
         resolved_release = release or os.environ.get("APP_RELEASE")
-        resolved_env = normalize_environment(environment) or "production"
+        resolved_env = normalize_environment(environment)
         resolved_root = resolve_project_root(project_root)
 
         return cls(
