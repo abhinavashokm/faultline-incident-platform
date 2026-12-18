@@ -28,14 +28,14 @@ def test_render_test_notification_email() -> None:
     rendered = render_test_notification_email(
         channel_name="Ops Email",
         destination="ops@faultline.io",
-        project_id="proj-123",
     )
 
     assert rendered.subject == "[Faultline] Test notification"
     assert "Ops Email" in rendered.text_body
     assert "ops@faultline.io" in rendered.text_body
-    assert "proj-123" in rendered.text_body
+    assert "Project ID" not in rendered.text_body
     assert "Ops Email" in rendered.html_body
+    assert "Project ID" not in rendered.html_body
     assert "<!DOCTYPE html>" in rendered.html_body
 
 

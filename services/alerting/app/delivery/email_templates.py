@@ -94,7 +94,6 @@ def render_test_notification_email(
     *,
     channel_name: str,
     destination: str,
-    project_id: str,
 ) -> RenderedEmail:
     """Render the test notification email for an email channel."""
     clean_name = strip_crlf(channel_name)
@@ -107,7 +106,6 @@ def render_test_notification_email(
         context={
             "channel_name": clean_name,
             "destination": destination,
-            "project_id": project_id,
         },
     )
 

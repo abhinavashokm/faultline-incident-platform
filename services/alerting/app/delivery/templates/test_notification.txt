@@ -5,6 +5,5 @@ This is a test notification from Faultline. Your email notification channel is c
 Details:
 - Channel Name: $channel_name
 - Destination: $destination
-- Project ID: $project_id
 
 No action is required.

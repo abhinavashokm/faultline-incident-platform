@@ -259,7 +259,6 @@ class NotificationChannelService:
                 rendered = render_test_notification_email(
                     channel_name=channel.name,
                     destination=channel.destination,
-                    project_id=str(project_id),
                 )
                 await email_sender.send(
                     to_email=channel.destination,
