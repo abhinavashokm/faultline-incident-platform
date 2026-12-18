@@ -1,0 +1,12 @@
+Faultline Notification Channel Added
+
+The notification channel "$channel_name" has been added to Faultline.
+
+Details:
+- Channel Name: $channel_name
+- Project ID: $project_id
+- Status: $status_text
+- Created By: $created_by
+- Created At (UTC): $created_at_utc
+
+If you did not expect this, contact your workspace admin.

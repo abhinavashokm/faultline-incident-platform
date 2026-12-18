@@ -118,7 +118,7 @@ def test_cooldown_and_hourly_cap_logic() -> None:
 
 @pytest.mark.asyncio
 async def test_smtp_email_sender_adapter() -> None:
-    """Verify SMTPEmailSender constructs plain text message and passes timeout."""
+    """Verify SMTPEmailSender constructs multipart text+HTML message and passes timeout."""
     sender = SMTPEmailSender(
         host="smtp.example.com",
         port=1025,
@@ -136,8 +136,15 @@ async def test_smtp_email_sender_adapter() -> None:
         msg = args[0]
         assert msg["To"] == "user@example.com"
         assert msg["From"] == "support@faultline.dev"
-        assert "123456" in msg.get_content()
-        assert "10 minutes" in msg.get_content()
+        plain_part = msg.get_body(preferencelist=("plain",))
+        html_part = msg.get_body(preferencelist=("html",))
+        assert plain_part is not None
+        assert html_part is not None
+        assert "123456" in plain_part.get_content()
+        assert "10 minutes" in plain_part.get_content()
+        assert "123456" in html_part.get_content()
+        assert "10 minutes" in html_part.get_content()
+        assert "<html" in html_part.get_content()
         assert kwargs["hostname"] == "smtp.example.com"
         assert kwargs["port"] == 1025
         assert kwargs["timeout"] == 5.0

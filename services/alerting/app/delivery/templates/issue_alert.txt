@@ -1,0 +1,8 @@
+Faultline Alert: New Issue Detected
+
+Project: $project_id
+Title: $title
+Level: $level
+Environment: $environment
+Release: $release
+First Seen (UTC): $first_seen$cta_text

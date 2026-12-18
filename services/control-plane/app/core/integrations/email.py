@@ -6,6 +6,7 @@ import aiosmtplib
 
 from app.core.config import settings
 from app.core.constants import DEFAULT_OTP_EXPIRES_IN_MINUTES
+from app.core.integrations.email_templates import render_verification_code_email
 
 logger = logging.getLogger(__name__)
 
@@ -48,15 +49,16 @@ class SMTPEmailSender:
         code: str,
         expires_in_minutes: int = DEFAULT_OTP_EXPIRES_IN_MINUTES,
     ) -> None:
+        rendered = render_verification_code_email(
+            code=code,
+            expires_in_minutes=expires_in_minutes,
+        )
         message = EmailMessage()
         message["From"] = self.from_email
         message["To"] = to_email
-        message["Subject"] = "Verify your email address - Faultline"
-        message.set_content(
-            f"Your Faultline verification code is: {code}\n\n"
-            f"This code will expire in {expires_in_minutes} minutes.\n\n"
-            f"If you did not request this verification code, please ignore this email.\n"
-        )
+        message["Subject"] = rendered.subject
+        message.set_content(rendered.text_body)
+        message.add_alternative(rendered.html_body, subtype="html")
 
         try:
             await aiosmtplib.send(

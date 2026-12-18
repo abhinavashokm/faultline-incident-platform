@@ -1,4 +1,3 @@
-import html
 import json
 import logging
 import secrets
@@ -14,7 +13,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.constants import WEBHOOK_SIGNING_SECRET_BYTES, WEBHOOK_SIGNING_SECRET_PREFIX
 from app.core.uuid7 import uuid7
-from app.delivery.email import EmailDeliveryError, EmailSender, mask_email, strip_crlf
+from app.delivery.email import EmailDeliveryError, EmailSender, mask_email
+from app.delivery.email_templates import (
+    render_channel_created_email,
+    render_test_notification_email,
+)
 from app.delivery.models import NotificationChannel
 from app.delivery.repository import NotificationChannelRepository
 from app.delivery.schemas import (
@@ -51,50 +54,20 @@ async def _send_channel_confirmation_email_task(
     enabled: bool,
 ) -> None:
     """Background task to send confirmation email. Failures are logged and do not raise."""
-    clean_name = strip_crlf(channel_name)
-    subject = f'Your Faultline notification channel "{clean_name}" was added'
-    status_text = "Enabled" if enabled else "Disabled"
-
-    text_body = (
-        f"Faultline Notification Channel Added\n\n"
-        f'The notification channel "{clean_name}" has been added to Faultline.\n\n'
-        f"Details:\n"
-        f"- Channel Name: {clean_name}\n"
-        f"- Project ID: {project_id}\n"
-        f"- Status: {status_text}\n"
-        f"- Created By: {created_by}\n"
-        f"- Created At (UTC): {created_at_utc}\n\n"
-        f"If you did not expect this, contact your workspace admin.\n"
-    )
-
-    escaped_name = html.escape(clean_name)
-    escaped_created_by = html.escape(created_by)
-    escaped_status = html.escape(status_text)
-    html_body = (
-        f"<!DOCTYPE html>\n"
-        f"<html>\n"
-        f"<body>\n"
-        f"<h2>Faultline Notification Channel Added</h2>\n"
-        f'<p>The notification channel <strong>"{escaped_name}"</strong> '
-        "has been added to Faultline.</p>\n"
-        f"<ul>\n"
-        f"  <li><strong>Channel Name:</strong> {escaped_name}</li>\n"
-        f"  <li><strong>Project ID:</strong> {project_id}</li>\n"
-        f"  <li><strong>Status:</strong> {escaped_status}</li>\n"
-        f"  <li><strong>Created By:</strong> {escaped_created_by}</li>\n"
-        f"  <li><strong>Created At (UTC):</strong> {created_at_utc}</li>\n"
-        f"</ul>\n"
-        f"<p><em>If you did not expect this, contact your workspace admin.</em></p>\n"
-        f"</body>\n"
-        f"</html>"
+    rendered = render_channel_created_email(
+        channel_name=channel_name,
+        project_id=str(project_id),
+        enabled=enabled,
+        created_by=created_by,
+        created_at_utc=created_at_utc,
     )
 
     try:
         await email_sender.send(
             to_email=destination,
-            subject=subject,
-            text_body=text_body,
-            html_body=html_body,
+            subject=rendered.subject,
+            text_body=rendered.text_body,
+            html_body=rendered.html_body,
         )
         logger.info(
             "Sent channel confirmation email channel_id=%s destination=%s",
@@ -283,11 +256,16 @@ class NotificationChannelService:
                     },
                 )
             else:
+                rendered = render_test_notification_email(
+                    channel_name=channel.name,
+                    destination=channel.destination,
+                    project_id=str(project_id),
+                )
                 await email_sender.send(
                     to_email=channel.destination,
-                    subject="[Faultline] Test notification",
-                    text_body=message,
-                    html_body=f"<p>{message}</p>",
+                    subject=rendered.subject,
+                    text_body=rendered.text_body,
+                    html_body=rendered.html_body,
                 )
         except (WebhookDeliveryError, SlackDeliveryError) as exc:
             raise HTTPException(status_code=502, detail=str(exc)) from None
