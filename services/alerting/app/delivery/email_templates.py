@@ -128,7 +128,6 @@ def _format_timestamp(value: str) -> str:
 
 def render_issue_alert_email(
     *,
-    project_id: str,
     title: str,
     level: str,
     environment: str,
@@ -150,12 +149,11 @@ def render_issue_alert_email(
 
     return render_email_template(
         "issue_alert",
-        subject=f"[Faultline] New issue in {project_id}: {title}",
-        title=f"New issue in {project_id}",
+        subject=f"[Faultline] New issue: {title}",
+        title="New issue detected",
         preheader=f"[{level}] {title}",
         accent_color="#dc2626",
         context={
-            "project_id": project_id,
             "title": title,
             "level": level,
             "environment": environment,

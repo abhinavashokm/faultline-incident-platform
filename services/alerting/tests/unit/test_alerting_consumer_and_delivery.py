@@ -325,7 +325,7 @@ async def test_email_delivery_and_failure_recording(monkeypatch):
     assert "\r" not in msg["subject"]
     assert "\n" not in msg["subject"]
     assert "evil@attacker.com" in msg["subject"]
-    assert "[Faultline] New issue in" in msg["subject"]
+    assert "[Faultline] New issue:" in msg["subject"]
 
     # Test outbox processor with fake repository
     mock_session = AsyncMock()

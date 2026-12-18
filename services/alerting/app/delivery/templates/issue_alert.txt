@@ -1,6 +1,5 @@
 Faultline Alert: New Issue Detected
 
-Project: $project_id
 Title: $title
 Level: $level
 Environment: $environment

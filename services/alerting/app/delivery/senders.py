@@ -47,7 +47,6 @@ class EmailChannelSender:
     async def send(self, channel: NotificationChannel, delivery: Delivery) -> None:
         payload = delivery.payload
         to_email = channel.destination
-        project_id = payload.get("project_id", str(delivery.project_id))
         title = payload.get("title", "Unknown error")
         level = payload.get("level", "error")
         environment = payload.get("environment") or "unknown"
@@ -60,7 +59,6 @@ class EmailChannelSender:
         issue_link = f"{base_url}/issues/{issue_id}" if base_url and issue_id else ""
 
         rendered = render_issue_alert_email(
-            project_id=str(project_id),
             title=str(title),
             level=str(level),
             environment=str(environment),
