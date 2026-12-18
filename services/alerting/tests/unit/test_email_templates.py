@@ -52,7 +52,9 @@ def test_render_issue_alert_email_with_and_without_link() -> None:
 
     assert with_link.subject == "[Faultline] New issue in proj-123: ZeroDivisionError: <boom>"
     assert "View Issue: https://app.faultline.io/issues/iss-1" in with_link.text_body
+    assert "Dec 18, 2026, 10:00:00 UTC" in with_link.text_body
     assert "View in Faultline" in with_link.html_body
+    assert "Dec 18, 2026, 10:00:00 UTC" in with_link.html_body
     assert "ZeroDivisionError: &lt;boom&gt;" in with_link.html_body
 
     without_link = render_issue_alert_email(
@@ -61,8 +63,9 @@ def test_render_issue_alert_email_with_and_without_link() -> None:
         level="warning",
         environment="staging",
         release="none",
-        first_seen="2026-12-18T10:00:00Z",
+        first_seen="N/A",
     )
 
     assert "View Issue:" not in without_link.text_body
     assert "View in Faultline" not in without_link.html_body
+    assert "N/A" in without_link.text_body

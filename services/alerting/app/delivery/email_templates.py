@@ -1,6 +1,7 @@
 import html
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 from string import Template
@@ -110,6 +111,20 @@ def render_test_notification_email(
     )
 
 
+def _format_timestamp_utc(value: str) -> str:
+    """Format an ISO-8601 timestamp into a human-readable UTC string, falling back to raw."""
+    stripped = value.strip()
+    if not stripped:
+        return value
+    try:
+        dt = datetime.fromisoformat(stripped)
+    except ValueError:
+        return value
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC).strftime("%b %d, %Y, %H:%M:%S UTC")
+
+
 def render_issue_alert_email(
     *,
     project_id: str,
@@ -121,6 +136,7 @@ def render_issue_alert_email(
     issue_link: str = "",
 ) -> RenderedEmail:
     """Render the new-issue alert email."""
+    formatted_first_seen = _format_timestamp_utc(first_seen)
     cta_text = f"\n\nView Issue: {issue_link}" if issue_link else ""
     cta_html = (
         f'<p style="margin:0;"><a href="{html.escape(issue_link, quote=True)}" '
@@ -143,7 +159,7 @@ def render_issue_alert_email(
             "level": level,
             "environment": environment,
             "release": release,
-            "first_seen": first_seen,
+            "first_seen": formatted_first_seen,
         },
         raw_text_context={"cta_text": cta_text},
         raw_html_context={"cta_html": cta_html},
