@@ -1,9 +1,11 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.core.constants import MAX_DOCUMENT_TITLE_LENGTH, MAX_SOLUTION_TEXT_LENGTH
 from app.knowledge.retriever import IncidentIssueSnapshot
 
 
@@ -70,3 +72,35 @@ class InvestigationDetailResponse(BaseModel):
     created_at: datetime
     evidence: list[EvidenceItemResponse]
     recommendations: list[RecommendationItemResponse]
+
+
+class UpsertIncidentSolutionRequest(BaseModel):
+    """Request payload to add or update a resolved incident solution in AI knowledge."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    title: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=MAX_DOCUMENT_TITLE_LENGTH
+        ),
+    ]
+    description: str | None = None
+    issues: list[IncidentIssueSnapshot] = Field(default_factory=list)
+    root_cause: str | None = Field(default=None, max_length=MAX_SOLUTION_TEXT_LENGTH)
+    solution: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_SOLUTION_TEXT_LENGTH),
+    ]
+
+
+class IncidentSolutionResponse(BaseModel):
+    """Persisted resolved incident solution indexed for AI knowledge retrieval."""
+
+    document_id: UUID
+    incident_id: UUID
+    status: str
+    root_cause: str | None
+    solution: str
+    updated_at: datetime
+    created_at: datetime

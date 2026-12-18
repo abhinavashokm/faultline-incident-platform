@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import pytest
@@ -7,7 +8,8 @@ import pytest
 from app.core.exceptions import EmbeddingError
 from app.investigations.models import KnowledgeChunk, KnowledgeDocument
 from app.knowledge.repository import KnowledgeRepository
-from app.knowledge.service import KnowledgeIndexerService
+from app.knowledge.retriever import IncidentIssueSnapshot
+from app.knowledge.service import KnowledgeIndexerService, format_resolved_incident_markdown
 
 
 class FakeSession:
@@ -83,6 +85,7 @@ class FakeKnowledgeRepository(KnowledgeRepository):
                 existing.status = "pending"
                 return existing
 
+        now = datetime.now(UTC)
         doc = KnowledgeDocument(
             id=uuid4(),
             workspace_id=workspace_id,
@@ -92,9 +95,22 @@ class FakeKnowledgeRepository(KnowledgeRepository):
             source_uri=source_uri,
             content_hash=content_hash,
             status="pending",
+            created_at=now,
+            updated_at=now,
         )
         self._store.documents[doc.id] = doc
         return doc
+
+    async def get_first_document_chunk(
+        self,
+        workspace_id: UUID,
+        document_id: UUID,
+    ) -> KnowledgeChunk | None:
+        doc = self._store.documents.get(document_id)
+        if doc is None or doc.workspace_id != workspace_id:
+            return None
+        chunks = self._store.chunks.get(document_id, [])
+        return sorted(chunks, key=lambda c: c.chunk_index)[0] if chunks else None
 
     async def replace_document_chunks(
         self,
@@ -117,6 +133,7 @@ class FakeKnowledgeRepository(KnowledgeRepository):
         doc = self._store.documents.get(document_id)
         if doc is not None and doc.workspace_id == workspace_id:
             doc.status = status
+            doc.updated_at = datetime.now(UTC)
 
 
 class FakeEmbedder:
@@ -316,3 +333,84 @@ async def test_indexer_reindexes_when_indexing_config_changes(
     assert second.status == "ready"
     assert len(second_embedder.calls) == 1
     assert all(c.embedding_model == new_model for c in store.chunks[first.document_id])
+
+
+def test_format_resolved_incident_markdown_includes_sections() -> None:
+    markdown = format_resolved_incident_markdown(
+        title="Checkout API 500s",
+        description="HTTP 500 spike on POST /checkout",
+        issues=[
+            IncidentIssueSnapshot(
+                issue_id=uuid4(),
+                issue_title="Missing currency_code",
+                error_type="KeyError",
+            )
+        ],
+        root_cause="Removed default USD fallback in serializer.",
+        solution="Restored payload.get('currency_code', 'USD') fallback.",
+    )
+    assert "# Checkout API 500s" in markdown
+    assert "## Symptoms" in markdown
+    assert "KeyError — Missing currency_code" in markdown
+    assert "## Root Cause" in markdown
+    assert "## Fix" in markdown
+
+
+async def test_index_and_get_resolved_incident_solution_is_idempotent_and_updatable() -> None:
+    store = InMemoryKnowledgeStore()
+    embedder = FakeEmbedder()
+    service = _make_service(store, embedder)
+    workspace_id = uuid4()
+    project_id = uuid4()
+    incident_id = uuid4()
+
+    assert (
+        await service.get_resolved_incident_solution(
+            workspace_id=workspace_id,
+            project_id=project_id,
+            incident_id=incident_id,
+        )
+        is None
+    )
+
+    saved = await service.index_resolved_incident_solution(
+        workspace_id=workspace_id,
+        project_id=project_id,
+        incident_id=incident_id,
+        title="DB pool exhausted",
+        description="Requests timing out",
+        issues=[],
+        root_cause="Leak in worker connection cleanup",
+        solution="Closed connection in finally block",
+    )
+    assert saved.incident_id == incident_id
+    assert saved.status == "ready"
+    assert saved.root_cause == "Leak in worker connection cleanup"
+    assert saved.solution == "Closed connection in finally block"
+    assert store.documents[saved.document_id].source_type == "resolved_incident"
+    assert store.documents[saved.document_id].source_uri == f"incident:{incident_id}"
+
+    # Update solution
+    updated = await service.index_resolved_incident_solution(
+        workspace_id=workspace_id,
+        project_id=project_id,
+        incident_id=incident_id,
+        title="DB pool exhausted",
+        description="Requests timing out",
+        issues=[],
+        root_cause=None,
+        solution="Increased pool_size to 20 and closed connection in finally block",
+    )
+    assert updated.document_id == saved.document_id
+    assert updated.root_cause is None
+    assert updated.solution == "Increased pool_size to 20 and closed connection in finally block"
+
+    # Tenant isolation: another workspace cannot read it
+    assert (
+        await service.get_resolved_incident_solution(
+            workspace_id=uuid4(),
+            project_id=project_id,
+            incident_id=incident_id,
+        )
+        is None
+    )

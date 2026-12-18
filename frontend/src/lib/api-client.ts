@@ -234,6 +234,33 @@ export const apiClient = {
     return handleResponse<T>(response, transform);
   },
 
+  async put<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T> {
+    const transform = options?.transformCase ?? true;
+    const transformedBody =
+      transform && body !== undefined && body !== null && typeof body === "object"
+        ? keysToSnake(body)
+        : body;
+
+    const response = await fetch(buildUrl(path), {
+      credentials: "include",
+      ...options,
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        ...buildAuthHeaders(),
+        ...options?.headers,
+      },
+      body: transformedBody !== undefined ? JSON.stringify(transformedBody) : undefined,
+    });
+
+    if (response.status === 401 && !options?._retried && !isAuthEndpoint(path)) {
+      await refreshAccessToken();
+      return apiClient.put<T>(path, body, { ...options, _retried: true });
+    }
+
+    return handleResponse<T>(response, transform);
+  },
+
   async patch<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T> {
     const transform = options?.transformCase ?? true;
     const transformedBody =

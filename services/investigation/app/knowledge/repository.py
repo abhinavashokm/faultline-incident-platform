@@ -46,6 +46,23 @@ class KnowledgeRepository:
             stmt = stmt.where(KnowledgeDocument.project_id == project_id)
         return await self._session.scalar(stmt)
 
+    async def get_first_document_chunk(
+        self,
+        workspace_id: UUID,
+        document_id: UUID,
+    ) -> KnowledgeChunk | None:
+        """Fetch the first chunk of a knowledge document within the workspace."""
+        stmt = (
+            select(KnowledgeChunk)
+            .where(
+                KnowledgeChunk.workspace_id == workspace_id,
+                KnowledgeChunk.document_id == document_id,
+            )
+            .order_by(KnowledgeChunk.chunk_index.asc())
+            .limit(1)
+        )
+        return await self._session.scalar(stmt)
+
     async def upsert_pending_document(
         self,
         *,

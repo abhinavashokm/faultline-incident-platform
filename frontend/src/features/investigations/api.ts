@@ -92,3 +92,58 @@ export async function getLatestIncidentInvestigation(
     throw error;
   }
 }
+
+export type IncidentSolution = {
+  documentId: string;
+  incidentId: string;
+  status: string;
+  rootCause: string | null;
+  solution: string;
+  updatedAt: string;
+  createdAt: string;
+};
+
+export type UpsertIncidentSolutionPayload = {
+  title: string;
+  description?: string | null;
+  issues: {
+    issueId: string;
+    issueTitle?: string | null;
+    errorType?: string | null;
+  }[];
+  rootCause?: string | null;
+  solution: string;
+};
+
+export function incidentSolutionQueryKey(projectId: string | undefined, incidentId: string) {
+  return ["incident-solution", projectId, incidentId] as const;
+}
+
+export async function getIncidentSolution(
+  projectId: string,
+  incidentId: string,
+  signal?: AbortSignal,
+): Promise<IncidentSolution | null> {
+  try {
+    return await apiClient.get<IncidentSolution>(
+      `/api/v1/projects/${projectId}/incidents/${encodeURIComponent(incidentId)}/investigations/solution`,
+      { signal },
+    );
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+export function upsertIncidentSolution(
+  projectId: string,
+  incidentId: string,
+  payload: UpsertIncidentSolutionPayload,
+) {
+  return apiClient.put<IncidentSolution>(
+    `/api/v1/projects/${projectId}/incidents/${encodeURIComponent(incidentId)}/investigations/solution`,
+    payload,
+  );
+}

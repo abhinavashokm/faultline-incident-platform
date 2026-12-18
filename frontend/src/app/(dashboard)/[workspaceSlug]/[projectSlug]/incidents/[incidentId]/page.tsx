@@ -12,14 +12,18 @@ import { getIncident, incidentsQueryKey, updateIncidentStatus } from "@/features
 import { getStatusPresentation, type StatusTransition } from "@/features/incidents/status";
 import { StatusActionButton, StatusChangeModal } from "@/features/incidents/status-controls";
 import {
+  getIncidentSolution,
   getLatestIncidentInvestigation,
+  incidentSolutionQueryKey,
   latestInvestigationQueryKey,
   startIncidentInvestigation,
+  upsertIncidentSolution,
 } from "@/features/investigations/api";
 import {
   IncidentInvestigationPanel,
   InvestigateWithAiButton,
 } from "@/features/investigations/incident-investigation-panel";
+import { IncidentSolutionPanel } from "@/features/investigations/incident-solution-panel";
 import { useProjectBySlug } from "@/features/projects/hooks";
 import { ApiError } from "@/lib/api-client";
 import { INCIDENT_DETAIL_MAX_RETRIES } from "@/lib/constants";
@@ -137,6 +141,46 @@ export default function IncidentDetailPage({
     },
   });
 
+  const isResolved = incident?.status === "resolved";
+  const solutionKey = incidentSolutionQueryKey(projectId, incidentId);
+  const solutionQuery = useQuery({
+    queryKey: solutionKey,
+    queryFn:
+      projectId && incident && isResolved
+        ? ({ signal }) => getIncidentSolution(projectId, incidentId, signal)
+        : skipToken,
+    retry: (count, error) =>
+      count < INCIDENT_DETAIL_MAX_RETRIES && !(error instanceof ApiError && error.status < 500),
+  });
+  const saveSolution = useMutation({
+    mutationFn: ({ rootCause, solution }: { rootCause?: string; solution: string }) => {
+      if (!projectId || !incident) {
+        throw new Error("Incident is not loaded");
+      }
+      return upsertIncidentSolution(projectId, incident.id, {
+        title: incident.title,
+        description: incident.description,
+        issues: incident.relatedIssues.map((issue) => ({
+          issueId: issue.issueId,
+          issueTitle: issue.issueTitle,
+          errorType: issue.errorType,
+        })),
+        rootCause: rootCause ?? null,
+        solution,
+      });
+    },
+    retry: false,
+    onSuccess: (saved) => {
+      queryClient.setQueryData(solutionKey, saved);
+      toast({ title: "Solution added to AI knowledge", variant: "success" });
+    },
+  });
+  const saveSolutionError = saveSolution.isError
+    ? saveSolution.error instanceof ApiError
+      ? saveSolution.error.message
+      : "Couldn’t save the solution. Try again."
+    : undefined;
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
       <nav
@@ -252,6 +296,21 @@ export default function IncidentDetailPage({
             isError={investigationQuery.isError}
             onRetryLoad={() => void investigationQuery.refetch()}
           />
+
+          {isResolved && (
+            <IncidentSolutionPanel
+              solution={solutionQuery.data}
+              isLoading={solutionQuery.isLoading}
+              isError={solutionQuery.isError}
+              isSaving={saveSolution.isPending}
+              saveError={saveSolutionError}
+              onRetryLoad={() => void solutionQuery.refetch()}
+              onSave={async (values) => {
+                saveSolution.reset();
+                await saveSolution.mutateAsync(values);
+              }}
+            />
+          )}
 
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <section

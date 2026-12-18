@@ -9,6 +9,7 @@ from app.investigations.service import InvestigationService
 from app.investigations.worker import InvestigationWorker
 from app.knowledge.embedder import create_embedder
 from app.knowledge.retriever import KnowledgeRetrieverService
+from app.knowledge.service import KnowledgeIndexerService
 
 
 def build_investigation_service(
@@ -59,4 +60,16 @@ def build_investigation_worker(
         max_concurrency=settings.worker_max_concurrency,
         batch_size=settings.worker_batch_size,
         stale_timeout_seconds=settings.worker_stale_timeout_seconds,
+    )
+
+
+def build_knowledge_indexer(
+    settings: Settings,
+    session_factory: async_sessionmaker[AsyncSession],
+) -> KnowledgeIndexerService:
+    """Construct KnowledgeIndexerService from Settings."""
+    embedder = create_embedder(settings)
+    return KnowledgeIndexerService(
+        session_factory=session_factory,
+        embedder=embedder,
     )

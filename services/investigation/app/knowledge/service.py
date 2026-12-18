@@ -2,6 +2,7 @@ import hashlib
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -9,13 +10,17 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.constants import (
     DEFAULT_CHUNK_OVERLAP_TOKENS,
     DEFAULT_CHUNK_SIZE_TOKENS,
+    INCIDENT_SOLUTION_URI_PREFIX,
     KNOWLEDGE_SOURCE_TYPES,
+    MAX_DOCUMENT_TITLE_LENGTH,
+    RETRIEVAL_SOURCE_RESOLVED_INCIDENT,
 )
 from app.core.exceptions import EmbeddingError
 from app.investigations.models import KnowledgeChunk
 from app.knowledge.chunker import chunk_text
 from app.knowledge.embedder import Embedder
 from app.knowledge.repository import KnowledgeRepository
+from app.knowledge.retriever import IncidentIssueSnapshot
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +33,47 @@ class IndexResult:
     status: str
     chunk_count: int
     skipped: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ResolvedIncidentSolution:
+    """Persisted solution for a resolved incident in the AI knowledge base."""
+
+    document_id: UUID
+    incident_id: UUID
+    status: str
+    root_cause: str | None
+    solution: str
+    updated_at: datetime
+    created_at: datetime
+
+
+def format_resolved_incident_markdown(
+    *,
+    title: str,
+    description: str | None,
+    issues: list[IncidentIssueSnapshot],
+    root_cause: str | None,
+    solution: str,
+) -> str:
+    """Format a resolved incident and its solution into markdown for RAG indexing."""
+    sections: list[str] = [f"# {title.strip()}"]
+
+    symptom_lines: list[str] = []
+    if description and description.strip():
+        symptom_lines.append(description.strip())
+    for issue in issues:
+        issue_parts = [p.strip() for p in (issue.error_type, issue.issue_title) if p and p.strip()]
+        if issue_parts:
+            symptom_lines.append(f"- {' — '.join(issue_parts)}")
+    if symptom_lines:
+        sections.append("## Symptoms\n" + "\n".join(symptom_lines))
+
+    if root_cause and root_cause.strip():
+        sections.append(f"## Root Cause\n{root_cause.strip()}")
+
+    sections.append(f"## Fix\n{solution.strip()}")
+    return "\n\n".join(sections)
 
 
 def compute_content_hash(
@@ -196,3 +242,99 @@ class KnowledgeIndexerService:
             chunk_count=len(chunk_models),
             skipped=False,
         )
+
+    async def get_resolved_incident_solution(
+        self,
+        *,
+        workspace_id: UUID,
+        project_id: UUID,
+        incident_id: UUID,
+    ) -> ResolvedIncidentSolution | None:
+        """Fetch a previously indexed solution for a resolved incident, if present."""
+        source_uri = f"{INCIDENT_SOLUTION_URI_PREFIX}{incident_id}"
+        async with self._session_factory() as session:
+            repo = self._repository_factory(session)
+            document = await repo.get_document_by_source(
+                workspace_id=workspace_id,
+                project_id=project_id,
+                source_type=RETRIEVAL_SOURCE_RESOLVED_INCIDENT,
+                source_uri=source_uri,
+            )
+            if document is None:
+                return None
+            first_chunk = await repo.get_first_document_chunk(
+                workspace_id=workspace_id,
+                document_id=document.id,
+            )
+
+        metadata = first_chunk.chunk_metadata if first_chunk and first_chunk.chunk_metadata else {}
+        raw_root_cause = metadata.get("root_cause")
+        root_cause = str(raw_root_cause) if isinstance(raw_root_cause, str) else None
+        raw_solution = metadata.get("solution")
+        if isinstance(raw_solution, str) and raw_solution.strip():
+            solution_text = raw_solution
+        elif first_chunk is not None:
+            solution_text = first_chunk.content
+        else:
+            solution_text = ""
+
+        return ResolvedIncidentSolution(
+            document_id=document.id,
+            incident_id=incident_id,
+            status=document.status,
+            root_cause=root_cause,
+            solution=solution_text,
+            updated_at=document.updated_at,
+            created_at=document.created_at,
+        )
+
+    async def index_resolved_incident_solution(
+        self,
+        *,
+        workspace_id: UUID,
+        project_id: UUID,
+        incident_id: UUID,
+        title: str,
+        description: str | None,
+        issues: list[IncidentIssueSnapshot],
+        root_cause: str | None,
+        solution: str,
+    ) -> ResolvedIncidentSolution:
+        """Index or update a resolved incident's solution in the AI knowledge base."""
+        normalized_title = title.strip()[:MAX_DOCUMENT_TITLE_LENGTH]
+        normalized_root_cause = root_cause.strip() if root_cause and root_cause.strip() else None
+        normalized_solution = solution.strip()
+        source_uri = f"{INCIDENT_SOLUTION_URI_PREFIX}{incident_id}"
+
+        markdown = format_resolved_incident_markdown(
+            title=normalized_title,
+            description=description,
+            issues=issues,
+            root_cause=normalized_root_cause,
+            solution=normalized_solution,
+        )
+        metadata: dict[str, object] = {
+            "incident_id": str(incident_id),
+            "solution": normalized_solution,
+        }
+        if normalized_root_cause is not None:
+            metadata["root_cause"] = normalized_root_cause
+
+        await self.index_document(
+            workspace_id=workspace_id,
+            project_id=project_id,
+            title=normalized_title,
+            source_type=RETRIEVAL_SOURCE_RESOLVED_INCIDENT,
+            source_uri=source_uri,
+            content=markdown,
+            metadata=metadata,
+        )
+
+        saved = await self.get_resolved_incident_solution(
+            workspace_id=workspace_id,
+            project_id=project_id,
+            incident_id=incident_id,
+        )
+        if saved is None:
+            raise RuntimeError("Indexed resolved incident solution could not be reloaded")
+        return saved

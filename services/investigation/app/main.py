@@ -9,11 +9,17 @@ from app.api.health import router as health_router
 from app.api.investigations import router as investigations_router
 from app.core.config import Settings
 from app.core.db import create_engine, create_session_factory
-from app.core.exceptions import ConflictError, NotFoundError
+from app.core.exceptions import (
+    ConflictError,
+    EmbeddingError,
+    NotFoundError,
+    ServiceUnavailableError,
+)
 from app.core.logging import setup_logging
 from app.investigations.runtime import (
     build_investigation_service,
     build_investigation_worker,
+    build_knowledge_indexer,
 )
 
 
@@ -29,12 +35,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     session_factory = create_session_factory(engine)
     investigation_service = build_investigation_service(settings, session_factory)
     investigation_worker = build_investigation_worker(settings, investigation_service)
+    knowledge_indexer = build_knowledge_indexer(settings, session_factory)
 
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.investigation_service = investigation_service
     app.state.investigation_worker = investigation_worker
+    app.state.knowledge_indexer = knowledge_indexer
 
     if settings.worker_enabled:
         investigation_worker.start()
@@ -64,6 +72,16 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=status.HTTP_409_CONFLICT,
             content={"detail": str(exc) or "Conflict"},
+        )
+
+    @app.exception_handler(EmbeddingError)
+    @app.exception_handler(ServiceUnavailableError)
+    async def _handle_service_unavailable(
+        _request: Request, exc: EmbeddingError | ServiceUnavailableError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"detail": str(exc) or "Service unavailable"},
         )
 
     app.include_router(health_router)

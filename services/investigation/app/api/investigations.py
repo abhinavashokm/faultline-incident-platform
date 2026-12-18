@@ -6,14 +6,17 @@ from app.api.schemas import (
     CreateIncidentInvestigationRequest,
     CreateInvestigationResponse,
     EvidenceItemResponse,
+    IncidentSolutionResponse,
     InvestigationDetailResponse,
     RecommendationItemResponse,
+    UpsertIncidentSolutionRequest,
 )
 from app.core.exceptions import NotFoundError
 from app.dependencies import (
     CurrentPrincipal,
     InvestigationServiceDep,
     InvestigationWorkerDep,
+    KnowledgeIndexerDep,
 )
 from app.knowledge.retriever import IncidentSnapshot
 
@@ -120,4 +123,69 @@ async def get_latest_incident_investigation(
             )
             for rec in details.recommendations
         ],
+    )
+
+
+@router.get(
+    "/solution",
+    response_model=IncidentSolutionResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def get_incident_solution(
+    project_id: UUID,
+    incident_id: UUID,
+    principal: CurrentPrincipal,
+    indexer: KnowledgeIndexerDep,
+) -> IncidentSolutionResponse:
+    """Fetch the AI knowledge solution saved for a resolved incident."""
+    saved = await indexer.get_resolved_incident_solution(
+        workspace_id=principal.workspace_id,
+        project_id=project_id,
+        incident_id=incident_id,
+    )
+    if saved is None:
+        raise NotFoundError("The requested resource was not found")
+
+    return IncidentSolutionResponse(
+        document_id=saved.document_id,
+        incident_id=saved.incident_id,
+        status=saved.status,
+        root_cause=saved.root_cause,
+        solution=saved.solution,
+        updated_at=saved.updated_at,
+        created_at=saved.created_at,
+    )
+
+
+@router.put(
+    "/solution",
+    response_model=IncidentSolutionResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def upsert_incident_solution(
+    project_id: UUID,
+    incident_id: UUID,
+    body: UpsertIncidentSolutionRequest,
+    principal: CurrentPrincipal,
+    indexer: KnowledgeIndexerDep,
+) -> IncidentSolutionResponse:
+    """Index or update a resolved incident's solution in the AI knowledge base."""
+    saved = await indexer.index_resolved_incident_solution(
+        workspace_id=principal.workspace_id,
+        project_id=project_id,
+        incident_id=incident_id,
+        title=body.title,
+        description=body.description,
+        issues=body.issues,
+        root_cause=body.root_cause,
+        solution=body.solution,
+    )
+    return IncidentSolutionResponse(
+        document_id=saved.document_id,
+        incident_id=saved.incident_id,
+        status=saved.status,
+        root_cause=saved.root_cause,
+        solution=saved.solution,
+        updated_at=saved.updated_at,
+        created_at=saved.created_at,
     )

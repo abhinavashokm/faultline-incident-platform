@@ -6,11 +6,16 @@ from uuid import UUID, uuid4
 from faultline_auth import Principal, get_principal
 from httpx import ASGITransport, AsyncClient
 
-from app.core.exceptions import ConflictError
-from app.dependencies import get_investigation_service, get_investigation_worker
+from app.core.exceptions import ConflictError, EmbeddingError
+from app.dependencies import (
+    get_investigation_service,
+    get_investigation_worker,
+    get_knowledge_indexer,
+)
 from app.investigations.models import Evidence, Investigation, Recommendation
 from app.investigations.service import InvestigationDetails, InvestigationService
 from app.investigations.worker import InvestigationWorker
+from app.knowledge.service import KnowledgeIndexerService, ResolvedIncidentSolution
 from app.main import create_app
 
 
@@ -207,6 +212,103 @@ async def test_investigations_endpoints_require_auth() -> None:
         get_resp = await client.get(
             f"/api/v1/projects/{uuid4()}/incidents/{uuid4()}/investigations/latest"
         )
+        get_sol_resp = await client.get(
+            f"/api/v1/projects/{uuid4()}/incidents/{uuid4()}/investigations/solution"
+        )
+        put_sol_resp = await client.put(
+            f"/api/v1/projects/{uuid4()}/incidents/{uuid4()}/investigations/solution",
+            json={"title": "Test", "solution": "Restarted pod"},
+        )
 
     assert post_resp.status_code in (401, 403)
     assert get_resp.status_code in (401, 403)
+    assert get_sol_resp.status_code in (401, 403)
+    assert put_sol_resp.status_code in (401, 403)
+
+
+async def test_upsert_and_get_incident_solution_returns_200() -> None:
+    app = create_app()
+    principal = _make_principal()
+    project_id = uuid4()
+    incident_id = uuid4()
+    document_id = uuid4()
+    now = datetime(2026, 4, 1, 12, 0, tzinfo=UTC)
+
+    saved = ResolvedIncidentSolution(
+        document_id=document_id,
+        incident_id=incident_id,
+        status="ready",
+        root_cause="Missing fallback",
+        solution="Restored default USD currency fallback",
+        updated_at=now,
+        created_at=now,
+    )
+    mock_indexer = MagicMock(spec=KnowledgeIndexerService)
+    mock_indexer.index_resolved_incident_solution = AsyncMock(return_value=saved)
+    mock_indexer.get_resolved_incident_solution = AsyncMock(return_value=saved)
+
+    app.dependency_overrides[get_principal] = lambda: principal
+    app.dependency_overrides[get_knowledge_indexer] = lambda: mock_indexer
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        put_resp = await client.put(
+            f"/api/v1/projects/{project_id}/incidents/{incident_id}/investigations/solution",
+            json={
+                "title": "Checkout 500s",
+                "description": "500 errors after deploy",
+                "issues": [],
+                "root_cause": "Missing fallback",
+                "solution": "Restored default USD currency fallback",
+            },
+        )
+        get_resp = await client.get(
+            f"/api/v1/projects/{project_id}/incidents/{incident_id}/investigations/solution"
+        )
+
+    assert put_resp.status_code == 200
+    assert put_resp.json()["document_id"] == str(document_id)
+    assert put_resp.json()["status"] == "ready"
+    assert put_resp.json()["solution"] == "Restored default USD currency fallback"
+    assert get_resp.status_code == 200
+    assert get_resp.json() == put_resp.json()
+
+
+async def test_get_incident_solution_returns_404_when_missing() -> None:
+    app = create_app()
+    principal = _make_principal()
+    mock_indexer = MagicMock(spec=KnowledgeIndexerService)
+    mock_indexer.get_resolved_incident_solution = AsyncMock(return_value=None)
+
+    app.dependency_overrides[get_principal] = lambda: principal
+    app.dependency_overrides[get_knowledge_indexer] = lambda: mock_indexer
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        resp = await client.get(
+            f"/api/v1/projects/{uuid4()}/incidents/{uuid4()}/investigations/solution"
+        )
+
+    assert resp.status_code == 404
+
+
+async def test_upsert_incident_solution_returns_503_on_embedding_error() -> None:
+    app = create_app()
+    principal = _make_principal()
+    mock_indexer = MagicMock(spec=KnowledgeIndexerService)
+    mock_indexer.index_resolved_incident_solution = AsyncMock(
+        side_effect=EmbeddingError("OpenAI embedding API unavailable")
+    )
+
+    app.dependency_overrides[get_principal] = lambda: principal
+    app.dependency_overrides[get_knowledge_indexer] = lambda: mock_indexer
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        resp = await client.put(
+            f"/api/v1/projects/{uuid4()}/incidents/{uuid4()}/investigations/solution",
+            json={"title": "Checkout 500s", "solution": "Rolled back release"},
+        )
+
+    assert resp.status_code == 503
+    assert "unavailable" in resp.json()["detail"]
