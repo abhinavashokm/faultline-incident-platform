@@ -2,6 +2,7 @@ import { apiClient } from "@/lib/api-client";
 import {
   Alert,
   NotificationChannel,
+  NotificationDelivery,
   CreateNotificationChannelPayload,
   AlertRule,
   AlertRuleListResponse,
@@ -119,4 +120,35 @@ export async function listAlerts(projectId: string, limit?: number): Promise<Ale
   return apiClient.get<Alert[]>(`/api/v1/projects/${projectId}/alerts`, {
     params: limit !== undefined ? { limit } : undefined,
   });
+}
+
+/**
+ * List notification deliveries for a project.
+ */
+export async function listNotificationDeliveries(
+  projectId: string,
+  options?: { alertId?: string; limit?: number },
+): Promise<NotificationDelivery[]> {
+  const params: Record<string, string | number> = {};
+  if (options?.alertId) params.alert_id = options.alertId;
+  if (options?.limit !== undefined) params.limit = options.limit;
+
+  return apiClient.get<NotificationDelivery[]>(
+    `/api/v1/projects/${projectId}/notification-deliveries`,
+    {
+      params: Object.keys(params).length > 0 ? params : undefined,
+    },
+  );
+}
+
+/**
+ * Manually retry a failed or pending notification delivery.
+ */
+export async function retryNotificationDelivery(
+  projectId: string,
+  deliveryId: string,
+): Promise<NotificationDelivery> {
+  return apiClient.post<NotificationDelivery>(
+    `/api/v1/projects/${projectId}/notification-deliveries/${deliveryId}/retry`,
+  );
 }

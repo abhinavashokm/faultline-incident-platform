@@ -13,9 +13,10 @@ from app.core.config import settings
 from app.core.constants import DEFAULT_HTTPS_PORT
 from app.delivery.models import Delivery, NotificationChannel
 from app.delivery.schemas import WebhookChannelCreate
+from app.delivery.senders import DeliveryError, is_retryable_http_status
 
 
-class WebhookDeliveryError(Exception):
+class WebhookDeliveryError(DeliveryError):
     """A delivery failure safe to record or return to the caller."""
 
 
@@ -37,13 +38,13 @@ def _is_public_address(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -
 
 
 async def _resolve_public_address(
-    host: str, port: int, error_cls: type[Exception] = WebhookDeliveryError
+    host: str, port: int, error_cls: type[DeliveryError] = WebhookDeliveryError
 ) -> str:
     records = await asyncio.get_running_loop().getaddrinfo(host, port, type=socket.SOCK_STREAM)
     addresses = [ipaddress.ip_address(record[4][0]) for record in records]
     for address in addresses:
         if not _is_public_address(address):
-            raise error_cls("Destination must resolve to public addresses")
+            raise error_cls("Destination must resolve to public addresses", retryable=False)
     if not addresses:
         raise error_cls("Destination could not be resolved")
     return next(
@@ -61,7 +62,7 @@ class WebhookChannelSender:
     ) -> None:
         key = settings.webhook_encryption_key
         if key is None or not channel.credentials_encrypted:
-            raise WebhookDeliveryError("Webhook credentials are unavailable")
+            raise WebhookDeliveryError("Webhook credentials are unavailable", retryable=False)
 
         try:
             credentials = json.loads(
@@ -76,7 +77,9 @@ class WebhookChannelSender:
                 auth=auth,
             )
         except (InvalidToken, ValueError, TypeError, KeyError, AttributeError):
-            raise WebhookDeliveryError("Webhook configuration is invalid") from None
+            raise WebhookDeliveryError(
+                "Webhook configuration is invalid", retryable=False
+            ) from None
 
         body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode()
         signature = hmac.digest(secret, body, "sha256").hex()
@@ -111,7 +114,9 @@ class WebhookChannelSender:
                     try:
                         if not response.is_success:
                             raise WebhookDeliveryError(
-                                f"Webhook receiver returned HTTP {response.status_code}"
+                                f"Webhook receiver returned HTTP {response.status_code}",
+                                retryable=is_retryable_http_status(response.status_code),
+                                http_status_code=response.status_code,
                             )
                     finally:
                         await response.aclose()

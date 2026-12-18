@@ -3,10 +3,31 @@ import logging
 from typing import Protocol
 
 from app.core.config import settings
+from app.core.constants import RETRYABLE_HTTP_STATUS_CODES
 from app.delivery.email import EmailSender, mask_email, strip_crlf
 from app.delivery.models import Delivery, NotificationChannel
 
 logger = logging.getLogger(__name__)
+
+
+class DeliveryError(Exception):
+    """Base delivery failure with retryability and optional HTTP status code."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        retryable: bool = True,
+        http_status_code: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.retryable = retryable
+        self.http_status_code = http_status_code
+
+
+def is_retryable_http_status(status_code: int) -> bool:
+    """Return True for transient HTTP status codes (408, 429, 5xx)."""
+    return status_code in RETRYABLE_HTTP_STATUS_CODES or 500 <= status_code < 600
 
 
 class ChannelSender(Protocol):

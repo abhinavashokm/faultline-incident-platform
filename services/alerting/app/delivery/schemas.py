@@ -173,4 +173,6 @@ class DeliveryResponse(BaseModel):
     payload: dict[str, Any]
     created_at: datetime
     updated_at: datetime | None = None
+    channel_name: str | None = None
+    channel_type: str | None = None
     attempts: list[DeliveryAttemptResponse] = []

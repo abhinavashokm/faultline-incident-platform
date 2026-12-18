@@ -10,12 +10,13 @@ from app.core.config import settings
 from app.core.constants import DEFAULT_HTTPS_PORT
 from app.delivery.models import Delivery, NotificationChannel
 from app.delivery.schemas import SlackChannelCreate
+from app.delivery.senders import DeliveryError, is_retryable_http_status
 from app.delivery.webhook import _resolve_public_address
 
 logger = logging.getLogger(__name__)
 
 
-class SlackDeliveryError(Exception):
+class SlackDeliveryError(DeliveryError):
     """A Slack delivery failure safe to record or return to the caller."""
 
 
@@ -108,7 +109,9 @@ class SlackChannelSender:
                 destination=AnyUrl(channel.destination),
             )
         except (ValueError, TypeError):
-            raise SlackDeliveryError("Slack channel configuration is invalid") from None
+            raise SlackDeliveryError(
+                "Slack channel configuration is invalid", retryable=False
+            ) from None
 
         slack_payload = format_slack_payload(payload)
         body = json.dumps(slack_payload, separators=(",", ":"), ensure_ascii=False).encode()
@@ -137,7 +140,9 @@ class SlackChannelSender:
                     try:
                         if not response.is_success:
                             raise SlackDeliveryError(
-                                f"Slack webhook returned HTTP {response.status_code}"
+                                f"Slack webhook returned HTTP {response.status_code}",
+                                retryable=is_retryable_http_status(response.status_code),
+                                http_status_code=response.status_code,
                             )
                     finally:
                         await response.aclose()

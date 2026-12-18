@@ -363,11 +363,13 @@ async def test_email_delivery_and_failure_recording(monkeypatch):
     )
     count = await failing_processor.process_batch(limit=10)
     assert count == 1
-    mock_delivery_repo.record_attempt.assert_awaited_once_with(
-        fake_delivery,
-        status="failure",
-        error_message="SMTP connection timeout",
-    )
+    mock_delivery_repo.record_attempt.assert_awaited_once()
+    call_args = mock_delivery_repo.record_attempt.call_args
+    assert call_args.args == (fake_delivery,)
+    assert call_args.kwargs["status"] == "failure"
+    assert call_args.kwargs["error_message"] == "SMTP connection timeout"
+    assert call_args.kwargs["http_status_code"] is None
+    assert call_args.kwargs["next_attempt_at"] is not None
 
 
 class _FakeRecord:
