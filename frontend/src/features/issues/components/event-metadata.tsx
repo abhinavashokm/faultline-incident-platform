@@ -41,33 +41,33 @@ export function EventMetadata({ environment, release, userHash, fingerprint }: E
           )}
         </div>
 
-          {release && (
-            <div className="space-y-0.5">
-              <span className="text-text-muted text-[11px] uppercase tracking-wider block font-medium">
-                Release
-              </span>
-              <span
-                className="font-mono text-body-sm text-text-primary truncate block"
-                title={release}
-              >
-                {release}
-              </span>
-            </div>
-          )}
+        {release && (
+          <div className="space-y-0.5">
+            <span className="text-text-muted text-[11px] uppercase tracking-wider block font-medium">
+              Release
+            </span>
+            <span
+              className="font-mono text-body-sm text-text-primary truncate block"
+              title={release}
+            >
+              {release}
+            </span>
+          </div>
+        )}
 
-          {userHash && (
-            <div className="space-y-0.5">
-              <span className="text-text-muted text-[11px] uppercase tracking-wider block font-medium">
-                Anonymous User ID
-              </span>
-              <span
-                className="font-mono text-body-sm text-text-primary truncate block"
-                title={userHash}
-              >
-                {userHash}
-              </span>
-            </div>
-          )}
+        {userHash && (
+          <div className="space-y-0.5">
+            <span className="text-text-muted text-[11px] uppercase tracking-wider block font-medium">
+              Anonymous User ID
+            </span>
+            <span
+              className="font-mono text-body-sm text-text-primary truncate block"
+              title={userHash}
+            >
+              {userHash}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Debug Fingerprint (Collapsed by default) */}
