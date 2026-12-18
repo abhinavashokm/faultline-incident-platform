@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/features/auth/auth-context";
 import { useCurrentUser } from "@/features/auth/hooks";
 import { ProjectDsn } from "./project-dsn";
-import { ProjectReleaseKey } from "./project-release-key";
+// import { ProjectReleaseKey } from "./project-release-key";
 import { useListProjects } from "../hooks";
 import { PLATFORM_REGISTRY } from "../platform-registry";
 
@@ -98,9 +98,9 @@ export function ProjectDetail({ workspaceSlug, slug }: { workspaceSlug: string; 
             </div>
           </dl>
           <ProjectDsn key={project.id} projectId={project.id} canRotate={canManageKeys} />
-          {canManageKeys && (
+          {/* {canManageKeys && (
             <ProjectReleaseKey key={`release-${project.id}`} projectId={project.id} />
-          )}
+          )} */}
           <div className="flex flex-wrap gap-2 border-t border-border px-6 py-4">
             <Button asChild>
               <Link href={`/${workspaceSlug}/${project.slug}/overview`}>Open project</Link>

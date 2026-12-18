@@ -11,7 +11,7 @@ import {
   Flame,
   X,
   Server,
-  Package,
+  // Package,
 } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
@@ -86,11 +86,11 @@ export function Sidebar({
       href: `${basePrefix}/performance`,
       icon: Gauge,
     },
-    {
-      name: "Releases",
-      href: currentProjectSlug ? `${basePrefix}/releases` : `/${workspaceSlug}/projects`,
-      icon: Package,
-    },
+    // {
+    //   name: "Releases",
+    //   href: currentProjectSlug ? `${basePrefix}/releases` : `/${workspaceSlug}/projects`,
+    //   icon: Package,
+    // },
     {
       name: "Alerts",
       href: `${basePrefix}/alerts`,

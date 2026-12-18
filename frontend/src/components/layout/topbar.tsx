@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, usePathname, useParams } from "next/navigation";
 import {
   Menu,
-  Search,
+  // Search,
   ChevronDown,
   Building2,
   FolderOpen,
@@ -13,7 +13,7 @@ import {
   Plus,
   User,
   LogOut,
-  Bell,
+  // Bell,
   Moon,
   Sun,
   ShieldCheck,
@@ -233,7 +233,7 @@ export function Topbar({
       </div>
 
       {/* Middle: Global Search Bar with ⌘K chip */}
-      <div className="hidden md:flex flex-1 max-w-md mx-4">
+      {/* <div className="hidden md:flex flex-1 max-w-md mx-4">
         <div className="relative w-full">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text-muted" />
           <input
@@ -246,7 +246,7 @@ export function Topbar({
             ⌘K
           </kbd>
         </div>
-      </div>
+      </div> */}
 
       {/* Right: Actions, Notifications, User Menu */}
       <div className="flex items-center gap-2 sm:gap-3">
@@ -260,14 +260,14 @@ export function Topbar({
           {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </button>
 
-        <button
+        {/* <button
           type="button"
           className="relative p-1.5 rounded-md text-text-secondary hover:bg-canvas hover:text-text-primary transition-colors"
           aria-label="View notifications"
         >
           <Bell className="h-4 w-4" />
           <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-error" />
-        </button>
+        </button> */}
 
         {/* User Menu Dropdown Trigger */}
         <div className="relative" ref={userMenuRef}>
