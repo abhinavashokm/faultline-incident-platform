@@ -42,7 +42,7 @@ class PerformanceBatcher:
         #     "status_counts": dict[str, int],
         #     "latency_histogram": list[int],
         # }
-        self._buffer: dict[tuple[str, str, str | None, str, str | None], dict[str, Any]] = {}
+        self._buffer: dict[tuple[str, str, str | None, str | None, str | None], dict[str, Any]] = {}
         self._total_records: int = 0
         self._interval_start: datetime | None = None
 
