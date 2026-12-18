@@ -1,4 +1,4 @@
-.PHONY: up down up-dev down-dev logs ps rebuild migrate psql test reset-db setup-dev lint typecheck lint-web format-web typecheck-web
+.PHONY: up down up-dev down-dev logs ps rebuild migrate psql test reset-db setup-dev lint typecheck lint-web format-web typecheck-web seed-knowledge
 
 COMPOSE = docker compose
 COMPOSE_DEV = $(COMPOSE) -f docker-compose.yml -f docker-compose.dev.yml
@@ -93,3 +93,18 @@ format-web:
 ## Run TypeScript type checking on the frontend
 typecheck-web:
 	cd frontend && npm run typecheck
+
+## Seed sample runbooks and resolved incidents
+seed-knowledge:
+	@WORKSPACE_ID="$(WORKSPACE_ID)"; \
+	PROJECT_ID="$(PROJECT_ID)"; \
+	if [ -z "$$WORKSPACE_ID" ]; then printf "Workspace ID: "; read WORKSPACE_ID; fi; \
+	if [ -z "$$PROJECT_ID" ]; then printf "Project ID: "; read PROJECT_ID; fi; \
+	test -n "$$WORKSPACE_ID" || (echo "Error: WORKSPACE_ID is required" && exit 1); \
+	test -n "$$PROJECT_ID" || (echo "Error: PROJECT_ID is required" && exit 1); \
+	PYTHON_BIN="$(CURDIR)/.venv/bin/python"; \
+	if [ -x "$(CURDIR)/services/investigation/.venv/bin/python" ]; then PYTHON_BIN="$(CURDIR)/services/investigation/.venv/bin/python"; fi; \
+	cd services/investigation && "$$PYTHON_BIN" scripts/seed_knowledge.py \
+		--workspace-id "$$WORKSPACE_ID" \
+		--project-id "$$PROJECT_ID" \
+		$(if $(SEED_DIR),--seed-dir "$(SEED_DIR)",)
