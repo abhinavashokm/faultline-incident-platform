@@ -1,6 +1,6 @@
 # Build context: repo root
 # Used by the 'migrate' compose service to run Alembic migrations for
-# Control Plane, Processing, Alerting, and Incident.
+# Control Plane, Processing, Alerting, Incident, and Investigation.
 
 FROM python:3.12-slim
 
@@ -31,6 +31,11 @@ RUN pip install /app/alerting
 
 # Incident uses its local app package and the installed migration dependencies.
 COPY services/incident /app/incident
+
+# ── Install investigation (for its alembic env + models + pgvector) ───────────
+COPY services/investigation /app/investigation
+RUN pip install /app/investigation \
+    && rm -rf /usr/local/lib/python3.12/site-packages/app
 
 # ── Migration entrypoint script ───────────────────────────────────────────────
 COPY deploy/migrate/migrate.sh /migrate.sh

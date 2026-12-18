@@ -15,7 +15,7 @@ Before designing or implementing anything, read:
 
 - `.local/project-context.md` for the project architecture, decisions, and conventions.
 - `.local/api/` for the relevant API contracts and specifications.
-- `.local/db/` for database schemas and related database documentation.
+- `docs/db/` for database schemas and related database documentation.
 
 Treat the documented schema as the source of truth. Never modify the schema or introduce schema changes without asking first.
 
@@ -33,6 +33,8 @@ If required context files are missing or ambiguous, inspect the available files 
 - Services must never import another service's code.
 - Shared packages are `libs/faultline-auth`, `libs/proto`, and `libs/events`. Use each package only for its intended shared responsibilities.
 - Configuration comes from environment variables through `pydantic-settings`. Never hardcode service hosts, credentials, or environment-specific configuration.
+- Document every environment variable in the service's `.env.example` (and root `.env.example` when shared) using placeholder values—never real secrets.
+- Place reused domain constants and schema/validation bounds (such as max field lengths, status literals, and pagination defaults) in `app/core/constants.py` rather than duplicating literals across modules.
 
 ## Kafka and Reliability
 
@@ -80,7 +82,7 @@ If required context files are missing or ambiguous, inspect the available files 
 
 ## Database and Migrations
 
-- Treat the schema documentation in `.local/db/` as the authoritative database reference, following the source-of-truth designation in `.local/project-context.md`.
+- Treat the schema documentation in `docs/db/` as the authoritative database reference, following the source-of-truth designation in `.local/project-context.md`.
 - Do not modify schema documentation, add tables or columns, change constraints, or create migrations without asking first.
 - Do not generate or apply migrations. Tell me which commands to run when database changes are required and approved.
 - Never use `create_all` or other application-startup mechanisms to create or alter tables.

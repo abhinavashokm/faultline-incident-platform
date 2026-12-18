@@ -11,6 +11,15 @@ import { toast } from "@/components/ui/use-toast";
 import { getIncident, incidentsQueryKey, updateIncidentStatus } from "@/features/incidents/api";
 import { getStatusPresentation, type StatusTransition } from "@/features/incidents/status";
 import { StatusActionButton, StatusChangeModal } from "@/features/incidents/status-controls";
+import {
+  getLatestIncidentInvestigation,
+  latestInvestigationQueryKey,
+  startIncidentInvestigation,
+} from "@/features/investigations/api";
+import {
+  IncidentInvestigationPanel,
+  InvestigateWithAiButton,
+} from "@/features/investigations/incident-investigation-panel";
 import { useProjectBySlug } from "@/features/projects/hooks";
 import { ApiError } from "@/lib/api-client";
 import { INCIDENT_DETAIL_MAX_RETRIES } from "@/lib/constants";
@@ -81,6 +90,53 @@ export default function IncidentDetailPage({
     : undefined;
   const unavailable = detail.error instanceof ApiError && [403, 404].includes(detail.error.status);
 
+  const investigationKey = latestInvestigationQueryKey(projectId, incidentId);
+  const investigationQuery = useQuery({
+    queryKey: investigationKey,
+    queryFn:
+      projectId && incident
+        ? ({ signal }) => getLatestIncidentInvestigation(projectId, incidentId, signal)
+        : skipToken,
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === "pending" || status === "running" ? 2000 : false;
+    },
+    retry: (count, error) =>
+      count < INCIDENT_DETAIL_MAX_RETRIES && !(error instanceof ApiError && error.status < 500),
+  });
+  const latestInvestigation = investigationQuery.data;
+  const isInvestigationActive =
+    latestInvestigation?.status === "pending" || latestInvestigation?.status === "running";
+
+  const startInvestigation = useMutation({
+    mutationFn: () => {
+      if (!projectId || !incident) {
+        throw new Error("Incident is not loaded");
+      }
+      return startIncidentInvestigation(projectId, incident.id, {
+        title: incident.title,
+        description: incident.description,
+        issues: incident.relatedIssues.map((issue) => ({
+          issueId: issue.issueId,
+          issueTitle: issue.issueTitle,
+          errorType: issue.errorType,
+        })),
+      });
+    },
+    retry: false,
+    onSuccess: async () => {
+      toast({ title: "AI investigation started", variant: "success" });
+      await queryClient.invalidateQueries({ queryKey: investigationKey, exact: true });
+    },
+    onError: (error) => {
+      const message =
+        error instanceof ApiError && error.status === 409
+          ? error.message
+          : "Couldn’t start AI investigation. Try again.";
+      toast({ title: message, variant: "destructive" });
+    },
+  });
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
       <nav
@@ -146,15 +202,23 @@ export default function IncidentDetailPage({
                     showDot={false}
                   />
                 </div>
-                {nextTransition && (
-                  <StatusActionButton
-                    transition={nextTransition}
-                    onClick={() => {
-                      statusUpdate.reset();
-                      setConfirmation({ incidentId: incident.id, transition: nextTransition });
-                    }}
+                <div className="flex flex-wrap items-center gap-2">
+                  <InvestigateWithAiButton
+                    isActive={isInvestigationActive}
+                    isStarting={startInvestigation.isPending}
+                    hasExisting={Boolean(latestInvestigation)}
+                    onClick={() => startInvestigation.mutate()}
                   />
-                )}
+                  {nextTransition && (
+                    <StatusActionButton
+                      transition={nextTransition}
+                      onClick={() => {
+                        statusUpdate.reset();
+                        setConfirmation({ incidentId: incident.id, transition: nextTransition });
+                      }}
+                    />
+                  )}
+                </div>
               </div>
               <h1 className="break-words text-display-lg-mobile text-foreground sm:text-display-lg">
                 {incident.title}
@@ -181,6 +245,13 @@ export default function IncidentDetailPage({
               )}
             </dl>
           </header>
+
+          <IncidentInvestigationPanel
+            investigation={latestInvestigation}
+            isLoading={investigationQuery.isLoading}
+            isError={investigationQuery.isError}
+            onRetryLoad={() => void investigationQuery.refetch()}
+          />
 
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <section

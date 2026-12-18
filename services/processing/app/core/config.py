@@ -184,6 +184,15 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("processing_log_level", "log_level"),
         description="Logging level",
     )
+    internal_service_secret: str = Field(
+        default="",
+        validation_alias=AliasChoices(
+            "processing_internal_service_secret",
+            "internal_service_secret",
+            "service_token",
+        ),
+        description="Shared secret for internal service-to-service communication",
+    )
 
 
 settings = Settings()

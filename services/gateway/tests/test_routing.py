@@ -135,3 +135,29 @@ async def test_query_params_preserved(
     assert resp.status_code == 200
     last_req = mock_upstream.received_requests[-1]
     assert str(last_req.url) == "http://control-plane:8000/api/v1/projects?status=active&limit=10"
+
+
+def test_incident_investigation_routes_match_investigation_service() -> None:
+    from app.core.config import Settings
+    from app.routes.registry import create_registry_from_settings
+
+    settings = Settings(enable_incident=True, enable_investigation=True)
+    registry = create_registry_from_settings(settings)
+    project_id = "e5792472-e1a5-48b4-b816-773df4b99aa3"
+    incident_id = "11111111-2222-3333-4444-555555555555"
+
+    incident_route = registry.match(f"/api/v1/projects/{project_id}/incidents/{incident_id}")
+    assert incident_route is not None
+    assert incident_route.service_name == "incident"
+
+    create_inv_route = registry.match(
+        f"/api/v1/projects/{project_id}/incidents/{incident_id}/investigations"
+    )
+    assert create_inv_route is not None
+    assert create_inv_route.service_name == "investigation"
+
+    latest_inv_route = registry.match(
+        f"/api/v1/projects/{project_id}/incidents/{incident_id}/investigations/latest"
+    )
+    assert latest_inv_route is not None
+    assert latest_inv_route.service_name == "investigation"
