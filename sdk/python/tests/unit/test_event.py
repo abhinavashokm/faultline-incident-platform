@@ -1,8 +1,15 @@
+import sysconfig
 import uuid
 from datetime import datetime
+from pathlib import Path
 
 from faultline.event import build_error_event, build_message_event, normalize_environment
-from faultline.stacktrace import extract_stack_frames, is_in_app
+from faultline.stacktrace import (
+    extract_stack_frames,
+    is_in_app,
+    normalize_frame_path,
+    resolve_project_root,
+)
 
 
 def test_is_in_app():
@@ -96,3 +103,73 @@ def test_normalize_environment():
     assert normalize_environment("Production_US-East") == "production_us-east"
     assert normalize_environment("prod.server#1") == "prod-server-1"
     assert normalize_environment("") is None
+
+
+def test_normalize_frame_path_strips_project_root(tmp_path: Path):
+    project_root = tmp_path / "faultline-demo"
+    project_root.mkdir()
+    file_path = project_root / "app" / "chaos_shop.py"
+
+    assert (
+        normalize_frame_path(str(file_path), project_root=str(project_root)) == "app/chaos_shop.py"
+    )
+    assert (
+        normalize_frame_path(str(project_root / "chaos_shop.py"), project_root=str(project_root))
+        == "chaos_shop.py"
+    )
+    # Sibling directory sharing a prefix must not be stripped
+    sibling = tmp_path / "faultline-demo-other" / "main.py"
+    assert normalize_frame_path(str(sibling), project_root=str(project_root)) == str(
+        sibling
+    ).replace("\\", "/")
+
+
+def test_normalize_frame_path_strips_site_packages_and_stdlib():
+    assert (
+        normalize_frame_path(
+            "/home/user/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+            project_root="/home/user/app",
+        )
+        == "site-packages/fastapi/routing.py"
+    )
+    assert (
+        normalize_frame_path(
+            "/usr/lib/python3/dist-packages/urllib3/poolmanager.py",
+            project_root="/home/user/app",
+        )
+        == "dist-packages/urllib3/poolmanager.py"
+    )
+    stdlib = sysconfig.get_path("stdlib")
+    assert stdlib
+    stdlib_file = str(Path(stdlib) / "json" / "__init__.py")
+    assert (
+        normalize_frame_path(stdlib_file, project_root="/home/user/app")
+        == f"{Path(stdlib).name}/json/__init__.py"
+    )
+    assert normalize_frame_path("<frozen importlib._bootstrap>") == "<frozen importlib._bootstrap>"
+
+
+def test_resolve_project_root_detects_git_root(tmp_path: Path, monkeypatch):
+    repo_root = tmp_path / "repo"
+    nested = repo_root / "services" / "api"
+    nested.mkdir(parents=True)
+    (repo_root / ".git").mkdir()
+
+    monkeypatch.chdir(nested)
+    assert resolve_project_root() == str(repo_root)
+
+    explicit = tmp_path / "custom"
+    assert resolve_project_root(str(explicit)) == str(explicit)
+
+
+def test_extract_stack_frames_uses_relative_path(tmp_path: Path):
+    def boom():
+        raise ValueError("boom")
+
+    try:
+        boom()
+    except ValueError as exc:
+        frames = extract_stack_frames(exc)
+
+    assert not frames[-1]["file"].startswith("/")
+    assert frames[-1]["file"].endswith("tests/unit/test_event.py")

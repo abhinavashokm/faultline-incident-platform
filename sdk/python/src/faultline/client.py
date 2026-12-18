@@ -60,6 +60,7 @@ class Client:
                 user_hash=user_hash,
                 context=scrubbed_context,
                 level=level,  # type: ignore[arg-type]
+                project_root=self.config.project_root,
             )
 
             # Scrub any other sensitive keys in top-level event if present
@@ -101,6 +102,7 @@ class Client:
                 user_hash=user_hash,
                 context=scrubbed_context,
                 level=level,  # type: ignore[arg-type]
+                project_root=self.config.project_root,
             )
 
             enqueued = self.transport.send(event)

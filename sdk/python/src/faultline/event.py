@@ -38,13 +38,14 @@ def build_error_event(
     user_hash: str | None = None,
     context: dict[str, Any] | None = None,
     level: Literal["error", "warning", "fatal"] = "error",
+    project_root: str | None = None,
 ) -> dict[str, Any]:
     """Build a structured error event dict matching the Faultline ingestion schema."""
     event_id = str(uuid.uuid4())
     occurred_at = datetime.now(UTC).isoformat()
     exception_type = truncate_string(type(exc).__name__, 255) or "Exception"
     message = truncate_string(str(exc), 2000)
-    stack_frames = extract_stack_frames(exc)
+    stack_frames = extract_stack_frames(exc, project_root=project_root)
 
     return {
         "event_id": event_id,
@@ -77,6 +78,7 @@ def build_message_event(
     status_code: int | None = None,
     user_hash: str | None = None,
     context: dict[str, Any] | None = None,
+    project_root: str | None = None,
 ) -> dict[str, Any]:
     """Build a custom message event dict matching the Faultline ingestion schema."""
     event_id = str(uuid.uuid4())
@@ -88,7 +90,7 @@ def build_message_event(
         "occurred_at": occurred_at,
         "exception_type": "Message",
         "message": msg_str,
-        "stack_frames": extract_stack_frames(None),
+        "stack_frames": extract_stack_frames(None, project_root=project_root),
         "event_type": "message",
         "level": level if level in ("error", "warning", "fatal") else "warning",
         "service": truncate_string(service, 100) or None,

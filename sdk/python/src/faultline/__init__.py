@@ -29,6 +29,7 @@ def init(
     release: str | None = None,
     environment: str = "production",
     service: str | None = None,
+    project_root: str | None = None,
     install_sys_excepthook: bool = True,
     **kwargs: Any,
 ) -> Client:
@@ -44,6 +45,7 @@ def init(
         release=release,
         environment=environment,
         service=service,
+        project_root=project_root,
         **kwargs,
     )
 

@@ -4,6 +4,7 @@ from typing import Any
 
 from faultline.dsn import Dsn, parse_dsn
 from faultline.event import normalize_environment
+from faultline.stacktrace import resolve_project_root
 
 
 @dataclass
@@ -14,6 +15,7 @@ class Config:
     release: str | None = None
     environment: str = "production"
     service: str | None = None
+    project_root: str | None = None
     max_queue_size: int = 1000
     max_retries: int = 3
     timeout: float = 5.0
@@ -31,6 +33,7 @@ class Config:
         release: str | None = None,
         environment: str = "production",
         service: str | None = None,
+        project_root: str | None = None,
         **kwargs: Any,
     ) -> "Config":
         parsed_dsn = parse_dsn(dsn)
@@ -38,12 +41,14 @@ class Config:
         # If release is not passed, read from APP_RELEASE environment variable
         resolved_release = release or os.environ.get("APP_RELEASE")
         resolved_env = normalize_environment(environment) or "production"
+        resolved_root = resolve_project_root(project_root)
 
         return cls(
             dsn=parsed_dsn,
             release=resolved_release,
             environment=resolved_env,
             service=service,
+            project_root=resolved_root,
             max_queue_size=kwargs.get("max_queue_size", 1000),
             max_retries=kwargs.get("max_retries", 3),
             timeout=kwargs.get("timeout", 5.0),
