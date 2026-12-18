@@ -4,49 +4,10 @@ import { ChevronDown, Loader2, Sparkles } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import type {
-  IncidentInvestigationDetail,
-  InvestigationConfidence,
-  InvestigationStatus,
-} from "@/features/investigations/api";
+import { StatusBadge } from "@/components/ui/status-badge";
+import type { IncidentInvestigationDetail } from "@/features/investigations/api";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-
-function statusBadgeVariant(status: InvestigationStatus) {
-  switch (status) {
-    case "completed":
-      return "success";
-    case "inconclusive":
-      return "warning";
-    case "failed":
-      return "error";
-    case "running":
-    case "pending":
-      return "ai";
-  }
-}
-
-function confidenceBadgeVariant(confidence: InvestigationConfidence) {
-  switch (confidence) {
-    case "high":
-      return "success";
-    case "medium":
-      return "warning";
-    case "low":
-      return "neutral";
-  }
-}
-
-function priorityBadgeVariant(priority: "low" | "medium" | "high" | null) {
-  switch (priority) {
-    case "high":
-      return "error";
-    case "medium":
-      return "warning";
-    default:
-      return "neutral";
-  }
-}
 
 function formatActionType(actionType: string): string {
   return actionType.replace(/_/g, " ");
@@ -120,15 +81,14 @@ export function IncidentInvestigationPanel({
           <h2 id="ai-investigation-heading" className="text-title-md">
             AI Investigation
           </h2>
-          {investigation && (
-            <Badge variant={statusBadgeVariant(investigation.status)}>
-              {investigation.status}
-            </Badge>
-          )}
+          {investigation && <StatusBadge kind="investigation" status={investigation.status} />}
           {investigation?.confidenceLabel && (
-            <Badge variant={confidenceBadgeVariant(investigation.confidenceLabel)} showDot={false}>
-              {investigation.confidenceLabel} confidence
-            </Badge>
+            <StatusBadge
+              kind="confidence"
+              status={investigation.confidenceLabel}
+              label={`${investigation.confidenceLabel} confidence`}
+              showDot={false}
+            />
           )}
         </div>
         {investigation?.completedAt && (
@@ -200,9 +160,7 @@ export function IncidentInvestigationPanel({
                 {investigation.recommendations.map((rec) => (
                   <li key={rec.id} className="rounded-lg border bg-canvas px-3.5 py-2.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant={priorityBadgeVariant(rec.priority)} showDot={false}>
-                        {rec.priority ?? "medium"}
-                      </Badge>
+                      <StatusBadge kind="priority" status={rec.priority ?? "medium"} showDot={false} />
                       <span className="font-mono text-label-sm uppercase text-text-secondary">
                         {formatActionType(rec.actionType)}
                       </span>
@@ -264,9 +222,11 @@ export function IncidentInvestigationPanel({
                             </span>
                           )}
                           {ev.collectionStatus !== "collected" && (
-                            <Badge variant="neutral" showDot={false}>
-                              {ev.collectionStatus}
-                            </Badge>
+                            <StatusBadge
+                              kind="collection"
+                              status={ev.collectionStatus}
+                              showDot={false}
+                            />
                           )}
                         </div>
                       </div>
