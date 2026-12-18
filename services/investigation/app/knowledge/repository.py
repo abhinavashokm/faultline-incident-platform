@@ -33,6 +33,8 @@ class KnowledgeRepository:
         workspace_id: UUID,
         source_type: str,
         source_uri: str,
+        *,
+        project_id: UUID | None = None,
     ) -> KnowledgeDocument | None:
         """Fetch a knowledge document by its tenant-scoped source identity."""
         stmt = select(KnowledgeDocument).where(
@@ -40,6 +42,8 @@ class KnowledgeRepository:
             KnowledgeDocument.source_type == source_type,
             KnowledgeDocument.source_uri == source_uri,
         )
+        if project_id is not None:
+            stmt = stmt.where(KnowledgeDocument.project_id == project_id)
         return await self._session.scalar(stmt)
 
     async def upsert_pending_document(
@@ -81,10 +85,9 @@ class KnowledgeRepository:
                 status="pending",
             )
             .on_conflict_do_update(
-                index_elements=["workspace_id", "source_type", "source_uri"],
+                index_elements=["workspace_id", "project_id", "source_type", "source_uri"],
                 index_where=text("source_uri IS NOT NULL"),
                 set_={
-                    "project_id": project_id,
                     "title": title,
                     "content_hash": content_hash,
                     "status": "pending",

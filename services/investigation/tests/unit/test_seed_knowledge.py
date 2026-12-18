@@ -46,10 +46,13 @@ class _FakeKnowledgeRepository(KnowledgeRepository):
         workspace_id: UUID,
         source_type: str,
         source_uri: str,
+        *,
+        project_id: UUID | None = None,
     ) -> KnowledgeDocument | None:
         for doc in self._store.documents.values():
             if (
                 doc.workspace_id == workspace_id
+                and (project_id is None or doc.project_id == project_id)
                 and doc.source_type == source_type
                 and doc.source_uri == source_uri
             ):

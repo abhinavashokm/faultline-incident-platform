@@ -107,6 +107,7 @@ class KnowledgeIndexerService:
                 if source_uri is not None:
                     existing = await repo.get_document_by_source(
                         workspace_id=workspace_id,
+                        project_id=project_id,
                         source_type=source_type,
                         source_uri=source_uri,
                     )

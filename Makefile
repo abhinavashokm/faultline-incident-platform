@@ -104,7 +104,9 @@ seed-knowledge:
 	test -n "$$PROJECT_ID" || (echo "Error: PROJECT_ID is required" && exit 1); \
 	PYTHON_BIN="$(CURDIR)/.venv/bin/python"; \
 	if [ -x "$(CURDIR)/services/investigation/.venv/bin/python" ]; then PYTHON_BIN="$(CURDIR)/services/investigation/.venv/bin/python"; fi; \
-	cd services/investigation && "$$PYTHON_BIN" scripts/seed_knowledge.py \
+	cd services/investigation && \
+	DB_URL="$${INVESTIGATION_DATABASE_URL:-$$(grep -E '^INVESTIGATION_DATABASE_URL=' .env 2>/dev/null | head -n1 | cut -d= -f2- | sed 's/@postgres:/@localhost:/')}"; \
+	INVESTIGATION_DATABASE_URL="$$DB_URL" "$$PYTHON_BIN" scripts/seed_knowledge.py \
 		--workspace-id "$$WORKSPACE_ID" \
 		--project-id "$$PROJECT_ID" \
 		$(if $(SEED_DIR),--seed-dir "$(SEED_DIR)",)
