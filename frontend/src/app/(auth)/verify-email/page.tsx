@@ -12,6 +12,7 @@ import { useVerifyEmail, useResendOtp } from "@/features/auth/hooks";
 import { AuthErrorAlert } from "@/features/auth/components/auth-error-alert";
 import { useAuth } from "@/features/auth/auth-context";
 import { listProjectsApi } from "@/features/projects/api";
+import { startNavigationProgress } from "@/components/layout/navigation-progress";
 import {
   OTP_CODE_LENGTH,
   OTP_RESEND_COOLDOWN_SECONDS,
@@ -27,11 +28,13 @@ function VerifyEmailContent() {
   const [formError, setFormError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState<number>(OTP_RESEND_COOLDOWN_SECONDS);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const { mutate: verifyOtp, isPending } = useVerifyEmail(emailParam);
   const { mutate: resendOtp, isPending: isResending } = useResendOtp();
+  const isSubmitting = isPending || isRedirecting;
   const { onLoginSuccess } = useAuth();
 
   // Mask email for display
@@ -104,6 +107,7 @@ function VerifyEmailContent() {
   };
 
   const handleVerify = () => {
+    if (isSubmitting) return;
     const code = otp.join("");
     if (code.length !== OTP_CODE_LENGTH) {
       setFormError(`Please enter all ${OTP_CODE_LENGTH} digits of the verification code.`);
@@ -115,9 +119,11 @@ function VerifyEmailContent() {
       { code },
       {
         onSuccess: async (data) => {
+          setIsRedirecting(true);
           onLoginSuccess();
           setSuccessMsg("Email successfully verified! Redirecting...");
           const slug = data.workspace?.slug || "overview";
+          startNavigationProgress();
           try {
             const projects = await listProjectsApi();
             if (!projects || projects.length === 0) {
@@ -130,6 +136,7 @@ function VerifyEmailContent() {
           }
         },
         onError: (err: any) => {
+          setIsRedirecting(false);
           setFormError(
             err.message || "Invalid or expired verification code. Please check and try again.",
           );
@@ -183,40 +190,49 @@ function VerifyEmailContent() {
           </Alert>
         )}
 
-        <div className="flex items-center justify-center gap-2 sm:gap-2.5 my-3 mb-6">
-          {otp.map((digit, idx) => (
-            <input
-              key={idx}
-              ref={(el) => {
-                inputRefs.current[idx] = el;
-              }}
-              type="text"
-              inputMode="numeric"
-              maxLength={1}
-              value={digit}
-              onChange={(e) => handleChange(idx, e.target.value)}
-              onKeyDown={(e) => handleKeyDown(idx, e)}
-              onPaste={handlePaste}
-              disabled={isPending}
-              className="w-11 h-12 sm:w-12 sm:h-12 rounded-md border border-border bg-card text-center font-mono text-[20px] font-semibold text-text-primary shadow-level-1 focus:border-primary focus:ring-2 focus:ring-primary-subdued focus:outline-none transition-all"
-            />
-          ))}
-        </div>
-
-        <Button
-          onClick={handleVerify}
-          className="w-full h-10 gap-2 mb-4"
-          disabled={isPending || otp.join("").length !== OTP_CODE_LENGTH}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleVerify();
+          }}
+          className="w-full flex flex-col items-center"
         >
-          {isPending ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Verifying code...</span>
-            </>
-          ) : (
-            <span>Verify email</span>
-          )}
-        </Button>
+          <div className="flex items-center justify-center gap-2 sm:gap-2.5 my-3 mb-6">
+            {otp.map((digit, idx) => (
+              <input
+                key={idx}
+                ref={(el) => {
+                  inputRefs.current[idx] = el;
+                }}
+                type="text"
+                inputMode="numeric"
+                maxLength={1}
+                value={digit}
+                onChange={(e) => handleChange(idx, e.target.value)}
+                onKeyDown={(e) => handleKeyDown(idx, e)}
+                onPaste={handlePaste}
+                disabled={isSubmitting}
+                className="w-11 h-12 sm:w-12 sm:h-12 rounded-md border border-border bg-card text-center font-mono text-[20px] font-semibold text-text-primary shadow-level-1 focus:border-primary focus:ring-2 focus:ring-primary-subdued focus:outline-none transition-all disabled:opacity-50"
+              />
+            ))}
+          </div>
+
+          <Button
+            type="submit"
+            className="w-full h-10 gap-2 mb-4"
+            loading={isSubmitting}
+            disabled={otp.join("").length !== OTP_CODE_LENGTH}
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Verifying code...</span>
+              </>
+            ) : (
+              <span>Verify email</span>
+            )}
+          </Button>
+        </form>
 
         <div className="flex items-center gap-2 text-body-sm text-text-secondary">
           <span>Didn&apos;t receive the code?</span>

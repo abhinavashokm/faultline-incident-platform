@@ -17,12 +17,14 @@ import { signupSchema, SignupFormData } from "@/features/auth/schemas";
 import { useSignup } from "@/features/auth/hooks";
 import { env } from "@/lib/env";
 import { AuthErrorAlert } from "@/features/auth/components/auth-error-alert";
+import { startNavigationProgress } from "@/components/layout/navigation-progress";
 
 export default function SignupPage() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   const form = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
@@ -36,6 +38,7 @@ export default function SignupPage() {
   });
 
   const { mutate: signup, isPending } = useSignup();
+  const isSubmitting = isPending || isRedirecting;
   const passwordValue = form.watch("password") || "";
 
   // Password criteria indicators
@@ -44,13 +47,17 @@ export default function SignupPage() {
   const hasNumber = /[0-9]/.test(passwordValue);
 
   function onSubmit(values: SignupFormData) {
+    if (isSubmitting) return;
     setFormError(null);
 
     signup(values, {
       onSuccess: () => {
+        setIsRedirecting(true);
+        startNavigationProgress();
         router.push(`/verify-email?email=${encodeURIComponent(values.email)}`);
       },
       onError: (err: any) => {
+        setIsRedirecting(false);
         setFormError(err.message || "Could not complete account creation. Please try again.");
       },
     });
@@ -82,7 +89,7 @@ export default function SignupPage() {
                   <Input
                     placeholder="Elena Vance"
                     autoComplete="name"
-                    disabled={isPending}
+                    disabled={isSubmitting}
                     {...field}
                   />
                 </FormControl>
@@ -104,7 +111,7 @@ export default function SignupPage() {
                     type="email"
                     placeholder="elena@company.com"
                     autoComplete="email"
-                    disabled={isPending}
+                    disabled={isSubmitting}
                     {...field}
                   />
                 </FormControl>
@@ -123,7 +130,7 @@ export default function SignupPage() {
                       type={showPassword ? "text" : "password"}
                       placeholder="••••••••"
                       autoComplete="new-password"
-                      disabled={isPending}
+                      disabled={isSubmitting}
                       className="pr-10"
                       {...field}
                     />
@@ -197,7 +204,7 @@ export default function SignupPage() {
                       type={showConfirmPassword ? "text" : "password"}
                       placeholder="••••••••"
                       autoComplete="new-password"
-                      disabled={isPending}
+                      disabled={isSubmitting}
                       className="pr-10"
                       {...field}
                     />
@@ -219,8 +226,8 @@ export default function SignupPage() {
             )}
           />
 
-          <Button type="submit" className="w-full h-10 gap-2 mt-2" disabled={isPending}>
-            {isPending ? (
+          <Button type="submit" className="w-full h-10 gap-2 mt-2" loading={isSubmitting}>
+            {isSubmitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
                 <span>Creating account...</span>

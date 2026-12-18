@@ -14,6 +14,7 @@ import { Form, FormControl, FormField, FormLabel } from "@/components/ui/form";
 import { createProjectSchema, CreateProjectFormData } from "@/features/projects/schemas";
 import { useCreateProject, useListProjects } from "@/features/projects/hooks";
 import { PLATFORM_REGISTRY } from "@/features/projects/platform-registry";
+import { startNavigationProgress } from "@/components/layout/navigation-progress";
 
 interface ProjectCreateFormProps {
   workspaceSlug: string;
@@ -22,6 +23,7 @@ interface ProjectCreateFormProps {
 export function ProjectCreateForm({ workspaceSlug }: ProjectCreateFormProps) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   const { data: projects, isLoading: isProjectsLoading } = useListProjects();
   const isFirstProject = !isProjectsLoading && Array.isArray(projects) && projects.length === 0;
@@ -41,6 +43,7 @@ export function ProjectCreateForm({ workspaceSlug }: ProjectCreateFormProps) {
   });
 
   const { mutate: createProject, isPending } = useCreateProject();
+  const isSubmitting = isPending || isRedirecting;
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
@@ -54,13 +57,17 @@ export function ProjectCreateForm({ workspaceSlug }: ProjectCreateFormProps) {
   };
 
   function onSubmit(values: CreateProjectFormData) {
+    if (isSubmitting) return;
     setFormError(null);
 
     createProject(values, {
       onSuccess: (newProject) => {
+        setIsRedirecting(true);
+        startNavigationProgress();
         router.push(`/${workspaceSlug}/projects/${newProject.slug}/setup`);
       },
       onError: (err: any) => {
+        setIsRedirecting(false);
         const errorMsg = err.message || "Failed to create project. Please try again.";
 
         if (err.status === 409 || /slug.*already exists/i.test(errorMsg)) {
@@ -108,7 +115,7 @@ export function ProjectCreateForm({ workspaceSlug }: ProjectCreateFormProps) {
                   <FormControl>
                     <Input
                       placeholder="Payments API"
-                      disabled={isPending}
+                      disabled={isSubmitting}
                       {...field}
                       onChange={(e) => {
                         field.onChange(e);
@@ -132,7 +139,7 @@ export function ProjectCreateForm({ workspaceSlug }: ProjectCreateFormProps) {
                   error={fieldState.error?.message}
                 >
                   <FormControl>
-                    <Input placeholder="payments-api" disabled={isPending} {...field} />
+                    <Input placeholder="payments-api" disabled={isSubmitting} {...field} />
                   </FormControl>
                 </Field>
               )}
@@ -148,7 +155,7 @@ export function ProjectCreateForm({ workspaceSlug }: ProjectCreateFormProps) {
                 <FormControl>
                   <Input
                     placeholder="e.g. Payment workflows and webhooks"
-                    disabled={isPending}
+                    disabled={isSubmitting}
                     {...field}
                   />
                 </FormControl>
@@ -193,8 +200,8 @@ export function ProjectCreateForm({ workspaceSlug }: ProjectCreateFormProps) {
 
           {/* Submit CTA */}
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
-            <Button type="submit" className="gap-2 h-10 px-6" disabled={isPending}>
-              {isPending ? (
+            <Button type="submit" className="gap-2 h-10 px-6" loading={isSubmitting}>
+              {isSubmitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
                   <span>Provisioning project...</span>

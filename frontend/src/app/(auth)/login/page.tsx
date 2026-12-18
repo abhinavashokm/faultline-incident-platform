@@ -20,12 +20,14 @@ import { useAuth } from "@/features/auth/auth-context";
 import { listProjectsApi } from "@/features/projects/api";
 import { ApiError } from "@/lib/api-client";
 import { env } from "@/lib/env";
+import { startNavigationProgress } from "@/components/layout/navigation-progress";
 
 export default function LoginPage() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [resetSent, setResetSent] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -37,16 +39,20 @@ export default function LoginPage() {
   });
 
   const { mutate: login, isPending } = useLogin();
+  const isSubmitting = isPending || isRedirecting;
   const { onLoginSuccess } = useAuth();
 
   function onSubmit(values: LoginFormData) {
+    if (isSubmitting) return;
     setFormError(null);
     setResetSent(false);
 
     login(values, {
       onSuccess: async (data) => {
+        setIsRedirecting(true);
         onLoginSuccess();
         const slug = data.workspace?.slug || "overview";
+        startNavigationProgress();
         try {
           const projects = await listProjectsApi();
           if (projects.length === 0) {
@@ -67,6 +73,8 @@ export default function LoginPage() {
             err.details?.detail === "email_not_verified" ||
             err.details?.unverified
           ) {
+            setIsRedirecting(true);
+            startNavigationProgress();
             router.push(`/verify-email?email=${encodeURIComponent(values.email)}`);
             return;
           }
@@ -130,7 +138,7 @@ export default function LoginPage() {
                     type="email"
                     placeholder="name@company.com"
                     autoComplete="email"
-                    disabled={isPending}
+                    disabled={isSubmitting}
                     {...field}
                   />
                 </FormControl>
@@ -149,7 +157,7 @@ export default function LoginPage() {
                       type={showPassword ? "text" : "password"}
                       placeholder="••••••••"
                       autoComplete="current-password"
-                      disabled={isPending}
+                      disabled={isSubmitting}
                       className="pr-10"
                       {...field}
                     />
@@ -186,8 +194,8 @@ export default function LoginPage() {
             </button>
           </div>
 
-          <Button type="submit" className="w-full h-10 gap-2 mt-2" disabled={isPending}>
-            {isPending ? (
+          <Button type="submit" className="w-full h-10 gap-2 mt-2" loading={isSubmitting}>
+            {isSubmitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
                 <span>Signing in...</span>
