@@ -112,6 +112,30 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("alerting_delivery_batch_size", "delivery_batch_size"),
         description="Batch size for delivery outbox worker",
     )
+    delivery_max_attempts: int = Field(
+        default=5,
+        ge=1,
+        validation_alias=AliasChoices("alerting_delivery_max_attempts", "delivery_max_attempts"),
+        description="Maximum total delivery attempts before marking a notification failed",
+    )
+    delivery_backoff_base_seconds: float = Field(
+        default=30.0,
+        ge=0.0,
+        validation_alias=AliasChoices(
+            "alerting_delivery_backoff_base_seconds", "delivery_backoff_base_seconds"
+        ),
+        description=(
+            "Initial exponential backoff delay in seconds for notification delivery retries"
+        ),
+    )
+    delivery_backoff_cap_seconds: float = Field(
+        default=900.0,
+        ge=0.0,
+        validation_alias=AliasChoices(
+            "alerting_delivery_backoff_cap_seconds", "delivery_backoff_cap_seconds"
+        ),
+        description="Maximum backoff delay in seconds for notification delivery retries",
+    )
     kafka_poll_timeout_seconds: float = Field(
         default=1.0,
         validation_alias=AliasChoices(
