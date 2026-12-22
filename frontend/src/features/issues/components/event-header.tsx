@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import { EventDetail } from "../types";
-import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Copy, Check, ChevronLeft, ChevronRight } from "lucide-react";
@@ -113,9 +112,7 @@ export function EventHeader({
             <StatusBadge kind="level" status={event.level} />
           )}
           {event.eventType !== "error" && (
-            <Badge variant="neutral" showDot={false}>
-              {event.eventType}
-            </Badge>
+            <StatusBadge kind="tag" status={event.eventType} showDot={false} />
           )}
           <span className="font-mono text-[12px] text-text-muted">Occurred: {occurredDate}</span>
           <span className="text-text-muted font-mono text-[11px]">(Received: {receivedDate})</span>

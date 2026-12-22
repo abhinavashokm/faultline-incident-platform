@@ -2,7 +2,6 @@
 
 import { ChevronDown, Loader2, Sparkles } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { IncidentInvestigationDetail } from "@/features/investigations/api";
@@ -213,9 +212,7 @@ export function IncidentInvestigationPanel({
                         </div>
                         <div className="flex items-center gap-1.5">
                           {ev.citedByLlm && (
-                            <Badge variant="ai" showDot={false}>
-                              cited
-                            </Badge>
+                            <StatusBadge kind="tag" status="cited" variant="ai" showDot={false} />
                           )}
                           {matchLabel && (
                             <span className="text-label-sm tabular-nums text-text-secondary">

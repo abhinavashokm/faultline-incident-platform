@@ -4,7 +4,7 @@ import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/reac
 import { BookOpen, Loader2, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
 import { useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Input } from "@/components/ui/input";
@@ -24,12 +24,6 @@ import {
 } from "@/features/runbooks/api";
 
 const updatedDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-
-function statusBadgeVariant(status: RunbookSummary["status"]) {
-  if (status === "ready") return "success";
-  if (status === "failed") return "error";
-  return "neutral";
-}
 
 function statusLabel(status: RunbookSummary["status"]) {
   if (status === "ready") return "Indexed";
@@ -332,9 +326,11 @@ export default function RunbooksPage({
                           <span className="truncate text-body-sm font-semibold text-text-primary">
                             {item.title}
                           </span>
-                          <Badge variant={statusBadgeVariant(item.status)}>
-                            {statusLabel(item.status)}
-                          </Badge>
+                          <StatusBadge
+                            kind="knowledge"
+                            status={item.status}
+                            label={statusLabel(item.status)}
+                          />
                         </div>
                         <p className="mt-1 truncate text-label-sm text-text-secondary">
                           Updated {updatedDate.format(new Date(item.updatedAt))}
@@ -397,9 +393,11 @@ export default function RunbooksPage({
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="text-title-md break-words">{detail.data.title}</h2>
-                        <Badge variant={statusBadgeVariant(detail.data.status)}>
-                          {statusLabel(detail.data.status)}
-                        </Badge>
+                        <StatusBadge
+                          kind="knowledge"
+                          status={detail.data.status}
+                          label={statusLabel(detail.data.status)}
+                        />
                       </div>
                       <p className="mt-1 text-label-sm text-text-secondary">
                         Updated {updatedDate.format(new Date(detail.data.updatedAt))}

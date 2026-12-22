@@ -3,7 +3,7 @@
 import { BookOpenCheck, Loader2, Pencil, Plus } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import type { IncidentSolution } from "@/features/investigations/api";
@@ -76,9 +76,11 @@ export function IncidentSolutionPanel({
             AI Knowledge Solution
           </h2>
           {solution && (
-            <Badge variant={solution.status === "ready" ? "success" : "error"}>
-              {solution.status === "ready" ? "Indexed for AI" : `Indexing ${solution.status}`}
-            </Badge>
+            <StatusBadge
+              kind="knowledge"
+              status={solution.status}
+              label={solution.status === "ready" ? "Indexed for AI" : `Indexing ${solution.status}`}
+            />
           )}
         </div>
         <div className="flex items-center gap-3">

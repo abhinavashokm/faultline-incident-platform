@@ -1,5 +1,14 @@
-import { Badge, type BadgeProps } from "@/components/ui/badge";
+import * as React from "react";
 import { cn } from "@/lib/utils";
+
+export type StatusBadgeVariant =
+  | "default"
+  | "error"
+  | "warning"
+  | "success"
+  | "info"
+  | "ai"
+  | "neutral";
 
 export type StatusBadgeKind =
   | "incident"
@@ -9,19 +18,21 @@ export type StatusBadgeKind =
   | "investigation"
   | "confidence"
   | "priority"
-  | "collection";
+  | "collection"
+  | "knowledge"
+  | "http"
+  | "tag";
+
 export type StatusBadgeSize = "sm" | "md";
 
-type BadgeVariant = NonNullable<BadgeProps["variant"]>;
-
-const INCIDENT_STATUS_VARIANTS: Record<string, BadgeVariant> = {
+const INCIDENT_STATUS_VARIANTS: Record<string, StatusBadgeVariant> = {
   open: "warning",
   investigating: "info",
   mitigated: "ai",
   resolved: "success",
 };
 
-const SEVERITY_VARIANTS: Record<string, BadgeVariant> = {
+const SEVERITY_VARIANTS: Record<string, StatusBadgeVariant> = {
   critical: "error",
   high: "warning",
   warning: "warning",
@@ -30,14 +41,14 @@ const SEVERITY_VARIANTS: Record<string, BadgeVariant> = {
   low: "neutral",
 };
 
-const LEVEL_VARIANTS: Record<string, BadgeVariant> = {
+const LEVEL_VARIANTS: Record<string, StatusBadgeVariant> = {
   fatal: "error",
   error: "error",
   warning: "warning",
   info: "info",
 };
 
-const INVESTIGATION_STATUS_VARIANTS: Record<string, BadgeVariant> = {
+const INVESTIGATION_STATUS_VARIANTS: Record<string, StatusBadgeVariant> = {
   completed: "success",
   inconclusive: "warning",
   failed: "error",
@@ -45,22 +56,28 @@ const INVESTIGATION_STATUS_VARIANTS: Record<string, BadgeVariant> = {
   pending: "ai",
 };
 
-const CONFIDENCE_VARIANTS: Record<string, BadgeVariant> = {
+const CONFIDENCE_VARIANTS: Record<string, StatusBadgeVariant> = {
   high: "success",
   medium: "warning",
   low: "neutral",
 };
 
-const PRIORITY_VARIANTS: Record<string, BadgeVariant> = {
+const PRIORITY_VARIANTS: Record<string, StatusBadgeVariant> = {
   high: "error",
   medium: "warning",
   low: "neutral",
 };
 
-const COLLECTION_STATUS_VARIANTS: Record<string, BadgeVariant> = {
+const COLLECTION_STATUS_VARIANTS: Record<string, StatusBadgeVariant> = {
   collected: "success",
   unavailable: "neutral",
   empty: "neutral",
+};
+
+const KNOWLEDGE_STATUS_VARIANTS: Record<string, StatusBadgeVariant> = {
+  ready: "success",
+  pending: "neutral",
+  failed: "error",
 };
 
 const DEFAULT_SR_LABELS: Record<StatusBadgeKind, string> = {
@@ -72,9 +89,12 @@ const DEFAULT_SR_LABELS: Record<StatusBadgeKind, string> = {
   confidence: "Confidence",
   priority: "Priority",
   collection: "Collection status",
+  knowledge: "Indexing status",
+  http: "HTTP status",
+  tag: "",
 };
 
-const SUBTLE_VARIANT_CLASSES: Record<BadgeVariant, string> = {
+const VARIANT_CLASSES: Record<StatusBadgeVariant, string> = {
   default: "bg-canvas text-text-secondary border-border/80",
   error: "bg-error-container/55 text-error border-error/20",
   warning: "bg-warning-container/60 text-warning-foreground border-warning/25",
@@ -84,16 +104,35 @@ const SUBTLE_VARIANT_CLASSES: Record<BadgeVariant, string> = {
   neutral: "bg-muted/70 text-text-secondary border-border/80",
 };
 
+const DOT_COLORS: Record<StatusBadgeVariant, string> = {
+  default: "bg-text-muted",
+  error: "bg-error",
+  warning: "bg-warning",
+  success: "bg-success",
+  info: "bg-info",
+  ai: "bg-ai",
+  neutral: "bg-text-secondary",
+};
+
 const SIZE_CLASSES: Record<StatusBadgeSize, string> = {
   sm: "h-5 px-1.5 gap-1.5 text-[11px] leading-none",
   md: "h-6 px-2 gap-1.5 text-xs leading-none",
 };
 
+function getHttpStatusVariant(status: string): StatusBadgeVariant {
+  const code = Number(status);
+  if (!Number.isFinite(code)) return "neutral";
+  if (code >= 500) return "error";
+  if (code >= 400) return "warning";
+  if (code >= 200 && code < 300) return "success";
+  return "neutral";
+}
+
 export function getStatusBadgeVariant(
   kind: StatusBadgeKind,
   status: string,
   level?: string,
-): BadgeVariant {
+): StatusBadgeVariant {
   switch (kind) {
     case "incident":
       return INCIDENT_STATUS_VARIANTS[status] ?? "neutral";
@@ -114,6 +153,12 @@ export function getStatusBadgeVariant(
       return PRIORITY_VARIANTS[status] ?? "neutral";
     case "collection":
       return COLLECTION_STATUS_VARIANTS[status] ?? "neutral";
+    case "knowledge":
+      return KNOWLEDGE_STATUS_VARIANTS[status] ?? "neutral";
+    case "http":
+      return getHttpStatusVariant(status);
+    case "tag":
+      return "neutral";
   }
 }
 
@@ -123,13 +168,15 @@ function formatStatusText(value: string): string {
   return normalized.charAt(0).toUpperCase() + normalized.slice(1);
 }
 
-export interface StatusBadgeProps extends Omit<BadgeProps, "variant" | "children"> {
+export interface StatusBadgeProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, "children"> {
   kind: StatusBadgeKind;
   status: string;
   level?: string;
   label?: string;
   srLabel?: string;
   size?: StatusBadgeSize;
+  showDot?: boolean;
+  variant?: StatusBadgeVariant;
 }
 
 export function StatusBadge({
@@ -140,27 +187,31 @@ export function StatusBadge({
   srLabel,
   size = "sm",
   showDot = true,
+  variant,
   className,
   ...props
 }: StatusBadgeProps) {
-  const variant = getStatusBadgeVariant(kind, status, level);
+  const resolvedVariant = variant ?? getStatusBadgeVariant(kind, status, level);
   const displayLabel = formatStatusText(label ?? status);
   const resolvedSrLabel = srLabel ?? DEFAULT_SR_LABELS[kind];
 
   return (
-    <Badge
-      variant={variant}
-      showDot={showDot}
+    <span
       className={cn(
-        "rounded-md font-sans font-medium normal-case tracking-normal whitespace-nowrap shrink-0",
+        "inline-flex items-center rounded-md border font-sans font-medium normal-case tracking-normal whitespace-nowrap shrink-0 select-none",
         SIZE_CLASSES[size],
-        SUBTLE_VARIANT_CLASSES[variant],
+        VARIANT_CLASSES[resolvedVariant],
         className,
       )}
       {...props}
     >
-      {resolvedSrLabel ? <span className="sr-only">{resolvedSrLabel}: </span> : null}
-      {displayLabel}
-    </Badge>
+      {showDot && (
+        <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", DOT_COLORS[resolvedVariant])} />
+      )}
+      <span>
+        {resolvedSrLabel ? <span className="sr-only">{resolvedSrLabel}: </span> : null}
+        {displayLabel}
+      </span>
+    </span>
   );
 }

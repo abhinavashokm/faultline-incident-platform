@@ -2,7 +2,6 @@
 
 import React from "react";
 import { EventListItem } from "../types";
-import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { cn } from "@/lib/utils";
 import { formatDateTime, parseUtcDate } from "@/lib/format-date";
@@ -83,9 +82,7 @@ export function EventListItemRow({ event, isSelected, onSelect }: EventListItemR
 
         <div className="flex items-center gap-1.5 shrink-0">
           {event.eventType !== "error" && (
-            <Badge variant="neutral" showDot={false} className="text-[10px] px-1.5 py-0">
-              {event.eventType}
-            </Badge>
+            <StatusBadge kind="tag" status={event.eventType} showDot={false} />
           )}
 
           {(event.level === "warning" || event.level === "fatal") && (

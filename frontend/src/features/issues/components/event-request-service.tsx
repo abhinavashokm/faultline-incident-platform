@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Globe, Server } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 
 interface EventRequestServiceProps {
   httpMethod?: string | null;
@@ -25,13 +25,6 @@ export function EventRequestService({
   if (!hasRequestData && !hasServiceData) {
     return null;
   }
-
-  const getStatusBadgeVariant = (code: number) => {
-    if (code >= 500) return "error";
-    if (code >= 400) return "warning";
-    if (code >= 200 && code < 300) return "success";
-    return "neutral";
-  };
 
   return (
     <div className="rounded-lg border border-border bg-card p-4 shadow-level-1 space-y-3">
@@ -56,13 +49,7 @@ export function EventRequestService({
                 <span className="text-text-primary break-all">{routeTemplate}</span>
               )}
               {statusCode !== null && statusCode !== undefined && (
-                <Badge
-                  variant={getStatusBadgeVariant(statusCode)}
-                  showDot
-                  className="text-label-sm px-1.5 py-0.5"
-                >
-                  {statusCode}
-                </Badge>
+                <StatusBadge kind="http" status={String(statusCode)} />
               )}
             </div>
           </div>

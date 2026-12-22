@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { FolderOpen, Plus, Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -120,15 +120,14 @@ export function ProjectList({ workspaceSlug }: { workspaceSlug: string }) {
                   )}
                 </div>
                 {project.platform && (
-                  <Badge
+                  <StatusBadge
+                    kind="tag"
+                    status={project.platform}
+                    label={PLATFORM_REGISTRY[project.platform]?.label ?? project.platform}
                     variant={project.platform === "fastapi" ? "success" : "default"}
                     showDot={false}
-                    className={`mt-3 max-w-full break-all font-sans normal-case tracking-normal${project.platform === "fastapi" ? " px-1.5 py-0" : ""}`}
-                  >
-                    <span className={project.platform === "fastapi" ? "text-[0.9em]" : undefined}>
-                      {PLATFORM_REGISTRY[project.platform]?.label ?? project.platform}
-                    </span>
-                  </Badge>
+                    className="mt-3 max-w-full break-all"
+                  />
                 )}
                 {project.description && (
                   <p className="mt-3 break-words text-body-sm text-text-secondary">

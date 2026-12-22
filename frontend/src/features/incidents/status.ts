@@ -1,4 +1,4 @@
-import type { BadgeProps } from "@/components/ui/badge";
+import type { StatusBadgeVariant } from "@/components/ui/status-badge";
 
 export type IncidentStatus = "open" | "investigating" | "mitigated" | "resolved";
 
@@ -15,7 +15,7 @@ const transitions: Record<IncidentStatus, StatusTransition> = {
   resolved: { target: "open", label: "Reopen", title: "Reopen incident?" },
 };
 
-const statusStyles: Record<IncidentStatus, BadgeProps["variant"]> = {
+const statusStyles: Record<IncidentStatus, StatusBadgeVariant> = {
   open: "warning",
   investigating: "info",
   mitigated: "ai",
@@ -23,7 +23,7 @@ const statusStyles: Record<IncidentStatus, BadgeProps["variant"]> = {
 };
 
 export function getStatusPresentation(status: string): {
-  variant: BadgeProps["variant"];
+  variant: StatusBadgeVariant;
   transition?: StatusTransition;
 } {
   if (!Object.prototype.hasOwnProperty.call(transitions, status)) return { variant: "neutral" };
