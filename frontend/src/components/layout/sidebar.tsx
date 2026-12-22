@@ -176,7 +176,7 @@ export function Sidebar({
                 href={item.href}
                 onClick={(event) => handleLinkClick(event, item.href)}
                 className={cn(
-                  "group flex items-center gap-3 rounded-md px-2.5 py-2 text-body-sm font-medium transition-colors md:justify-center md:px-0 lg:justify-start lg:px-2.5",
+                  "group flex items-center gap-3 rounded-md px-2.5 py-2 text-base font-medium transition-colors md:justify-center md:px-0 lg:justify-start lg:px-2.5",
                   isActive
                     ? "bg-primary-tint text-primary font-semibold"
                     : "text-text-secondary hover:bg-canvas hover:text-text-primary",
