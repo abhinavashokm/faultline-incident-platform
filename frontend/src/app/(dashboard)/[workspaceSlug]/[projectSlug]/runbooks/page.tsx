@@ -1,14 +1,15 @@
 "use client";
 
+import * as Dialog from "@radix-ui/react-dialog";
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Loader2, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
 import { useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
-import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { toast } from "@/components/ui/use-toast";
 import { useProjectBySlug } from "@/features/projects/hooks";
 import {
@@ -42,11 +43,13 @@ export default function RunbooksPage({
 
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string>();
-  const [mode, setMode] = useState<"idle" | "create" | "edit" | "view">("idle");
+  const [dialogMode, setDialogMode] = useState<"create" | "edit" | null>(null);
+  const [editingId, setEditingId] = useState<string>();
   const [titleInput, setTitleInput] = useState("");
   const [contentInput, setContentInput] = useState("");
   const [sourceUriInput, setSourceUriInput] = useState("");
   const [validationError, setValidationError] = useState<string>();
+  const [isLoadingEditContent, setIsLoadingEditContent] = useState(false);
   const [runbookToDelete, setRunbookToDelete] = useState<RunbookSummary>();
 
   const titleId = useId();
@@ -91,7 +94,8 @@ export default function RunbooksPage({
       queryClient.setQueryData(runbookDetailQueryKey(projectId, saved.documentId), saved);
       void queryClient.invalidateQueries({ queryKey: runbooksQueryKey(projectId), exact: true });
       setSelectedId(saved.documentId);
-      setMode("view");
+      setDialogMode(null);
+      setEditingId(undefined);
       toast({
         title: variables.mode === "create" ? "Runbook added & indexed" : "Runbook updated",
         variant: "success",
@@ -117,7 +121,6 @@ export default function RunbooksPage({
       void queryClient.invalidateQueries({ queryKey: runbooksQueryKey(projectId), exact: true });
       if (selectedId === target.documentId) {
         setSelectedId(undefined);
-        setMode("idle");
       }
       setRunbookToDelete(undefined);
       toast({ title: "Runbook deleted", variant: "success" });
@@ -134,26 +137,23 @@ export default function RunbooksPage({
 
   function openCreate() {
     saveMutation.reset();
-    setSelectedId(undefined);
+    setEditingId(undefined);
     setTitleInput("");
     setContentInput("");
     setSourceUriInput("");
     setValidationError(undefined);
-    setMode("create");
-  }
-
-  function openView(item: RunbookSummary) {
-    saveMutation.reset();
-    setSelectedId(item.documentId);
-    setValidationError(undefined);
-    setMode("view");
+    setDialogMode("create");
   }
 
   async function openEdit(item: RunbookSummary) {
     saveMutation.reset();
+    setEditingId(item.documentId);
     setSelectedId(item.documentId);
+    setTitleInput(item.title);
+    setContentInput("");
+    setSourceUriInput(item.sourceUri ?? "");
     setValidationError(undefined);
-    setMode("edit");
+    setDialogMode("edit");
 
     const cached = projectId
       ? queryClient.getQueryData<RunbookDetail>(runbookDetailQueryKey(projectId, item.documentId))
@@ -166,6 +166,7 @@ export default function RunbooksPage({
     }
 
     if (!projectId) return;
+    setIsLoadingEditContent(true);
     try {
       const loaded = await queryClient.fetchQuery({
         queryKey: runbookDetailQueryKey(projectId, item.documentId),
@@ -175,7 +176,20 @@ export default function RunbooksPage({
       setContentInput(loaded.content);
       setSourceUriInput(loaded.sourceUri ?? "");
     } catch {
+      setDialogMode(null);
+      setEditingId(undefined);
       toast({ title: "Couldn’t load runbook content", variant: "destructive" });
+    } finally {
+      setIsLoadingEditContent(false);
+    }
+  }
+
+  function handleDialogOpenChange(nextOpen: boolean) {
+    if (!nextOpen && !saveMutation.isPending) {
+      setDialogMode(null);
+      setEditingId(undefined);
+      setValidationError(undefined);
+      saveMutation.reset();
     }
   }
 
@@ -189,7 +203,7 @@ export default function RunbooksPage({
       if (!titleInput.trim()) {
         setTitleInput(file.name.replace(/\.(md|markdown|txt)$/i, ""));
       }
-      if (!sourceUriInput.trim() && mode === "create") {
+      if (!sourceUriInput.trim() && dialogMode === "create") {
         setSourceUriInput(`runbooks/${file.name}`);
       }
     };
@@ -212,8 +226,8 @@ export default function RunbooksPage({
     setValidationError(undefined);
     try {
       await saveMutation.mutateAsync({
-        mode: mode === "edit" ? "edit" : "create",
-        documentId: selectedId,
+        mode: dialogMode === "edit" ? "edit" : "create",
+        documentId: editingId,
         title,
         content,
         sourceUri: sourceUriInput.trim() || undefined,
@@ -243,12 +257,7 @@ export default function RunbooksPage({
             Manage markdown runbooks indexed for AI incident investigations.
           </p>
         </div>
-        <Button
-          size="sm"
-          onClick={openCreate}
-          disabled={!projectId}
-          className="gap-2 bg-blue-700 font-semibold text-white hover:bg-blue-800 active:bg-blue-800"
-        >
+        <Button size="sm" onClick={openCreate} disabled={!projectId} className="gap-2">
           <Plus className="h-4 w-4" aria-hidden="true" />
           Add runbook
         </Button>
@@ -309,7 +318,7 @@ export default function RunbooksPage({
             ) : (
               <ul className="divide-y">
                 {filtered.map((item) => {
-                  const isSelected = selectedId === item.documentId && mode !== "create";
+                  const isSelected = selectedId === item.documentId;
                   return (
                     <li
                       key={item.documentId}
@@ -319,8 +328,8 @@ export default function RunbooksPage({
                     >
                       <button
                         type="button"
-                        onClick={() => openView(item)}
-                        className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+                        onClick={() => setSelectedId(item.documentId)}
+                        className="min-w-0 flex-1 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="truncate text-body-sm font-semibold text-text-primary">
@@ -367,7 +376,7 @@ export default function RunbooksPage({
           </section>
 
           <section className="rounded-xl border bg-card p-5 shadow-level-1 lg:col-span-7">
-            {mode === "idle" ? (
+            {!selectedId ? (
               <div className="flex flex-col items-center justify-center py-14 text-center">
                 <BookOpen className="h-8 w-8 text-text-muted" aria-hidden="true" />
                 <p className="mt-3 text-title-sm text-text-primary">
@@ -378,88 +387,105 @@ export default function RunbooksPage({
                   relevant troubleshooting steps.
                 </p>
               </div>
-            ) : mode === "view" ? (
-              detail.isLoading ? (
-                <p role="status" className="text-body-sm text-text-secondary">
-                  Loading runbook…
-                </p>
-              ) : detail.isError || !detail.data ? (
-                <p role="alert" className="text-body-sm text-error">
-                  Couldn’t load this runbook.
-                </p>
-              ) : (
-                <div className="space-y-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-3.5">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-title-md break-words">{detail.data.title}</h2>
-                        <StatusBadge
-                          kind="knowledge"
-                          status={detail.data.status}
-                          label={statusLabel(detail.data.status)}
-                        />
-                      </div>
-                      <p className="mt-1 text-label-sm text-text-secondary">
-                        Updated {updatedDate.format(new Date(detail.data.updatedAt))}
-                        {detail.data.sourceUri ? ` · ${detail.data.sourceUri}` : ""}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="gap-1.5"
-                        onClick={() => void openEdit(detail.data)}
-                      >
-                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                        Edit
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="gap-1.5 text-error hover:text-error"
-                        onClick={() => setRunbookToDelete(detail.data)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        Delete
-                      </Button>
-                    </div>
-                  </div>
-                  <pre className="max-h-[540px] overflow-auto whitespace-pre-wrap break-words rounded-lg border bg-canvas p-4 font-mono text-xs leading-relaxed text-foreground">
-                    {detail.data.content}
-                  </pre>
-                </div>
-              )
+            ) : detail.isLoading ? (
+              <p role="status" className="text-body-sm text-text-secondary">
+                Loading runbook…
+              </p>
+            ) : detail.isError || !detail.data ? (
+              <p role="alert" className="text-body-sm text-error">
+                Couldn’t load this runbook.
+              </p>
             ) : (
-              <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3.5">
-                  <h2 className="text-title-md">
-                    {mode === "create" ? "Add runbook" : "Edit runbook"}
-                  </h2>
-                  <div>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept=".md,.markdown,.txt,text/markdown,text/plain"
-                      onChange={handleFileUpload}
-                      className="hidden"
-                    />
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-3.5">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-title-md break-words">{detail.data.title}</h2>
+                      <StatusBadge
+                        kind="knowledge"
+                        status={detail.data.status}
+                        label={statusLabel(detail.data.status)}
+                      />
+                    </div>
+                    <p className="mt-1 text-label-sm text-text-secondary">
+                      Updated {updatedDate.format(new Date(detail.data.updatedAt))}
+                      {detail.data.sourceUri ? ` · ${detail.data.sourceUri}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
-                      disabled={saveMutation.isPending}
-                      onClick={() => fileInputRef.current?.click()}
                       className="gap-1.5"
+                      onClick={() => void openEdit(detail.data)}
                     >
-                      <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                      Upload .md file
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                      Edit
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5 text-error hover:text-error"
+                      onClick={() => setRunbookToDelete(detail.data)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Delete
                     </Button>
                   </div>
                 </div>
+                <pre className="max-h-[540px] overflow-auto whitespace-pre-wrap break-words rounded-lg border bg-canvas p-4 font-mono text-xs leading-relaxed text-foreground">
+                  {detail.data.content}
+                </pre>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
 
+      <Dialog.Root open={dialogMode !== null} onOpenChange={handleDialogOpenChange}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border bg-card shadow-level-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-6 py-4">
+              <div>
+                <Dialog.Title className="text-headline-sm font-semibold">
+                  {dialogMode === "edit" ? "Edit runbook" : "Add runbook"}
+                </Dialog.Title>
+                <Dialog.Description className="mt-0.5 text-label-sm text-text-secondary">
+                  Chunked and embedded automatically for AI incident investigations.
+                </Dialog.Description>
+              </div>
+              <div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".md,.markdown,.txt,text/markdown,text/plain"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={saveMutation.isPending || isLoadingEditContent}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="gap-1.5"
+                >
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  Upload .md file
+                </Button>
+              </div>
+            </div>
+
+            {isLoadingEditContent ? (
+              <div className="flex items-center gap-2 p-6 text-body-sm text-text-secondary">
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Loading runbook content…
+              </div>
+            ) : (
+              <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4 p-6">
                 <div className="space-y-1.5">
                   <Label htmlFor={titleId}>Title</Label>
                   <Input
@@ -472,7 +498,7 @@ export default function RunbooksPage({
                   />
                 </div>
 
-                {mode === "create" && (
+                {dialogMode === "create" && (
                   <div className="space-y-1.5">
                     <Label htmlFor={sourceUriId}>
                       Source identifier <span className="text-muted-foreground">(optional)</span>
@@ -491,7 +517,7 @@ export default function RunbooksPage({
                   <Label htmlFor={contentId}>Markdown content</Label>
                   <textarea
                     id={contentId}
-                    rows={14}
+                    rows={12}
                     required
                     value={contentInput}
                     onChange={(event) => setContentInput(event.target.value)}
@@ -507,39 +533,34 @@ export default function RunbooksPage({
                   </p>
                 )}
 
-                <div className="flex justify-end gap-2">
+                <div className="flex justify-end gap-2 border-t border-border pt-4">
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     disabled={saveMutation.isPending}
-                    onClick={() => setMode(selectedId ? "view" : "idle")}
+                    onClick={() => handleDialogOpenChange(false)}
                   >
                     Cancel
                   </Button>
-                  <Button
-                    type="submit"
-                    size="sm"
-                    disabled={saveMutation.isPending}
-                    className="gap-1.5"
-                  >
+                  <Button type="submit" size="sm" disabled={saveMutation.isPending} className="gap-1.5">
                     {saveMutation.isPending && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                     )}
                     <span>
                       {saveMutation.isPending
                         ? "Indexing…"
-                        : mode === "create"
-                          ? "Save & index runbook"
-                          : "Update runbook"}
+                        : dialogMode === "edit"
+                          ? "Update runbook"
+                          : "Save & index runbook"}
                     </span>
                   </Button>
                 </div>
               </form>
             )}
-          </section>
-        </div>
-      )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       {runbookToDelete && (
         <ConfirmationDialog
