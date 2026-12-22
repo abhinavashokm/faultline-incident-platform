@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { toast } from "@/components/ui/use-toast";
 import { useProjectBySlug } from "@/features/projects/hooks";
+import { MarkdownPreview } from "@/features/runbooks/components/markdown-preview";
 import {
   createRunbook,
   deleteRunbook,
@@ -49,6 +50,7 @@ export default function RunbooksPage({
   const [contentInput, setContentInput] = useState("");
   const [sourceUriInput, setSourceUriInput] = useState("");
   const [validationError, setValidationError] = useState<string>();
+  const [contentTab, setContentTab] = useState<"write" | "preview">("write");
   const [isLoadingEditContent, setIsLoadingEditContent] = useState(false);
   const [runbookToDelete, setRunbookToDelete] = useState<RunbookSummary>();
 
@@ -142,6 +144,7 @@ export default function RunbooksPage({
     setContentInput("");
     setSourceUriInput("");
     setValidationError(undefined);
+    setContentTab("write");
     setDialogMode("create");
   }
 
@@ -153,6 +156,7 @@ export default function RunbooksPage({
     setContentInput("");
     setSourceUriInput(item.sourceUri ?? "");
     setValidationError(undefined);
+    setContentTab("write");
     setDialogMode("edit");
 
     const cached = projectId
@@ -435,9 +439,9 @@ export default function RunbooksPage({
                     </Button>
                   </div>
                 </div>
-                <pre className="max-h-[540px] overflow-auto whitespace-pre-wrap break-words rounded-lg border bg-canvas p-4 font-mono text-xs leading-relaxed text-foreground">
-                  {detail.data.content}
-                </pre>
+                <div className="max-h-[540px] overflow-auto rounded-lg border bg-canvas p-5">
+                  <MarkdownPreview content={detail.data.content} />
+                </div>
               </div>
             )}
           </section>
@@ -514,17 +518,61 @@ export default function RunbooksPage({
                 )}
 
                 <div className="space-y-1.5">
-                  <Label htmlFor={contentId}>Markdown content</Label>
-                  <textarea
-                    id={contentId}
-                    rows={12}
-                    required
-                    value={contentInput}
-                    onChange={(event) => setContentInput(event.target.value)}
-                    disabled={saveMutation.isPending}
-                    placeholder={`# Runbook Title\n\n## Symptoms\n...\n\n## Diagnosis\n...\n\n## Remediation\n...`}
-                    className="block w-full rounded-control border bg-canvas px-3 py-2 font-mono text-xs leading-relaxed text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor={contentId}>Markdown content</Label>
+                    <div
+                      role="tablist"
+                      aria-label="Content editor mode"
+                      className="inline-flex rounded-md border border-border bg-muted/60 p-0.5 text-label-sm"
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={contentTab === "write"}
+                        onClick={() => setContentTab("write")}
+                        className={`rounded px-2.5 py-1 font-medium transition-colors ${
+                          contentTab === "write"
+                            ? "bg-card text-text-primary shadow-level-1"
+                            : "text-text-secondary hover:text-text-primary"
+                        }`}
+                      >
+                        Write
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={contentTab === "preview"}
+                        onClick={() => setContentTab("preview")}
+                        className={`rounded px-2.5 py-1 font-medium transition-colors ${
+                          contentTab === "preview"
+                            ? "bg-card text-text-primary shadow-level-1"
+                            : "text-text-secondary hover:text-text-primary"
+                        }`}
+                      >
+                        Preview
+                      </button>
+                    </div>
+                  </div>
+                  {contentTab === "write" ? (
+                    <textarea
+                      id={contentId}
+                      rows={12}
+                      required
+                      value={contentInput}
+                      onChange={(event) => setContentInput(event.target.value)}
+                      disabled={saveMutation.isPending}
+                      placeholder={`# Runbook Title\n\n## Symptoms\n...\n\n## Diagnosis\n...\n\n## Remediation\n...`}
+                      className="block w-full rounded-control border bg-canvas px-3 py-2 font-mono text-xs leading-relaxed text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                    />
+                  ) : (
+                    <div className="min-h-[240px] max-h-[340px] overflow-auto rounded-control border bg-canvas p-4">
+                      {contentInput.trim() ? (
+                        <MarkdownPreview content={contentInput} />
+                      ) : (
+                        <p className="text-body-sm text-text-muted">Nothing to preview yet.</p>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {(validationError || saveMutation.error) && (
