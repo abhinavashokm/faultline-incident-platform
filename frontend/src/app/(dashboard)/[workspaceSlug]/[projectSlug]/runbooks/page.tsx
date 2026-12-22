@@ -326,17 +326,24 @@ export default function RunbooksPage({
                   return (
                     <li
                       key={item.documentId}
-                      className={`flex items-start justify-between gap-3 px-4 py-3.5 transition-colors ${
-                        isSelected ? "bg-primary-tint/50" : "hover:bg-canvas/60"
+                      className={`flex items-start justify-between gap-3 border-l-2 px-4 py-3.5 transition-colors ${
+                        isSelected
+                          ? "border-l-primary bg-primary-tint"
+                          : "border-l-transparent hover:bg-canvas/60"
                       }`}
                     >
                       <button
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => setSelectedId(item.documentId)}
                         className="min-w-0 flex-1 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="truncate text-body-sm font-semibold text-text-primary">
+                          <span
+                            className={`truncate text-body-sm font-semibold ${
+                              isSelected ? "text-primary" : "text-text-primary"
+                            }`}
+                          >
                             {item.title}
                           </span>
                           <StatusBadge
