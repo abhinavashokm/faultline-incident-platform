@@ -5,7 +5,12 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from app.core.constants import MAX_DOCUMENT_TITLE_LENGTH, MAX_SOLUTION_TEXT_LENGTH
+from app.core.constants import (
+    MAX_DOCUMENT_TITLE_LENGTH,
+    MAX_RUNBOOK_CONTENT_LENGTH,
+    MAX_RUNBOOK_URI_LENGTH,
+    MAX_SOLUTION_TEXT_LENGTH,
+)
 from app.knowledge.retriever import IncidentIssueSnapshot
 
 
@@ -104,3 +109,60 @@ class IncidentSolutionResponse(BaseModel):
     solution: str
     updated_at: datetime
     created_at: datetime
+
+
+class CreateRunbookRequest(BaseModel):
+    """Request payload to create and index a project runbook."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    title: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=MAX_DOCUMENT_TITLE_LENGTH
+        ),
+    ]
+    content: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=MAX_RUNBOOK_CONTENT_LENGTH
+        ),
+    ]
+    source_uri: str | None = Field(default=None, max_length=MAX_RUNBOOK_URI_LENGTH)
+
+
+class UpdateRunbookRequest(BaseModel):
+    """Request payload to update and re-index a project runbook."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    title: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=MAX_DOCUMENT_TITLE_LENGTH
+        ),
+    ]
+    content: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=MAX_RUNBOOK_CONTENT_LENGTH
+        ),
+    ]
+
+
+class RunbookSummaryResponse(BaseModel):
+    """Summary metadata for a project runbook."""
+
+    document_id: UUID
+    project_id: UUID
+    title: str
+    source_uri: str | None
+    status: str
+    updated_at: datetime
+    created_at: datetime
+
+
+class RunbookDetailResponse(RunbookSummaryResponse):
+    """Full runbook response including markdown content."""
+
+    content: str

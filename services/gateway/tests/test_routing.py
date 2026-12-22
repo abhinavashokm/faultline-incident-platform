@@ -161,3 +161,11 @@ def test_incident_investigation_routes_match_investigation_service() -> None:
     )
     assert latest_inv_route is not None
     assert latest_inv_route.service_name == "investigation"
+
+    runbooks_route = registry.match(f"/api/v1/projects/{project_id}/runbooks")
+    assert runbooks_route is not None
+    assert runbooks_route.service_name == "investigation"
+
+    runbook_detail_route = registry.match(f"/api/v1/projects/{project_id}/runbooks/{incident_id}")
+    assert runbook_detail_route is not None
+    assert runbook_detail_route.service_name == "investigation"

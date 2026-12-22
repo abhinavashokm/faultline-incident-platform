@@ -3,7 +3,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -14,6 +14,8 @@ from app.core.constants import (
     KNOWLEDGE_SOURCE_TYPES,
     MAX_DOCUMENT_TITLE_LENGTH,
     RETRIEVAL_SOURCE_RESOLVED_INCIDENT,
+    RETRIEVAL_SOURCE_RUNBOOK,
+    RUNBOOK_URI_PREFIX,
 )
 from app.core.exceptions import EmbeddingError
 from app.investigations.models import KnowledgeChunk
@@ -44,6 +46,33 @@ class ResolvedIncidentSolution:
     status: str
     root_cause: str | None
     solution: str
+    updated_at: datetime
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class RunbookSummary:
+    """Summary metadata for a project runbook in the AI knowledge base."""
+
+    document_id: UUID
+    project_id: UUID
+    title: str
+    source_uri: str | None
+    status: str
+    updated_at: datetime
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class RunbookDetail:
+    """Full runbook document including raw markdown content."""
+
+    document_id: UUID
+    project_id: UUID
+    title: str
+    source_uri: str | None
+    status: str
+    content: str
     updated_at: datetime
     created_at: datetime
 
@@ -212,7 +241,7 @@ class KnowledgeIndexerService:
                 content=chunk_content,
                 embedding_model=self._embedder.model,
                 embedding=vector,
-                chunk_metadata=metadata,
+                chunk_metadata=metadata if idx == 0 else None,
             )
             for idx, (chunk_content, vector) in enumerate(zip(chunks, vectors, strict=True))
         ]
@@ -338,3 +367,163 @@ class KnowledgeIndexerService:
         if saved is None:
             raise RuntimeError("Indexed resolved incident solution could not be reloaded")
         return saved
+
+    async def list_runbooks(
+        self,
+        *,
+        workspace_id: UUID,
+        project_id: UUID,
+    ) -> list[RunbookSummary]:
+        """List all runbooks for a project within the authenticated workspace."""
+        async with self._session_factory() as session:
+            repo = self._repository_factory(session)
+            documents = await repo.list_documents_by_source_type(
+                workspace_id=workspace_id,
+                project_id=project_id,
+                source_type=RETRIEVAL_SOURCE_RUNBOOK,
+            )
+        return [
+            RunbookSummary(
+                document_id=doc.id,
+                project_id=doc.project_id,
+                title=doc.title,
+                source_uri=doc.source_uri,
+                status=doc.status,
+                updated_at=doc.updated_at,
+                created_at=doc.created_at,
+            )
+            for doc in documents
+        ]
+
+    async def get_runbook(
+        self,
+        *,
+        workspace_id: UUID,
+        project_id: UUID,
+        document_id: UUID,
+    ) -> RunbookDetail | None:
+        """Fetch a single runbook with its content within the authenticated workspace."""
+        async with self._session_factory() as session:
+            repo = self._repository_factory(session)
+            document = await repo.get_document_by_id(
+                workspace_id=workspace_id,
+                project_id=project_id,
+                document_id=document_id,
+                source_type=RETRIEVAL_SOURCE_RUNBOOK,
+            )
+            if document is None:
+                return None
+            chunks = await repo.get_document_chunks(
+                workspace_id=workspace_id,
+                document_id=document.id,
+            )
+
+        first_metadata = chunks[0].chunk_metadata if chunks and chunks[0].chunk_metadata else {}
+        raw_content = first_metadata.get("raw_content")
+        if isinstance(raw_content, str):
+            content = raw_content
+        else:
+            content = "\n\n".join(chunk.content for chunk in chunks)
+
+        return RunbookDetail(
+            document_id=document.id,
+            project_id=document.project_id,
+            title=document.title,
+            source_uri=document.source_uri,
+            status=document.status,
+            content=content,
+            updated_at=document.updated_at,
+            created_at=document.created_at,
+        )
+
+    async def create_runbook(
+        self,
+        *,
+        workspace_id: UUID,
+        project_id: UUID,
+        title: str,
+        content: str,
+        source_uri: str | None = None,
+    ) -> RunbookDetail:
+        """Create and index a new runbook in the AI knowledge base."""
+        normalized_title = title.strip()[:MAX_DOCUMENT_TITLE_LENGTH]
+        normalized_content = content.strip()
+        normalized_uri = (
+            source_uri.strip()
+            if source_uri and source_uri.strip()
+            else f"{RUNBOOK_URI_PREFIX}{uuid4()}"
+        )
+        result = await self.index_document(
+            workspace_id=workspace_id,
+            project_id=project_id,
+            title=normalized_title,
+            source_type=RETRIEVAL_SOURCE_RUNBOOK,
+            source_uri=normalized_uri,
+            content=normalized_content,
+            metadata={"raw_content": normalized_content, "source": "ui"},
+        )
+        saved = await self.get_runbook(
+            workspace_id=workspace_id,
+            project_id=project_id,
+            document_id=result.document_id,
+        )
+        if saved is None:
+            raise RuntimeError("Indexed runbook could not be reloaded")
+        return saved
+
+    async def update_runbook(
+        self,
+        *,
+        workspace_id: UUID,
+        project_id: UUID,
+        document_id: UUID,
+        title: str,
+        content: str,
+    ) -> RunbookDetail | None:
+        """Update and re-index an existing runbook within the authenticated workspace."""
+        async with self._session_factory() as session:
+            repo = self._repository_factory(session)
+            existing = await repo.get_document_by_id(
+                workspace_id=workspace_id,
+                project_id=project_id,
+                document_id=document_id,
+                source_type=RETRIEVAL_SOURCE_RUNBOOK,
+            )
+        if existing is None:
+            return None
+
+        normalized_title = title.strip()[:MAX_DOCUMENT_TITLE_LENGTH]
+        normalized_content = content.strip()
+        source_uri = existing.source_uri or f"{RUNBOOK_URI_PREFIX}{document_id}"
+        result = await self.index_document(
+            workspace_id=workspace_id,
+            project_id=project_id,
+            title=normalized_title,
+            source_type=RETRIEVAL_SOURCE_RUNBOOK,
+            source_uri=source_uri,
+            content=normalized_content,
+            metadata={"raw_content": normalized_content, "source": "ui"},
+        )
+        return await self.get_runbook(
+            workspace_id=workspace_id,
+            project_id=project_id,
+            document_id=result.document_id,
+        )
+
+    async def delete_runbook(
+        self,
+        *,
+        workspace_id: UUID,
+        project_id: UUID,
+        document_id: UUID,
+    ) -> bool:
+        """Delete a runbook and its embedded chunks within the authenticated workspace."""
+        async with self._session_factory() as session:
+            async with session.begin():
+                repo = self._repository_factory(session)
+                return await repo.delete_document(
+                    workspace_id=workspace_id,
+                    project_id=project_id,
+                    document_id=document_id,
+                    source_type=RETRIEVAL_SOURCE_RUNBOOK,
+                )

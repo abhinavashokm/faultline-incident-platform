@@ -8,6 +8,7 @@ import {
   AlertOctagon,
   Gauge,
   Bell,
+  BookOpen,
   Flame,
   X,
   Server,
@@ -100,6 +101,11 @@ export function Sidebar({
       name: "Incidents",
       href: currentProjectSlug ? `${basePrefix}/incidents` : `/${workspaceSlug}/projects`,
       icon: Flame,
+    },
+    {
+      name: "Runbooks",
+      href: currentProjectSlug ? `${basePrefix}/runbooks` : `/${workspaceSlug}/projects`,
+      icon: BookOpen,
     },
   ];
 

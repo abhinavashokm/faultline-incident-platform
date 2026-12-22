@@ -208,5 +208,13 @@ def create_registry_from_settings(settings: Settings) -> RouteRegistry:
                 read_timeout=settings.read_timeout_seconds,
             )
         )
+        routes.append(
+            RouteEntry(
+                path_prefix="/api/v1/projects/{project_id}/runbooks",
+                upstream_base_url=settings.upstream_investigation_url,
+                service_name="investigation",
+                read_timeout=settings.read_timeout_seconds,
+            )
+        )
 
     return RouteRegistry(routes)

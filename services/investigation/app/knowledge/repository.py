@@ -63,6 +63,84 @@ class KnowledgeRepository:
         )
         return await self._session.scalar(stmt)
 
+    async def get_document_by_id(
+        self,
+        *,
+        workspace_id: UUID,
+        project_id: UUID,
+        document_id: UUID,
+        source_type: str,
+    ) -> KnowledgeDocument | None:
+        """Fetch a knowledge document by ID scoped to workspace, project, and source type."""
+        stmt = select(KnowledgeDocument).where(
+            KnowledgeDocument.workspace_id == workspace_id,
+            KnowledgeDocument.project_id == project_id,
+            KnowledgeDocument.id == document_id,
+            KnowledgeDocument.source_type == source_type,
+        )
+        return await self._session.scalar(stmt)
+
+    async def list_documents_by_source_type(
+        self,
+        *,
+        workspace_id: UUID,
+        project_id: UUID,
+        source_type: str,
+    ) -> list[KnowledgeDocument]:
+        """List knowledge documents for a project and source type ordered by most recent update."""
+        stmt = (
+            select(KnowledgeDocument)
+            .where(
+                KnowledgeDocument.workspace_id == workspace_id,
+                KnowledgeDocument.project_id == project_id,
+                KnowledgeDocument.source_type == source_type,
+            )
+            .order_by(KnowledgeDocument.updated_at.desc(), KnowledgeDocument.created_at.desc())
+        )
+        result = await self._session.scalars(stmt)
+        return list(result)
+
+    async def get_document_chunks(
+        self,
+        *,
+        workspace_id: UUID,
+        document_id: UUID,
+    ) -> list[KnowledgeChunk]:
+        """Fetch all chunks for a knowledge document ordered by chunk index."""
+        stmt = (
+            select(KnowledgeChunk)
+            .where(
+                KnowledgeChunk.workspace_id == workspace_id,
+                KnowledgeChunk.document_id == document_id,
+            )
+            .order_by(KnowledgeChunk.chunk_index.asc())
+        )
+        result = await self._session.scalars(stmt)
+        return list(result)
+
+    async def delete_document(
+        self,
+        *,
+        workspace_id: UUID,
+        project_id: UUID,
+        document_id: UUID,
+        source_type: str,
+    ) -> bool:
+        """Delete a tenant-scoped knowledge document (cascades to its chunks)."""
+        stmt = (
+            delete(KnowledgeDocument)
+            .where(
+                KnowledgeDocument.workspace_id == workspace_id,
+                KnowledgeDocument.project_id == project_id,
+                KnowledgeDocument.id == document_id,
+                KnowledgeDocument.source_type == source_type,
+            )
+            .returning(KnowledgeDocument.id)
+        )
+        deleted_id = await self._session.scalar(stmt)
+        await self._session.flush()
+        return deleted_id is not None
+
     async def upsert_pending_document(
         self,
         *,

@@ -7,6 +7,7 @@ from faultline_auth import configure_auth
 
 from app.api.health import router as health_router
 from app.api.investigations import router as investigations_router
+from app.api.runbooks import router as runbooks_router
 from app.core.config import Settings
 from app.core.db import create_engine, create_session_factory
 from app.core.exceptions import (
@@ -86,6 +87,7 @@ def create_app() -> FastAPI:
 
     app.include_router(health_router)
     app.include_router(investigations_router)
+    app.include_router(runbooks_router)
     return app
 
 
