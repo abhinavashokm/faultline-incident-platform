@@ -1,4 +1,6 @@
-from pydantic import AliasChoices, Field
+from uuid import UUID
+
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.constants import (
@@ -164,6 +166,22 @@ class Settings(BaseSettings):
             "worker_stale_timeout_seconds",
         ),
     )
+    # Local development only: optional tenant scope for the MCP server.
+    mcp_workspace_id: UUID | None = Field(
+        default=None,
+        validation_alias=AliasChoices("mcp_workspace_id", "investigation_mcp_workspace_id"),
+    )
+    mcp_project_id: UUID | None = Field(
+        default=None,
+        validation_alias=AliasChoices("mcp_project_id", "investigation_mcp_project_id"),
+    )
+
+    @field_validator("mcp_workspace_id", "mcp_project_id", mode="before")
+    @classmethod
+    def _empty_string_to_none(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
 
 settings = Settings()
