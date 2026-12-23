@@ -158,6 +158,32 @@ class ErrorsRepository:
         res = await self.session.execute(stmt)
         return [dict(row) for row in res.mappings().all()]
 
+    async def list_unresolved_issues_summary(
+        self,
+        workspace_id: UUID,
+        project_id: UUID,
+        limit: int,
+        search: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """List unresolved issue summaries ordered by last_seen_at DESC, id DESC."""
+        stmt = select(
+            Issue.id,
+            Issue.title,
+            Issue.exception_type,
+            Issue.occurrence_count,
+            Issue.last_seen_at,
+        ).where(
+            Issue.workspace_id == workspace_id,
+            Issue.project_id == project_id,
+            Issue.status == "unresolved",
+        )
+        if search:
+            stmt = stmt.where(Issue.title.icontains(search, autoescape=True))
+
+        stmt = stmt.order_by(Issue.last_seen_at.desc(), Issue.id.desc()).limit(limit)
+        res = await self.session.execute(stmt)
+        return [dict(row) for row in res.mappings().all()]
+
     async def get_issue_detail(
         self,
         workspace_id: UUID,

@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 import pytest
 
 from app.core.config import Settings
@@ -105,3 +107,24 @@ def test_evidence_settings_defaults_and_env_override(monkeypatch: pytest.MonkeyP
     assert overridden.evidence_http_timeout_seconds == 8.5
     assert overridden.evidence_http_retries == 2
     assert overridden.evidence_max_issues == 7
+
+
+def test_mcp_settings_optional_and_parse_uuids(monkeypatch: pytest.MonkeyPatch) -> None:
+    defaults = Settings(_env_file=None)
+    assert defaults.mcp_workspace_id is None
+    assert defaults.mcp_project_id is None
+
+    monkeypatch.setenv("MCP_WORKSPACE_ID", "")
+    monkeypatch.setenv("MCP_PROJECT_ID", "   ")
+    empty = Settings(_env_file=None)
+    assert empty.mcp_workspace_id is None
+    assert empty.mcp_project_id is None
+
+    workspace_id = uuid4()
+    project_id = uuid4()
+    monkeypatch.setenv("MCP_WORKSPACE_ID", str(workspace_id))
+    monkeypatch.setenv("MCP_PROJECT_ID", str(project_id))
+
+    configured = Settings(_env_file=None)
+    assert configured.mcp_workspace_id == workspace_id
+    assert configured.mcp_project_id == project_id

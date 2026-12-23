@@ -67,7 +67,9 @@ export default function RunbooksPage({
   const detail = useQuery({
     queryKey: selectedId ? runbookDetailQueryKey(projectId, selectedId) : ["runbook-detail-none"],
     queryFn:
-      projectId && selectedId ? ({ signal }) => getRunbook(projectId, selectedId, signal) : skipToken,
+      projectId && selectedId
+        ? ({ signal }) => getRunbook(projectId, selectedId, signal)
+        : skipToken,
   });
 
   const saveMutation = useMutation({
@@ -299,10 +301,10 @@ export default function RunbooksPage({
         <div className="grid gap-6 lg:grid-cols-12">
           <section
             aria-label="Runbook list"
-            className="rounded-xl border bg-card shadow-level-1 lg:col-span-5"
+            className="flex h-[32rem] flex-col overflow-hidden rounded-xl border bg-card shadow-level-1 lg:col-span-5 lg:h-[calc(100dvh-16rem)] lg:min-h-[420px]"
           >
             {filtered.length === 0 ? (
-              <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+              <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
                 <BookOpen className="h-8 w-8 text-text-muted" aria-hidden="true" />
                 <p className="mt-3 text-title-sm text-text-primary">
                   {items.length === 0 ? "No runbooks yet" : "No matching runbooks"}
@@ -320,23 +322,30 @@ export default function RunbooksPage({
                 )}
               </div>
             ) : (
-              <ul className="divide-y">
+              <ul className="min-h-0 flex-1 divide-y overflow-y-auto">
                 {filtered.map((item) => {
                   const isSelected = selectedId === item.documentId;
                   return (
                     <li
                       key={item.documentId}
-                      className={`flex items-start justify-between gap-3 px-4 py-3.5 transition-colors ${
-                        isSelected ? "bg-primary-tint/50" : "hover:bg-canvas/60"
+                      className={`flex items-start justify-between gap-3 border-l-2 px-4 py-3.5 transition-colors ${
+                        isSelected
+                          ? "border-l-primary bg-primary-tint"
+                          : "border-l-transparent hover:bg-canvas/60"
                       }`}
                     >
                       <button
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => setSelectedId(item.documentId)}
                         className="min-w-0 flex-1 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="truncate text-body-sm font-semibold text-text-primary">
+                          <span
+                            className={`truncate text-body-sm font-semibold ${
+                              isSelected ? "text-primary" : "text-text-primary"
+                            }`}
+                          >
                             {item.title}
                           </span>
                           <StatusBadge
@@ -379,9 +388,9 @@ export default function RunbooksPage({
             )}
           </section>
 
-          <section className="rounded-xl border bg-card p-5 shadow-level-1 lg:col-span-7">
+          <section className="flex h-[32rem] flex-col overflow-hidden rounded-xl border bg-card p-5 shadow-level-1 lg:col-span-7 lg:h-[calc(100dvh-16rem)] lg:min-h-[420px]">
             {!selectedId ? (
-              <div className="flex flex-col items-center justify-center py-14 text-center">
+              <div className="flex flex-1 flex-col items-center justify-center py-14 text-center">
                 <BookOpen className="h-8 w-8 text-text-muted" aria-hidden="true" />
                 <p className="mt-3 text-title-sm text-text-primary">
                   Select a runbook or add a new one
@@ -400,8 +409,8 @@ export default function RunbooksPage({
                 Couldn’t load this runbook.
               </p>
             ) : (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-3.5">
+              <div className="flex min-h-0 flex-1 flex-col gap-4">
+                <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b pb-3.5">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-title-md break-words">{detail.data.title}</h2>
@@ -439,7 +448,7 @@ export default function RunbooksPage({
                     </Button>
                   </div>
                 </div>
-                <div className="max-h-[540px] overflow-auto rounded-lg border bg-canvas p-5">
+                <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border bg-canvas p-5">
                   <MarkdownPreview content={detail.data.content} />
                 </div>
               </div>
@@ -591,7 +600,12 @@ export default function RunbooksPage({
                   >
                     Cancel
                   </Button>
-                  <Button type="submit" size="sm" disabled={saveMutation.isPending} className="gap-1.5">
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={saveMutation.isPending}
+                    className="gap-1.5"
+                  >
                     {saveMutation.isPending && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                     )}

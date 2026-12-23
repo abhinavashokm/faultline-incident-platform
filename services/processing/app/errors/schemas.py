@@ -155,6 +155,20 @@ class IssueDetail(IssueListItem):
         return _serialize_utc(v)
 
 
+class InternalIssueSummary(BaseModel):
+    id: UUID
+    title: str
+    exception_type: str | None = None
+    occurrence_count: int
+    last_seen_at: datetime
+
+    model_config = ConfigDict(extra="ignore", from_attributes=True)
+
+    @field_serializer("last_seen_at")
+    def serialize_last_seen_at(self, v: datetime) -> str | None:
+        return _serialize_utc(v)
+
+
 class EventListItem(BaseModel):
     id: UUID
     issue_id: UUID
