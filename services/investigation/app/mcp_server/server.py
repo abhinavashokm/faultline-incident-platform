@@ -4,8 +4,14 @@ import logging
 from typing import Any
 from uuid import UUID
 
-from app.clients.processing import ProcessingClient, ProcessingClientProtocol
+from app.clients.processing import ProcessingClient, ProcessingMcpClientProtocol
 from app.core.config import Settings, settings
+from app.core.constants import (
+    DEFAULT_MCP_LIST_ISSUES_LIMIT,
+    MAX_ISSUE_SEARCH_LENGTH,
+    MAX_MCP_LIST_ISSUES_LIMIT,
+    MIN_MCP_LIST_ISSUES_LIMIT,
+)
 from app.core.logging import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -32,7 +38,7 @@ def _format_unavailable_error(reason: str | None) -> str:
 
 async def fetch_issue_details(
     *,
-    client: ProcessingClientProtocol,
+    client: ProcessingMcpClientProtocol,
     workspace_id: UUID | None,
     project_id: UUID | None,
     issue_id: UUID,
@@ -72,17 +78,86 @@ async def fetch_issue_details(
     return {"error": _format_unavailable_error(result.reason)}
 
 
+async def fetch_issues_list(
+    *,
+    client: ProcessingMcpClientProtocol,
+    workspace_id: UUID | None,
+    project_id: UUID | None,
+    search: str | None = None,
+    limit: int = DEFAULT_MCP_LIST_ISSUES_LIMIT,
+) -> dict[str, Any]:
+    """Fetch unresolved issue summaries from Processing within the configured tenant scope."""
+    if workspace_id is None or project_id is None:
+        logger.warning(
+            "MCP list_issues called without MCP_WORKSPACE_ID/MCP_PROJECT_ID configured",
+        )
+        return {"error": "MCP_WORKSPACE_ID and MCP_PROJECT_ID must be configured"}
+
+    if limit < MIN_MCP_LIST_ISSUES_LIMIT or limit > MAX_MCP_LIST_ISSUES_LIMIT:
+        return {
+            "error": (
+                f"limit must be between {MIN_MCP_LIST_ISSUES_LIMIT} and {MAX_MCP_LIST_ISSUES_LIMIT}"
+            ),
+        }
+
+    normalized_search = search.strip() if search is not None else None
+    if normalized_search and len(normalized_search) > MAX_ISSUE_SEARCH_LENGTH:
+        return {"error": f"search must be at most {MAX_ISSUE_SEARCH_LENGTH} characters"}
+
+    try:
+        result = await client.list_issues(
+            workspace_id=workspace_id,
+            project_id=project_id,
+            search=normalized_search or None,
+            limit=limit,
+        )
+    except Exception as exc:
+        logger.warning(
+            "MCP list_issues failed unexpectedly (error=%s)",
+            type(exc).__name__,
+        )
+        return {"error": "Processing service unavailable"}
+
+    if result.status == "success" and result.issues is not None:
+        return {"issues": [issue.model_dump(mode="json") for issue in result.issues]}
+
+    logger.warning(
+        "MCP list_issues unavailable (reason=%s)",
+        result.reason,
+    )
+    return {"error": _format_unavailable_error(result.reason)}
+
+
 def create_mcp_server(
     *,
     config: Settings | None = None,
-    processing_client: ProcessingClientProtocol | None = None,
+    processing_client: ProcessingMcpClientProtocol | None = None,
 ) -> Any:
-    """Create and configure the FastMCP server with the get_issue_details tool."""
+    """Create and configure the FastMCP server with investigation tools."""
     from mcp.server.fastmcp import FastMCP
 
     cfg = config or settings
     client = processing_client or build_processing_client(cfg)
     mcp = FastMCP(MCP_SERVER_NAME)
+
+    @mcp.tool(
+        description=(
+            "List unresolved issues for the configured local-dev workspace and project. "
+            "Use this to find an issue ID before calling get_issue_details."
+        ),
+    )
+    async def list_issues(
+        search: str | None = None,
+        limit: int = DEFAULT_MCP_LIST_ISSUES_LIMIT,
+    ) -> dict[str, Any]:
+        """List unresolved issues. Use this to find an issue ID before calling get_issue_details."""
+        return await fetch_issues_list(
+            client=client,
+            workspace_id=cfg.mcp_workspace_id,
+            project_id=cfg.mcp_project_id,
+            search=search,
+            limit=limit,
+        )
 
     @mcp.tool(
         description=(

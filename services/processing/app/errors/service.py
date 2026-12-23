@@ -41,6 +41,7 @@ from app.errors.schemas import (
     EventDetail,
     EventEnvelope,
     EventListItem,
+    InternalIssueSummary,
     IssueDetail,
     IssueListItem,
     PaginatedResponse,
@@ -300,6 +301,22 @@ class ErrorsHttpService:
                 next_cursor=next_cursor,
             ),
         )
+
+    async def list_unresolved_issues_summary(
+        self,
+        workspace_id: UUID,
+        project_id: UUID,
+        limit: int,
+        search: str | None = None,
+    ) -> list[InternalIssueSummary]:
+        normalized_search = search.strip() if search else None
+        rows = await self.repo.list_unresolved_issues_summary(
+            workspace_id=workspace_id,
+            project_id=project_id,
+            limit=limit,
+            search=normalized_search or None,
+        )
+        return [InternalIssueSummary.model_validate(r) for r in rows]
 
     async def get_issue_detail(
         self,
