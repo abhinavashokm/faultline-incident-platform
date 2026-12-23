@@ -2,13 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export type StatusBadgeVariant =
-  | "default"
-  | "error"
-  | "warning"
-  | "success"
-  | "info"
-  | "ai"
-  | "neutral";
+  "default" | "error" | "warning" | "success" | "info" | "ai" | "neutral";
 
 export type StatusBadgeKind =
   | "incident"

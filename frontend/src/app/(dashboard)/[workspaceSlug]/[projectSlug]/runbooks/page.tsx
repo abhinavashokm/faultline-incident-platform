@@ -67,7 +67,9 @@ export default function RunbooksPage({
   const detail = useQuery({
     queryKey: selectedId ? runbookDetailQueryKey(projectId, selectedId) : ["runbook-detail-none"],
     queryFn:
-      projectId && selectedId ? ({ signal }) => getRunbook(projectId, selectedId, signal) : skipToken,
+      projectId && selectedId
+        ? ({ signal }) => getRunbook(projectId, selectedId, signal)
+        : skipToken,
   });
 
   const saveMutation = useMutation({
@@ -598,7 +600,12 @@ export default function RunbooksPage({
                   >
                     Cancel
                   </Button>
-                  <Button type="submit" size="sm" disabled={saveMutation.isPending} className="gap-1.5">
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={saveMutation.isPending}
+                    className="gap-1.5"
+                  >
                     {saveMutation.isPending && (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                     )}
