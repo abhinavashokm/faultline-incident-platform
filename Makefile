@@ -1,4 +1,4 @@
-.PHONY: up down up-dev down-dev logs ps rebuild migrate psql test reset-db setup-dev lint typecheck lint-web format-web typecheck-web seed-knowledge
+.PHONY: up down up-dev down-dev logs ps rebuild migrate psql test reset-db setup-dev lint typecheck lint-web format-web typecheck-web seed-knowledge mcp-inspector
 
 COMPOSE = docker compose
 COMPOSE_DEV = $(COMPOSE) -f docker-compose.yml -f docker-compose.dev.yml
@@ -110,3 +110,7 @@ seed-knowledge:
 		--workspace-id "$$WORKSPACE_ID" \
 		--project-id "$$PROJECT_ID" \
 		$(if $(SEED_DIR),--seed-dir "$(SEED_DIR)",)
+
+## Open MCP Inspector connected to the investigation container over stdio
+mcp-inspector:
+	npx @modelcontextprotocol/inspector $(COMPOSE) exec -T investigation python -m app.mcp_server.server
