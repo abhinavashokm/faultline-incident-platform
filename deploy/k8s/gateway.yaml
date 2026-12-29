@@ -12,7 +12,8 @@ data:
   GATEWAY_UPSTREAM_INVESTIGATION_URL: http://investigation:8005
   GATEWAY_ENABLE_INCIDENT: "true"
   GATEWAY_ENABLE_INVESTIGATION: "true"
-  GATEWAY_RATE_LIMIT_STRATEGY: memory   # until Redis is in the cluster
+  GATEWAY_RATE_LIMIT_STRATEGY: "auto"
+  GATEWAY_REDIS_URL: redis://redis:6379/0
 ---
 apiVersion: apps/v1
 kind: Deployment
