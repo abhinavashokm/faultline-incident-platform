@@ -12,7 +12,7 @@ Run the full Faultline backend on a local k3d cluster (`faultline`) in namespace
   - `services/processing/.env`
   - `services/alerting/.env`
   - `services/investigation/.env`
-  - (`incident` uses explicit env vars in `incident.yaml` and needs no `.env` file)
+  - (`incident` uses explicit env vars in `services/incident.yaml` and needs no `.env` file)
 - RSA JWT key pair in `services/control-plane/keys/` (`private.pem`, `public.pem`)
 - Matching internal service secrets:
   - `control-plane` `CONTROL_PLANE_INTERNAL_SERVICE_SECRET` == `ingestion` `CONTROL_PLANE_SERVICE_TOKEN`
@@ -84,16 +84,18 @@ k3d image import -c faultline \
 
 ## 4. Deploy infrastructure and Jobs
 
+Apply infrastructure first and wait until all StatefulSets and Deployments are ready before creating the Jobs:
+
 ```bash
-kubectl apply -f deploy/k8s/postgres.yaml
-kubectl apply -f deploy/k8s/redis.yaml
-kubectl apply -f deploy/k8s/kafka.yaml
-kubectl apply -f deploy/k8s/mailpit.yaml
+kubectl apply -f deploy/k8s/infra/postgres.yaml
+kubectl apply -f deploy/k8s/infra/redis.yaml
+kubectl apply -f deploy/k8s/infra/kafka.yaml
+kubectl apply -f deploy/k8s/infra/mailpit.yaml
 
 kubectl -n faultline rollout status sts/postgres sts/kafka deploy/redis deploy/mailpit --timeout=180s
 
-kubectl apply -f deploy/k8s/kafka-topics-job.yaml
-kubectl apply -f deploy/k8s/migrate-job.yaml
+kubectl apply -f deploy/k8s/jobs/kafka-topics-job.yaml
+kubectl apply -f deploy/k8s/jobs/migrate-job.yaml
 
 kubectl -n faultline wait --for=condition=complete job/kafka-topics --timeout=120s
 kubectl -n faultline wait --for=condition=complete job/faultline-migrate --timeout=120s
@@ -101,14 +103,16 @@ kubectl -n faultline wait --for=condition=complete job/faultline-migrate --timeo
 
 ## 5. Deploy application services
 
+Only apply services after `job/kafka-topics` and `job/faultline-migrate` have completed:
+
 ```bash
-kubectl apply -f deploy/k8s/control-plane.yaml
-kubectl apply -f deploy/k8s/ingestion.yaml
-kubectl apply -f deploy/k8s/processing.yaml
-kubectl apply -f deploy/k8s/alerting.yaml
-kubectl apply -f deploy/k8s/incident.yaml
-kubectl apply -f deploy/k8s/investigation.yaml
-kubectl apply -f deploy/k8s/gateway.yaml
+kubectl apply -f deploy/k8s/services/control-plane.yaml
+kubectl apply -f deploy/k8s/services/ingestion.yaml
+kubectl apply -f deploy/k8s/services/processing.yaml
+kubectl apply -f deploy/k8s/services/alerting.yaml
+kubectl apply -f deploy/k8s/services/incident.yaml
+kubectl apply -f deploy/k8s/services/investigation.yaml
+kubectl apply -f deploy/k8s/services/gateway.yaml
 ```
 
 Wait for all deployments:
@@ -121,13 +125,13 @@ kubectl -n faultline get pods -o wide
 
 | Manifest | Deployments | Service (Port) | Role / Notes |
 | --- | --- | --- | --- |
-| `control-plane.yaml` | `control-plane` | `control-plane:8000` | Mounts `control-plane-jwt-keys`; DSN host `localhost:8080` |
-| `ingestion.yaml` | `ingestion` | `ingestion:8001` | Readiness `/readyz` (Kafka + Redis), liveness `/healthz` |
-| `processing.yaml` | `processing-api`, `processing-worker-errors`, `processing-worker-perf` | `processing-api:8002` | Workers set `ROLE=errors` / `ROLE=perf`; API ignores `ROLE` |
-| `alerting.yaml` | `alerting`, `alerting-worker-alerts`, `alerting-worker-delivery` | `alerting:8003` | Workers set `ROLE=alerts` / `ROLE=delivery`; API ignores `ROLE` |
-| `incident.yaml` | `incident` | `incident:8004` | No `.env` file needed; explicit env only |
-| `investigation.yaml` | `investigation` | `investigation:8005` | In-process worker enabled (`INVESTIGATION_WORKER_ENABLED=true` default); readiness `/readyz` |
-| `gateway.yaml` | `gateway` | `gateway:8000` + Ingress `/` | Redis rate limiting (`redis://redis:6379/0`) |
+| `services/control-plane.yaml` | `control-plane` | `control-plane:8000` | Mounts `control-plane-jwt-keys`; DSN host `localhost:8080` |
+| `services/ingestion.yaml` | `ingestion` | `ingestion:8001` | Readiness `/readyz` (Kafka + Redis), liveness `/healthz` |
+| `services/processing.yaml` | `processing-api`, `processing-worker-errors`, `processing-worker-perf` | `processing-api:8002` | Workers set `ROLE=errors` / `ROLE=perf`; API ignores `ROLE` |
+| `services/alerting.yaml` | `alerting`, `alerting-worker-alerts`, `alerting-worker-delivery` | `alerting:8003` | Workers set `ROLE=alerts` / `ROLE=delivery`; API ignores `ROLE` |
+| `services/incident.yaml` | `incident` | `incident:8004` | No `.env` file needed; explicit env only |
+| `services/investigation.yaml` | `investigation` | `investigation:8005` | In-process worker enabled (`INVESTIGATION_WORKER_ENABLED=true` default); readiness `/readyz` |
+| `services/gateway.yaml` | `gateway` | `gateway:8000` + Ingress `/` | Redis rate limiting (`redis://redis:6379/0`) |
 
 All pods set `enableServiceLinks: false` to prevent Kubernetes from injecting `<SERVICE>_PORT_*` env vars that collide with `pydantic-settings`.
 
