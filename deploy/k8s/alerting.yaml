@@ -1,0 +1,174 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: alerting
+  namespace: faultline
+spec:
+  selector:
+    app: alerting
+  ports:
+    - port: 8003
+      targetPort: 8003
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alerting
+  namespace: faultline
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: alerting
+  template:
+    metadata:
+      labels:
+        app: alerting
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: alerting
+          image: faultline-alerting:dev
+          imagePullPolicy: IfNotPresent
+          args: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8003"]
+          ports:
+            - containerPort: 8003
+          envFrom:
+            - secretRef:
+                name: alerting-env
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+            - name: ALERTING_DATABASE_URL
+              value: postgresql+asyncpg://faultline:$(POSTGRES_PASSWORD)@postgres:5432/alerting
+            - name: ALERTING_CONTROL_PLANE_URL
+              value: http://control-plane:8000
+            - name: ALERTING_KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+            - name: ALERTING_SMTP_HOST
+              value: mailpit
+            - name: ALERTING_SMTP_PORT
+              value: "1025"
+            - name: ALERTING_FRONTEND_BASE_URL
+              value: http://localhost:3000
+            - name: AUTH_PROVIDER
+              value: jwks
+            - name: AUTH_JWKS_URL
+              value: http://control-plane:8000/.well-known/jwks.json
+            - name: AUTH_ISSUER
+              value: faultline-control-plane
+            - name: AUTH_AUDIENCE
+              value: faultline
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8003
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8003
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alerting-worker-alerts
+  namespace: faultline
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: alerting-worker-alerts
+  template:
+    metadata:
+      labels:
+        app: alerting-worker-alerts
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: alerting-worker-alerts
+          image: faultline-alerting:dev
+          imagePullPolicy: IfNotPresent
+          args: ["python", "-m", "app.worker_main"]
+          envFrom:
+            - secretRef:
+                name: alerting-env
+          env:
+            - name: ROLE
+              value: alerts
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+            - name: ALERTING_DATABASE_URL
+              value: postgresql+asyncpg://faultline:$(POSTGRES_PASSWORD)@postgres:5432/alerting
+            - name: ALERTING_KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alerting-worker-delivery
+  namespace: faultline
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: alerting-worker-delivery
+  template:
+    metadata:
+      labels:
+        app: alerting-worker-delivery
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: alerting-worker-delivery
+          image: faultline-alerting:dev
+          imagePullPolicy: IfNotPresent
+          args: ["python", "-m", "app.worker_main"]
+          envFrom:
+            - secretRef:
+                name: alerting-env
+          env:
+            - name: ROLE
+              value: delivery
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+            - name: ALERTING_DATABASE_URL
+              value: postgresql+asyncpg://faultline:$(POSTGRES_PASSWORD)@postgres:5432/alerting
+            - name: ALERTING_KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+            - name: ALERTING_SMTP_HOST
+              value: mailpit
+            - name: ALERTING_SMTP_PORT
+              value: "1025"
+            - name: ALERTING_FRONTEND_BASE_URL
+              value: http://localhost:3000
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
