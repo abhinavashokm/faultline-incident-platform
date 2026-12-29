@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: control-plane
+  namespace: faultline
+spec:
+  selector:
+    app: control-plane
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: control-plane
+  namespace: faultline
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: control-plane
+  template:
+    metadata:
+      labels:
+        app: control-plane
+    spec:
+      # Stops k8s injecting CONTROL_PLANE_* variables that clash with app settings
+      enableServiceLinks: false
+      containers:
+        - name: control-plane
+          image: faultline-control-plane:dev
+          imagePullPolicy: IfNotPresent
+          args: ["uvicorn", "app.api_main:app", "--host", "0.0.0.0", "--port", "8000"]
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: control-plane-env
+          # These override anything with the same name from the .env Secret
+          env:
+            # Must stay above the URL that references it
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+            - name: CONTROL_PLANE_DATABASE_URL
+              value: postgresql+asyncpg://faultline:$(POSTGRES_PASSWORD)@postgres:5432/control_plane
+            - name: CONTROL_PLANE_SMTP_HOST
+              value: mailpit
+            - name: CONTROL_PLANE_SMTP_PORT
+              value: "1025"
+            - name: CONTROL_PLANE_DSN_SCHEME
+              value: http
+            - name: CONTROL_PLANE_DSN_HOST
+              value: localhost:8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: jwt-keys
+              mountPath: /app/keys
+              readOnly: true
+      volumes:
+        - name: jwt-keys
+          secret:
+            secretName: control-plane-jwt-keys
