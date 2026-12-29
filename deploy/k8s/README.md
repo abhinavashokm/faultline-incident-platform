@@ -1,10 +1,10 @@
 # Faultline Local k3d Deployment
 
-Run the full Faultline backend on a local k3d cluster (`faultline`) in namespace `faultline`, exposed via the API Gateway on `http://localhost:8080`.
+Run the full Faultline platform (backend services + Next.js frontend) on a local k3d cluster in namespace `faultline`, exposed via the API Gateway and Ingress on `http://localhost:8080` (configurable via `K3D_PORT`).
 
 ## Prerequisites
 
-- Docker, `k3d`, and `kubectl`
+- Docker, `k3d`, `kubectl`, and `openssl`
 - At least 12 GB RAM allocated to the VM/host running k3d
 - Local `.env` files created from each service's `.env.example` (never commit real secrets):
   - `services/control-plane/.env`
@@ -13,113 +13,63 @@ Run the full Faultline backend on a local k3d cluster (`faultline`) in namespace
   - `services/alerting/.env`
   - `services/investigation/.env`
   - (`incident` uses explicit env vars in `services/incident.yaml` and needs no `.env` file)
-- RSA JWT key pair in `services/control-plane/keys/` (`private.pem`, `public.pem`)
 - Matching internal service secrets:
   - `control-plane` `CONTROL_PLANE_INTERNAL_SERVICE_SECRET` == `ingestion` `CONTROL_PLANE_SERVICE_TOKEN`
   - `processing` `INTERNAL_SERVICE_SECRET` == `investigation` `PROCESSING_INTERNAL_SERVICE_SECRET`
-- Valid values set in `services/alerting/.env` (`ALERTING_WEBHOOK_ENCRYPTION_KEY`) and `services/investigation/.env` (`INVESTIGATION_OPENAI_API_KEY` if running LLM/embedding investigations)
+- Valid values set in `services/alerting/.env` (`ALERTING_WEBHOOK_ENCRYPTION_KEY`) and `services/control-plane/.env` (`CONTROL_PLANE_OTP_HMAC_SECRET`). Set `INVESTIGATION_OPENAI_API_KEY` in `services/investigation/.env` if running knowledge seeding or LLM investigations.
+- Optional: root `.env` containing `POSTGRES_USER` and `POSTGRES_PASSWORD`. If omitted when creating a new cluster, `scripts/k8s-up.sh` generates a random password and stores it in `postgres-secret` (never overwriting an existing secret).
+- RSA JWT key pair in `services/control-plane/keys/` (`private.pem`, `public.pem`). `scripts/k8s-up.sh` generates one only if both files are missing.
 
-## 1. Create the cluster and namespace
-
-```bash
-k3d cluster create faultline -p "8080:80@loadbalancer"
-kubectl config use-context k3d-faultline
-kubectl apply -f deploy/k8s/namespace.yaml
-```
-
-## 2. Create Secrets and ConfigMaps (no real values in git)
+## Quick start (one command)
 
 ```bash
-# Postgres credentials
-kubectl -n faultline create secret generic postgres-secret \
-  --from-literal=POSTGRES_USER=faultline \
-  --from-literal=POSTGRES_PASSWORD='<choose-a-password>' \
-  --dry-run=client -o yaml | kubectl apply -f -
-
-# Postgres database init script
-kubectl -n faultline create configmap postgres-init \
-  --from-file=init.sql=deploy/postgres/init.sql \
-  --dry-run=client -o yaml | kubectl apply -f -
-
-# Control Plane JWT keys
-kubectl -n faultline create secret generic control-plane-jwt-keys \
-  --from-file=private.pem=services/control-plane/keys/private.pem \
-  --from-file=public.pem=services/control-plane/keys/public.pem \
-  --dry-run=client -o yaml | kubectl apply -f -
-
-# Service .env Secrets
-for svc in control-plane ingestion processing alerting investigation; do
-  kubectl -n faultline create secret generic "${svc}-env" \
-    --from-env-file="services/${svc}/.env" \
-    --dry-run=client -o yaml | kubectl apply -f -
-done
+make k8s-up
 ```
 
-Explicit `env:` entries in each Deployment override `localhost` addresses with in-cluster Kubernetes Service names and pull the DB password from `postgres-secret`.
-
-## 3. Build and import images
-
-Run all builds from the repository root:
+Custom cluster name and host port:
 
 ```bash
-docker build -t faultline-migrate:dev       -f deploy/migrate/Dockerfile .
-docker build -t faultline/gateway:0.1       -f services/gateway/Dockerfile .
-docker build -t faultline-control-plane:dev -f services/control-plane/Dockerfile .
-docker build -t faultline-ingestion:dev     -f services/ingestion/Dockerfile .
-docker build -t faultline-processing:dev    -f services/processing/Dockerfile .
-docker build -t faultline-alerting:dev      -f services/alerting/Dockerfile .
-docker build -t faultline-incident:dev      -f services/incident/Dockerfile .
-docker build -t faultline-investigation:dev -f services/investigation/Dockerfile .
-
-k3d image import -c faultline \
-  faultline-migrate:dev \
-  faultline/gateway:0.1 \
-  faultline-control-plane:dev \
-  faultline-ingestion:dev \
-  faultline-processing:dev \
-  faultline-alerting:dev \
-  faultline-incident:dev \
-  faultline-investigation:dev
+make k8s-up K3D_CLUSTER=faultline-fresh K3D_PORT=8080
 ```
 
-## 4. Deploy infrastructure and Jobs
-
-Apply infrastructure first and wait until all StatefulSets and Deployments are ready before creating the Jobs:
+Or invoke the script directly:
 
 ```bash
-kubectl apply -f deploy/k8s/infra/postgres.yaml
-kubectl apply -f deploy/k8s/infra/redis.yaml
-kubectl apply -f deploy/k8s/infra/kafka.yaml
-kubectl apply -f deploy/k8s/infra/mailpit.yaml
-
-kubectl -n faultline rollout status sts/postgres sts/kafka deploy/redis deploy/mailpit --timeout=180s
-
-kubectl apply -f deploy/k8s/jobs/kafka-topics-job.yaml
-kubectl apply -f deploy/k8s/jobs/migrate-job.yaml
-
-kubectl -n faultline wait --for=condition=complete job/kafka-topics --timeout=120s
-kubectl -n faultline wait --for=condition=complete job/faultline-migrate --timeout=120s
+CLUSTER_NAME=faultline HOST_PORT=8080 ./scripts/k8s-up.sh
 ```
 
-## 5. Deploy application services
+`scripts/k8s-up.sh` is safe to run more than once:
 
-Only apply services after `job/kafka-topics` and `job/faultline-migrate` have completed:
+1. Checks prerequisites (`docker`, `k3d`, `kubectl`, `openssl`) and validates required `.env` files and matching internal secrets without printing values.
+2. Generates RSA JWT keys in `services/control-plane/keys/` only if missing.
+3. Creates the k3d cluster (or starts it if it already exists).
+4. Creates/applies the `faultline` namespace, Secrets, and `postgres-init` ConfigMap (preserving an existing `postgres-secret`).
+5. Builds and imports all images into k3d, including `faultline/gateway:0.1` and `faultline-frontend:dev` (with `NEXT_PUBLIC_API_URL=http://localhost:${HOST_PORT}`). Set `SKIP_BUILD=1` to skip rebuilds.
+6. Applies infra (`postgres`, `redis`, `kafka`, `mailpit`) and waits for rollouts.
+7. Deletes any previous `kafka-topics` and `faultline-migrate` Jobs, re-applies them, and waits for completion.
+8. Applies all application services (`control-plane`, `ingestion`, `processing`, `alerting`, `incident`, `investigation`, `frontend`, `gateway`) and waits for rollouts.
+
+Tear down the cluster:
 
 ```bash
-kubectl apply -f deploy/k8s/services/control-plane.yaml
-kubectl apply -f deploy/k8s/services/ingestion.yaml
-kubectl apply -f deploy/k8s/services/processing.yaml
-kubectl apply -f deploy/k8s/services/alerting.yaml
-kubectl apply -f deploy/k8s/services/incident.yaml
-kubectl apply -f deploy/k8s/services/investigation.yaml
-kubectl apply -f deploy/k8s/services/gateway.yaml
+make k8s-down
+# or with a custom name:
+make k8s-down K3D_CLUSTER=faultline-fresh
 ```
 
-Wait for all deployments:
+## Seeding the investigation knowledge base
+
+The `faultline-investigation:dev` image includes `/app/scripts/seed_knowledge.py` and `/app/seed_data/knowledge/`. After creating a workspace and project, seed its sample runbooks and resolved incidents:
 
 ```bash
-kubectl -n faultline get pods -o wide
+kubectl --context k3d-faultline -n faultline exec deploy/investigation -- \
+  python3 /app/scripts/seed_knowledge.py \
+  --workspace-id <WORKSPACE_UUID> \
+  --project-id <PROJECT_UUID> \
+  --seed-dir /app/seed_data/knowledge
 ```
+
+> Note: Seeding calls the configured embedding provider (OpenAI `text-embedding-3-small` by default), so `INVESTIGATION_OPENAI_API_KEY` must be configured in `services/investigation/.env`.
 
 ## Service and Worker Topology
 
@@ -130,28 +80,32 @@ kubectl -n faultline get pods -o wide
 | `services/processing.yaml` | `processing-api`, `processing-worker-errors`, `processing-worker-perf` | `processing-api:8002` | Workers set `ROLE=errors` / `ROLE=perf`; API ignores `ROLE` |
 | `services/alerting.yaml` | `alerting`, `alerting-worker-alerts`, `alerting-worker-delivery` | `alerting:8003` | Workers set `ROLE=alerts` / `ROLE=delivery`; API ignores `ROLE` |
 | `services/incident.yaml` | `incident` | `incident:8004` | No `.env` file needed; explicit env only |
-| `services/investigation.yaml` | `investigation` | `investigation:8005` | In-process worker enabled (`INVESTIGATION_WORKER_ENABLED=true` default); readiness `/readyz` |
-| `services/gateway.yaml` | `gateway` | `gateway:8000` + Ingress `/` | Redis rate limiting (`redis://redis:6379/0`) |
+| `services/investigation.yaml` | `investigation` | `investigation:8005` | In-process worker enabled; includes `/app/scripts/seed_knowledge.py` and `/app/seed_data/knowledge/` |
+| `services/frontend.yaml` | `frontend` | `frontend:3000` | Next.js production build served on `/` |
+| `services/gateway.yaml` | `gateway` | `gateway:8000` + Ingress | Routes `/api`, `/health`, `/.well-known` to gateway and `/` to frontend; image `faultline/gateway:0.1` |
 
 All pods set `enableServiceLinks: false` to prevent Kubernetes from injecting `<SERVICE>_PORT_*` env vars that collide with `pydantic-settings`.
 
-## 6. Verify
+## Verify
 
 ```bash
 # Gateway health and upstream checks (control-plane, ingestion, processing)
 curl -sS http://localhost:8080/health
 curl -sS http://localhost:8080/health/upstreams
 
+# Frontend responds on /
+curl -sSI http://localhost:8080/
+
 # Direct health checks for services not included in /health/upstreams
-kubectl -n faultline exec deploy/alerting -- curl -sS http://localhost:8003/health
-kubectl -n faultline exec deploy/incident -- python -c "from urllib.request import urlopen; print(urlopen('http://localhost:8004/health').read().decode())"
-kubectl -n faultline exec deploy/investigation -- python -c "from urllib.request import urlopen; print(urlopen('http://localhost:8005/readyz').read().decode())"
+kubectl --context k3d-faultline -n faultline exec deploy/alerting -- curl -sS http://localhost:8003/health
+kubectl --context k3d-faultline -n faultline exec deploy/incident -- python -c "from urllib.request import urlopen; print(urlopen('http://localhost:8004/health').read().decode())"
+kubectl --context k3d-faultline -n faultline exec deploy/investigation -- python -c "from urllib.request import urlopen; print(urlopen('http://localhost:8005/readyz').read().decode())"
 
 # Kafka consumer groups and lag
-kubectl -n faultline exec kafka-0 -- /opt/kafka/bin/kafka-consumer-groups.sh \
+kubectl --context k3d-faultline -n faultline exec kafka-0 -- /opt/kafka/bin/kafka-consumer-groups.sh \
   --bootstrap-server kafka:9092 --describe --all-groups
 
 # Access Mailpit web UI (in another terminal)
-kubectl -n faultline port-forward svc/mailpit 8025:8025
+kubectl --context k3d-faultline -n faultline port-forward svc/mailpit 8025:8025
 # Open http://localhost:8025
 ```
