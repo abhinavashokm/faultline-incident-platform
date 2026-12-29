@@ -133,6 +133,12 @@ if (( ${#errors[@]} > 0 )); then
   for err in "${errors[@]}"; do
     printf '  - %s\n' "$err" >&2
   done
+  printf '\nHow to generate values:\n' >&2
+  printf '  - Random hex secret (internal secrets & OTP HMAC): openssl rand -hex 32\n' >&2
+  printf '  - Fernet key (ALERTING_WEBHOOK_ENCRYPTION_KEY):    python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"\n' >&2
+  printf '  - Matching pairs must have identical values:\n' >&2
+  printf '      CONTROL_PLANE_INTERNAL_SERVICE_SECRET == CONTROL_PLANE_SERVICE_TOKEN\n' >&2
+  printf '      INTERNAL_SERVICE_SECRET == PROCESSING_INTERNAL_SERVICE_SECRET\n' >&2
   exit 1
 fi
 

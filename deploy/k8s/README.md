@@ -17,6 +17,8 @@ Run the full Faultline platform (backend services + Next.js frontend) on a local
   - `control-plane` `CONTROL_PLANE_INTERNAL_SERVICE_SECRET` == `ingestion` `CONTROL_PLANE_SERVICE_TOKEN`
   - `processing` `INTERNAL_SERVICE_SECRET` == `investigation` `PROCESSING_INTERNAL_SERVICE_SECRET`
 - Valid values set in `services/alerting/.env` (`ALERTING_WEBHOOK_ENCRYPTION_KEY`) and `services/control-plane/.env` (`CONTROL_PLANE_OTP_HMAC_SECRET`). Set `INVESTIGATION_OPENAI_API_KEY` in `services/investigation/.env` if running knowledge seeding or LLM investigations.
+  - Generate hex secrets (`CONTROL_PLANE_INTERNAL_SERVICE_SECRET`, `CONTROL_PLANE_SERVICE_TOKEN`, `CONTROL_PLANE_OTP_HMAC_SECRET`, `INTERNAL_SERVICE_SECRET`, `PROCESSING_INTERNAL_SERVICE_SECRET`): `openssl rand -hex 32`
+  - Generate Fernet key (`ALERTING_WEBHOOK_ENCRYPTION_KEY`): `python3 -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`
 - Optional: root `.env` containing `POSTGRES_USER` and `POSTGRES_PASSWORD`. If omitted when creating a new cluster, `scripts/k8s-up.sh` generates a random password and stores it in `postgres-secret` (never overwriting an existing secret).
 - RSA JWT key pair in `services/control-plane/keys/` (`private.pem`, `public.pem`). `scripts/k8s-up.sh` generates one only if both files are missing.
 
