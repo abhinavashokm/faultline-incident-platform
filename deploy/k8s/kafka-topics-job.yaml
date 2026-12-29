@@ -1,0 +1,27 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kafka-topics
+  namespace: faultline
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      enableServiceLinks: false
+      containers:
+        - name: kafka-topics
+          image: apache/kafka:3.8.0
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -e
+              for topic in issue-events error-events performance-metrics; do
+                for name in "$topic" "$topic-dlq"; do
+                  /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 \
+                    --create --if-not-exists --topic "$name" \
+                    --partitions 4 --replication-factor 1
+                done
+              done
+              /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
