@@ -1,0 +1,78 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: investigation
+  namespace: faultline
+spec:
+  selector:
+    app: investigation
+  ports:
+    - port: 8005
+      targetPort: 8005
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: investigation
+  namespace: faultline
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: investigation
+  template:
+    metadata:
+      labels:
+        app: investigation
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: investigation
+          image: faultline-investigation:dev
+          imagePullPolicy: IfNotPresent
+          args: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8005"]
+          ports:
+            - containerPort: 8005
+          envFrom:
+            - secretRef:
+                name: investigation-env
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+            - name: INVESTIGATION_DATABASE_URL
+              value: postgresql+asyncpg://faultline:$(POSTGRES_PASSWORD)@postgres:5432/investigation
+            - name: INVESTIGATION_DATABASE_SCHEMA
+              value: investigation
+            - name: INVESTIGATION_SERVICE_PORT
+              value: "8005"
+            - name: INVESTIGATION_PROCESSING_URL
+              value: http://processing-api:8002
+            - name: AUTH_PROVIDER
+              value: jwks
+            - name: AUTH_JWKS_URL
+              value: http://control-plane:8000/.well-known/jwks.json
+            - name: AUTH_ISSUER
+              value: faultline-control-plane
+            - name: AUTH_AUDIENCE
+              value: faultline
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8005
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8005
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              memory: 384Mi
