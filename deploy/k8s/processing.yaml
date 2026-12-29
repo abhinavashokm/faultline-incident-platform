@@ -1,0 +1,176 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: processing-api
+  namespace: faultline
+spec:
+  selector:
+    app: processing-api
+  ports:
+    - port: 8002
+      targetPort: 8002
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: processing-api
+  namespace: faultline
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: processing-api
+  template:
+    metadata:
+      labels:
+        app: processing-api
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: processing-api
+          image: faultline-processing:dev
+          imagePullPolicy: IfNotPresent
+          args: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8002"]
+          ports:
+            - containerPort: 8002
+          envFrom:
+            - secretRef:
+                name: processing-env
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+            - name: PROCESSING_DATABASE_URL
+              value: postgresql+asyncpg://faultline:$(POSTGRES_PASSWORD)@postgres:5432/processing
+            - name: PROCESSING_KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+            - name: AUTH_PROVIDER
+              value: jwks
+            - name: AUTH_JWKS_URL
+              value: http://control-plane:8000/.well-known/jwks.json
+            - name: AUTH_ISSUER
+              value: faultline-control-plane
+            - name: AUTH_AUDIENCE
+              value: faultline
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8002
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8002
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: processing-worker-errors
+  namespace: faultline
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: processing-worker-errors
+  template:
+    metadata:
+      labels:
+        app: processing-worker-errors
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: processing-worker-errors
+          image: faultline-processing:dev
+          imagePullPolicy: IfNotPresent
+          args: ["python", "-m", "app.worker_main"]
+          envFrom:
+            - secretRef:
+                name: processing-env
+          env:
+            - name: ROLE
+              value: errors
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+            - name: PROCESSING_DATABASE_URL
+              value: postgresql+asyncpg://faultline:$(POSTGRES_PASSWORD)@postgres:5432/processing
+            - name: PROCESSING_KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+            - name: AUTH_PROVIDER
+              value: jwks
+            - name: AUTH_JWKS_URL
+              value: http://control-plane:8000/.well-known/jwks.json
+            - name: AUTH_ISSUER
+              value: faultline-control-plane
+            - name: AUTH_AUDIENCE
+              value: faultline
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: processing-worker-perf
+  namespace: faultline
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: processing-worker-perf
+  template:
+    metadata:
+      labels:
+        app: processing-worker-perf
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: processing-worker-perf
+          image: faultline-processing:dev
+          imagePullPolicy: IfNotPresent
+          args: ["python", "-m", "app.worker_main"]
+          envFrom:
+            - secretRef:
+                name: processing-env
+          env:
+            - name: ROLE
+              value: perf
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+            - name: PROCESSING_DATABASE_URL
+              value: postgresql+asyncpg://faultline:$(POSTGRES_PASSWORD)@postgres:5432/processing
+            - name: PROCESSING_KAFKA_BOOTSTRAP_SERVERS
+              value: kafka:9092
+            - name: AUTH_PROVIDER
+              value: jwks
+            - name: AUTH_JWKS_URL
+              value: http://control-plane:8000/.well-known/jwks.json
+            - name: AUTH_ISSUER
+              value: faultline-control-plane
+            - name: AUTH_AUDIENCE
+              value: faultline
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
