@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-config
+  namespace: faultline
+data:
+  GATEWAY_UPSTREAM_CONTROL_PLANE_URL: http://control-plane:8000
+  GATEWAY_UPSTREAM_INGESTION_URL: http://ingestion:8001
+  GATEWAY_UPSTREAM_PROCESSING_URL: http://processing-api:8002
+  GATEWAY_UPSTREAM_ALERTING_URL: http://alerting:8003
+  GATEWAY_UPSTREAM_INCIDENT_URL: http://incident:8004
+  GATEWAY_UPSTREAM_INVESTIGATION_URL: http://investigation:8005
+  GATEWAY_ENABLE_INCIDENT: "true"
+  GATEWAY_ENABLE_INVESTIGATION: "true"
+  GATEWAY_RATE_LIMIT_STRATEGY: "auto"
+  GATEWAY_REDIS_URL: redis://redis:6379/0
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: faultline
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: gateway }
+  template:
+    metadata:
+      labels: { app: gateway }
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: gateway
+          image: faultline/gateway:0.1
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef: { name: gateway-config }
+          readinessProbe:
+            httpGet: { path: /health, port: 8000 }
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: faultline
+spec:
+  selector: { app: gateway }
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+# API paths go to the gateway, everything else to the frontend
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gateway
+  namespace: faultline
+spec:
+  rules:
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service: { name: gateway, port: { number: 8000 } }
+          - path: /health
+            pathType: Prefix
+            backend:
+              service: { name: gateway, port: { number: 8000 } }
+          - path: /.well-known
+            pathType: Prefix
+            backend:
+              service: { name: gateway, port: { number: 8000 } }
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: frontend, port: { number: 3000 } }

@@ -1,0 +1,73 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: incident
+  namespace: faultline
+spec:
+  selector:
+    app: incident
+  ports:
+    - port: 8004
+      targetPort: 8004
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: incident
+  namespace: faultline
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: incident
+  template:
+    metadata:
+      labels:
+        app: incident
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: incident
+          image: faultline-incident:dev
+          imagePullPolicy: IfNotPresent
+          args: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8004"]
+          ports:
+            - containerPort: 8004
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+            - name: INCIDENT_DATABASE_URL
+              value: postgresql+asyncpg://faultline:$(POSTGRES_PASSWORD)@postgres:5432/incident
+            - name: INCIDENT_CONTROL_PLANE_URL
+              value: http://control-plane:8000
+            - name: INCIDENT_PROCESSING_URL
+              value: http://processing-api:8002
+            - name: AUTH_PROVIDER
+              value: jwks
+            - name: AUTH_JWKS_URL
+              value: http://control-plane:8000/.well-known/jwks.json
+            - name: AUTH_ISSUER
+              value: faultline-control-plane
+            - name: AUTH_AUDIENCE
+              value: faultline
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8004
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8004
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 256Mi

@@ -1,7 +1,9 @@
-.PHONY: up down up-dev down-dev logs ps rebuild migrate psql test reset-db setup-dev lint typecheck lint-web format-web typecheck-web seed-knowledge mcp-inspector
+.PHONY: up down up-dev down-dev logs ps rebuild migrate psql test reset-db setup-dev lint typecheck lint-web format-web typecheck-web seed-knowledge mcp-inspector k8s-up k8s-down
 
 COMPOSE = docker compose
 COMPOSE_DEV = $(COMPOSE) -f docker-compose.yml -f docker-compose.dev.yml
+K3D_CLUSTER ?= faultline
+K3D_PORT ?= 8080
 
 ## Start all services (uses COMPOSE_PROFILES from .env)
 up:
@@ -114,3 +116,11 @@ seed-knowledge:
 ## Open MCP Inspector connected to the investigation container over stdio
 mcp-inspector:
 	npx @modelcontextprotocol/inspector $(COMPOSE) exec -T investigation python -m app.mcp_server.server
+
+## Create/update local k3d cluster, build/import images, run jobs, and deploy services
+k8s-up:
+	CLUSTER_NAME="$(K3D_CLUSTER)" HOST_PORT="$(K3D_PORT)" ./scripts/k8s-up.sh
+
+## Delete the local k3d cluster (configurable via K3D_CLUSTER=...)
+k8s-down:
+	k3d cluster delete "$(K3D_CLUSTER)"

@@ -1,0 +1,35 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: faultline-migrate
+  namespace: faultline
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: migrate
+          image: faultline-migrate:dev
+          imagePullPolicy: IfNotPresent
+          env:
+            # Must stay above the URLs that reference it
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+            - name: CONTROL_PLANE_DATABASE_URL
+              value: postgresql+asyncpg://faultline:$(POSTGRES_PASSWORD)@postgres:5432/control_plane
+            - name: PROCESSING_DATABASE_URL
+              value: postgresql+asyncpg://faultline:$(POSTGRES_PASSWORD)@postgres:5432/processing
+            - name: ALERTING_DATABASE_URL
+              value: postgresql+asyncpg://faultline:$(POSTGRES_PASSWORD)@postgres:5432/alerting
+            - name: INCIDENT_DATABASE_URL
+              value: postgresql+asyncpg://faultline:$(POSTGRES_PASSWORD)@postgres:5432/incident
+            - name: INVESTIGATION_DATABASE_URL
+              value: postgresql+asyncpg://faultline:$(POSTGRES_PASSWORD)@postgres:5432/investigation
+            # Required setting; a placeholder is fine for migrations only
+            - name: CONTROL_PLANE_INTERNAL_SERVICE_SECRET
+              value: placeholder-migrate-only

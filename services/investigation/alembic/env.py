@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import Mapping
+from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import pool, text
@@ -9,6 +10,9 @@ from sqlalchemy.ext.asyncio import create_async_engine
 import app.investigations.models  # noqa: F401
 from app.core.config import Settings
 from app.core.db import Base
+
+if context.config.config_file_name is not None:
+    fileConfig(context.config.config_file_name)
 
 settings = Settings()
 SCHEMA = settings.database_schema
