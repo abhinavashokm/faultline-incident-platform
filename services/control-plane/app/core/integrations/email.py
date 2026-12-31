@@ -37,11 +37,17 @@ class SMTPEmailSender:
         port: int | None = None,
         from_email: str | None = None,
         timeout: float | None = None,
+        username: str | None = None,
+        password: str | None = None,
+        use_tls: bool | None = None,
     ) -> None:
         self.host = host or settings.smtp_host
         self.port = port or settings.smtp_port
         self.from_email = from_email or settings.smtp_from
         self.timeout = timeout if timeout is not None else settings.smtp_timeout_seconds
+        self.username = username if username is not None else settings.smtp_username
+        self.password = password if password is not None else settings.smtp_password
+        self.use_tls = use_tls if use_tls is not None else settings.smtp_use_tls
 
     async def send_verification_code(
         self,
@@ -66,6 +72,9 @@ class SMTPEmailSender:
                 hostname=self.host,
                 port=self.port,
                 timeout=self.timeout,
+                username=self.username or None,
+                password=self.password or None,
+                start_tls=self.use_tls,
             )
             logger.info("Verification email successfully sent to %s", to_email)
         except Exception as exc:

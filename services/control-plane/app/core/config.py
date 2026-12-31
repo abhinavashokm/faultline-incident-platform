@@ -70,6 +70,21 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("control_plane_smtp_from", "smtp_from"),
         description="From address for outgoing emails",
     )
+    smtp_username: str = Field(
+        default="",
+        validation_alias=AliasChoices("control_plane_smtp_username", "smtp_username"),
+        description="SMTP username (empty for no auth)",
+    )
+    smtp_password: str = Field(
+        default="",
+        validation_alias=AliasChoices("control_plane_smtp_password", "smtp_password"),
+        description="SMTP password",
+    )
+    smtp_use_tls: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("control_plane_smtp_use_tls", "smtp_use_tls"),
+        description="Whether to use STARTTLS for SMTP",
+    )
     otp_hmac_secret: str = Field(
         default="dev-otp-hmac-secret-change-in-prod",
         validation_alias=AliasChoices("control_plane_otp_hmac_secret", "otp_hmac_secret"),
