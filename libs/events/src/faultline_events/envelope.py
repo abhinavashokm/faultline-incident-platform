@@ -51,9 +51,43 @@ class IssueCreatedEvent(BaseModel):
     payload: IssueCreatedPayload = Field(..., description="issue.created payload")
 
 
+class IssueRegressedPayload(BaseModel):
+    """Payload for issue.regressed event (resolved issue reappeared)."""
+
+    issue_id: UUID = Field(..., description="Unique issue identifier")
+    title: str = Field(..., description="Issue title")
+    level: str = Field(..., description="Issue level (error, warning, fatal)")
+    environment: str | None = Field(
+        default=None, description="Environment where the regression occurred"
+    )
+    resolved_in_release: str | None = Field(
+        default=None, description="Release in which the issue was previously marked resolved"
+    )
+    regressed_in_release: str | None = Field(
+        default=None, description="Release in which the issue reappeared"
+    )
+    regressed_at: datetime = Field(..., description="UTC timestamp when the issue reappeared")
+
+
+class IssueRegressedEvent(BaseModel):
+    """Typed event envelope for issue.regressed."""
+
+    event_id: UUID = Field(..., description="Unique event identifier")
+    event_type: Literal["issue.regressed"] = Field(
+        default="issue.regressed", description="Event type"
+    )
+    schema_version: int = Field(default=1, description="Event envelope schema version")
+    occurred_at: datetime = Field(
+        default_factory=lambda: datetime.now(UTC), description="UTC timestamp"
+    )
+    workspace_id: UUID = Field(..., description="Tenant workspace identifier")
+    project_id: UUID = Field(..., description="Project identifier")
+    payload: IssueRegressedPayload = Field(..., description="issue.regressed payload")
+
+
 # Discriminated union of all issue events
 IssueEvent = Annotated[
-    IssueCreatedEvent,
+    IssueCreatedEvent | IssueRegressedEvent,
     Field(discriminator="event_type"),
 ]
 

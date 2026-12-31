@@ -83,6 +83,47 @@ class ErrorsRepository:
         )
         await self.session.execute(stmt)
 
+    async def reopen_if_resolved(
+        self,
+        issue_id: UUID,
+        occurred_at: datetime,
+    ) -> tuple[bool, str | None]:
+        """Reopen a resolved issue when a newer event arrives.
+
+        Leaves 'unresolved' and 'ignored' issues untouched, and ignores
+        out-of-order events that occurred before resolved_at.
+        Returns (reopened, previous_resolved_in_release).
+        """
+        lock_stmt = (
+            select(Issue.status, Issue.resolved_at, Issue.resolved_in_release)
+            .where(Issue.id == issue_id)
+            .with_for_update()
+        )
+        row = (await self.session.execute(lock_stmt)).one_or_none()
+        if row is None:
+            return False, None
+
+        current_status, resolved_at, resolved_in_release = row
+        if current_status != "resolved":
+            return False, None
+
+        if resolved_at is not None and occurred_at < resolved_at:
+            return False, None
+
+        reopen_stmt = (
+            update(Issue)
+            .where(Issue.id == issue_id, Issue.status == "resolved")
+            .values(
+                status="unresolved",
+                resolved_at=None,
+                resolved_by=None,
+                resolved_in_release=None,
+                updated_at=func.now(),
+            )
+        )
+        await self.session.execute(reopen_stmt)
+        return True, resolved_in_release
+
     async def get_issue(self, issue_id: UUID) -> Issue | None:
         stmt = select(Issue).where(Issue.id == issue_id)
         result = await self.session.execute(stmt)

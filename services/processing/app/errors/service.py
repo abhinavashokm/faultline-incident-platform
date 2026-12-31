@@ -6,7 +6,12 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from faultline_events import IssueCreatedEvent, IssueCreatedPayload
+from faultline_events import (
+    IssueCreatedEvent,
+    IssueCreatedPayload,
+    IssueRegressedEvent,
+    IssueRegressedPayload,
+)
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import settings
@@ -212,14 +217,22 @@ class ErrorsService:
                 inserted = await repo.insert_event(event_values)
 
                 # Step 3: Bump counters only when event was actually inserted
+                regressed = False
+                previous_resolved_in_release: str | None = None
                 if inserted:
                     await repo.bump_issue_counters(
                         issue_id=issue_id,
                         occurred_at=payload.occurred_at,
                         release=payload.release[:150] if payload.release else None,
                     )
+                    if not is_new:
+                        regressed, previous_resolved_in_release = await repo.reopen_if_resolved(
+                            issue_id=issue_id,
+                            occurred_at=payload.occurred_at,
+                        )
 
-        # 4. Post-commit: Publish issue.created event if this was a new issue
+        # 4. Post-commit: Publish issue lifecycle events
+        release_value = payload.release[:150] if payload.release else None
         if is_new and self.publisher:
             # Deterministic/stable event_id for this newly created issue
             issue_event_id = uuid.uuid5(uuid.NAMESPACE_OID, f"issue.created:{issue_id}")
@@ -233,7 +246,7 @@ class ErrorsService:
                     title=title,
                     level=level,
                     environment=environment,
-                    release=payload.release[:150] if payload.release else None,
+                    release=release_value,
                     first_seen=payload.occurred_at,
                 ),
             )
@@ -242,6 +255,37 @@ class ErrorsService:
             except Exception as pub_exc:
                 logger.error(
                     "Failed to publish issue.created event after commit: "
+                    "issue_id=%s event_id=%s: %s",
+                    issue_id,
+                    issue_event_id,
+                    pub_exc,
+                )
+        elif regressed and self.publisher:
+            # Keyed by both issue_id and triggering error event_id so redeliveries stay
+            # idempotent while future regressions (after another resolve) re-alert.
+            issue_event_id = uuid.uuid5(
+                uuid.NAMESPACE_OID, f"issue.regressed:{issue_id}:{envelope.event_id}"
+            )
+            regressed_event = IssueRegressedEvent(
+                event_id=issue_event_id,
+                workspace_id=envelope.workspace_id,
+                project_id=envelope.project_id,
+                occurred_at=payload.occurred_at,
+                payload=IssueRegressedPayload(
+                    issue_id=issue_id,
+                    title=title,
+                    level=level,
+                    environment=environment,
+                    resolved_in_release=previous_resolved_in_release,
+                    regressed_in_release=release_value,
+                    regressed_at=payload.occurred_at,
+                ),
+            )
+            try:
+                await self.publisher.publish_issue_regressed(regressed_event)
+            except Exception as pub_exc:
+                logger.error(
+                    "Failed to publish issue.regressed event after commit: "
                     "issue_id=%s event_id=%s: %s",
                     issue_id,
                     issue_event_id,

@@ -1,22 +1,24 @@
 from typing import Protocol
 
-from faultline_events import IssueCreatedEvent
+from faultline_events import IssueCreatedEvent, IssueRegressedEvent
 
 from app.alerts.models import AlertRule
+
+EvaluatableIssueEvent = IssueCreatedEvent | IssueRegressedEvent
 
 
 class RuleMatcher(Protocol):
     """Protocol for evaluating an alert rule against an event."""
 
-    def matches(self, rule: AlertRule, event: IssueCreatedEvent) -> bool:
+    def matches(self, rule: AlertRule, event: EvaluatableIssueEvent) -> bool:
         """Return True if rule matches the event, False otherwise."""
         ...
 
 
 class NewIssueMatcher:
-    """Matcher for rule_type == 'new_issue'."""
+    """Matcher for rule_type == 'new_issue' (matches new and regressed issues)."""
 
-    def matches(self, rule: AlertRule, event: IssueCreatedEvent) -> bool:
+    def matches(self, rule: AlertRule, event: EvaluatableIssueEvent) -> bool:
         if rule.rule_type != "new_issue":
             return False
 

@@ -6,6 +6,8 @@ from faultline_events.envelope import (
     IssueCreatedEvent,
     IssueCreatedPayload,
     IssueEvent,
+    IssueRegressedEvent,
+    IssueRegressedPayload,
 )
 
 __all__ = [
@@ -13,6 +15,8 @@ __all__ = [
     "IssueCreatedEvent",
     "IssueCreatedPayload",
     "IssueEvent",
+    "IssueRegressedEvent",
+    "IssueRegressedPayload",
     "TOPIC_ERROR_EVENTS",
     "TOPIC_ISSUE_EVENTS",
     "TOPIC_PERF_METRICS",

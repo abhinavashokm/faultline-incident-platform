@@ -2,7 +2,7 @@ import logging
 from datetime import UTC, datetime
 from typing import Any
 
-from faultline_events import IssueCreatedEvent
+from faultline_events import IssueCreatedEvent, IssueRegressedEvent
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.alerts.evaluation_repository import AlertEvaluationRepository
@@ -23,6 +23,58 @@ class AlertEvaluationService:
 
         Returns True if event was processed, False if it was already processed (duplicate).
         """
+        payload = event.payload
+        return await self._evaluate_issue_event(
+            event=event,
+            alert_title=f"New issue: {payload.title}",
+            details={
+                "issue_id": str(payload.issue_id),
+                "title": payload.title,
+                "level": payload.level,
+                "environment": payload.environment,
+                "release": payload.release,
+                "first_seen": payload.first_seen.isoformat(),
+            },
+            delivery_fields={
+                "release": payload.release,
+                "first_seen": payload.first_seen.isoformat(),
+            },
+        )
+
+    async def handle_issue_regressed(self, event: IssueRegressedEvent) -> bool:
+        """Evaluate rules for issue.regressed event in a single database transaction.
+
+        Returns True if event was processed, False if it was already processed (duplicate).
+        """
+        payload = event.payload
+        return await self._evaluate_issue_event(
+            event=event,
+            alert_title=f"Issue regressed: {payload.title}",
+            details={
+                "issue_id": str(payload.issue_id),
+                "title": payload.title,
+                "level": payload.level,
+                "environment": payload.environment,
+                "release": payload.regressed_in_release,
+                "resolved_in_release": payload.resolved_in_release,
+                "regressed_in_release": payload.regressed_in_release,
+                "regressed_at": payload.regressed_at.isoformat(),
+            },
+            delivery_fields={
+                "release": payload.regressed_in_release,
+                "resolved_in_release": payload.resolved_in_release,
+                "regressed_in_release": payload.regressed_in_release,
+                "regressed_at": payload.regressed_at.isoformat(),
+            },
+        )
+
+    async def _evaluate_issue_event(
+        self,
+        event: IssueCreatedEvent | IssueRegressedEvent,
+        alert_title: str,
+        details: dict[str, Any],
+        delivery_fields: dict[str, Any],
+    ) -> bool:
         async with self.session_factory() as session:
             async with session.begin():
                 eval_repo = AlertEvaluationRepository(session)
@@ -56,10 +108,11 @@ class AlertEvaluationService:
                         continue
 
                     logger.info(
-                        "Alert rule matched: rule_id=%s rule_name=%s issue_id=%s",
+                        "Alert rule matched: rule_id=%s rule_name=%s issue_id=%s event_type=%s",
                         rule.id,
                         rule.name,
                         payload.issue_id,
+                        event.event_type,
                     )
 
                     # Deduplication key per issue and rule
@@ -75,7 +128,6 @@ class AlertEvaluationService:
                     )
 
                     # 4. Create Alert row
-                    alert_title = f"New issue: {payload.title}"
                     alert = await eval_repo.create_alert(
                         rule_id=rule.id,
                         state_id=state.id,
@@ -84,14 +136,7 @@ class AlertEvaluationService:
                         title=alert_title,
                         severity=rule.severity,
                         now=now,
-                        details={
-                            "issue_id": str(payload.issue_id),
-                            "title": payload.title,
-                            "level": payload.level,
-                            "environment": payload.environment,
-                            "release": payload.release,
-                            "first_seen": payload.first_seen.isoformat(),
-                        },
+                        details=details,
                     )
 
                     # 5. Create Delivery outbox jobs for rule's channels
@@ -109,8 +154,7 @@ class AlertEvaluationService:
                         "title": payload.title,
                         "level": payload.level,
                         "environment": payload.environment,
-                        "release": payload.release,
-                        "first_seen": payload.first_seen.isoformat(),
+                        **delivery_fields,
                         "alert_id": str(alert.id),
                         "rule_name": rule.name,
                     }

@@ -3,7 +3,7 @@ import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from faultline_events import IssueCreatedEvent
+from faultline_events import IssueCreatedEvent, IssueRegressedEvent
 from pydantic import ValidationError
 
 from app.alerts.evaluation_service import AlertEvaluationService
@@ -26,6 +26,18 @@ async def handle_issue_created_event(
     await service.handle_issue_created(event)
 
 
+async def handle_issue_regressed_event(
+    data: dict[str, Any],
+    service: AlertEvaluationService,
+) -> None:
+    try:
+        event = IssueRegressedEvent.model_validate(data)
+    except ValidationError as exc:
+        raise PermanentError(f"Malformed issue.regressed event: {exc}") from exc
+
+    await service.handle_issue_regressed(event)
+
+
 class EventHandlerRegistry:
     """Registry mapping event_type to async handler functions."""
 
@@ -41,6 +53,7 @@ class EventHandlerRegistry:
 
 registry = EventHandlerRegistry()
 registry.register("issue.created", handle_issue_created_event)
+registry.register("issue.regressed", handle_issue_regressed_event)
 
 
 def build_alerts_consumer_handler(

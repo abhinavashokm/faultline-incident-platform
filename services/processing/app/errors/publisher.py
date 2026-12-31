@@ -3,7 +3,7 @@ import logging
 from typing import Protocol
 
 from aiokafka import AIOKafkaProducer
-from faultline_events import TOPIC_ISSUE_EVENTS, IssueCreatedEvent
+from faultline_events import TOPIC_ISSUE_EVENTS, IssueCreatedEvent, IssueRegressedEvent
 
 from app.core.config import settings
 
@@ -15,6 +15,10 @@ class IssueEventPublisher(Protocol):
 
     async def publish_issue_created(self, event: IssueCreatedEvent) -> None:
         """Publish an issue.created event to the issue-events topic."""
+        ...
+
+    async def publish_issue_regressed(self, event: IssueRegressedEvent) -> None:
+        """Publish an issue.regressed event to the issue-events topic."""
         ...
 
 
@@ -65,6 +69,17 @@ class AIOKafkaIssueEventPublisher:
 
         The message key is issue_id as a string. event_id is preserved on retries.
         """
+        await self._publish_event(event)
+
+    async def publish_issue_regressed(self, event: IssueRegressedEvent) -> None:
+        """Publish issue.regressed with retry and exponential backoff.
+
+        The message key is issue_id as a string. event_id is preserved on retries.
+        """
+        await self._publish_event(event)
+
+    async def _publish_event(self, event: IssueCreatedEvent | IssueRegressedEvent) -> None:
+        """Publish an issue event to the issue-events topic with retry and backoff."""
         if not self._started:
             await self.start()
 
@@ -81,7 +96,8 @@ class AIOKafkaIssueEventPublisher:
                     value=value,
                 )
                 logger.info(
-                    "Published issue.created event: event_id=%s issue_id=%s project_id=%s",
+                    "Published %s event: event_id=%s issue_id=%s project_id=%s",
+                    event.event_type,
                     event.event_id,
                     event.payload.issue_id,
                     event.project_id,
@@ -91,8 +107,8 @@ class AIOKafkaIssueEventPublisher:
                 attempt += 1
                 if attempt > self.max_retries:
                     logger.error(
-                        "Failed to publish issue.created event after %d attempts: "
-                        "event_id=%s issue_id=%s: %s",
+                        "Failed to publish %s event after %d attempts: event_id=%s issue_id=%s: %s",
+                        event.event_type,
                         self.max_retries,
                         event.event_id,
                         event.payload.issue_id,
@@ -102,10 +118,11 @@ class AIOKafkaIssueEventPublisher:
                 backoff = min(self.backoff_base * (2 ** (attempt - 1)), self.backoff_cap)
                 logger.warning(
                     "Transient publish error (attempt %d/%d), retrying in %.2fs: "
-                    "event_id=%s issue_id=%s: %s",
+                    "event_type=%s event_id=%s issue_id=%s: %s",
                     attempt,
                     self.max_retries,
                     backoff,
+                    event.event_type,
                     event.event_id,
                     event.payload.issue_id,
                     exc,

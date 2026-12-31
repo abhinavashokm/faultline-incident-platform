@@ -270,6 +270,124 @@ async def test_malformed_message_raises_permanent_error():
     with pytest.raises(PermanentError):
         await handler(bad_payload, "issue-events", 0, 3)
 
+    # Invalid payload for issue.regressed
+    bad_regressed = json.dumps(
+        {
+            "event_id": str(uuid4()),
+            "event_type": "issue.regressed",
+            "workspace_id": str(uuid4()),
+            "project_id": str(uuid4()),
+            "payload": {"invalid": "missing required fields"},
+        }
+    ).encode("utf-8")
+    with pytest.raises(PermanentError):
+        await handler(bad_regressed, "issue-events", 0, 4)
+
+
+@pytest.mark.asyncio
+async def test_issue_regressed_event_triggers_alert_and_delivery(monkeypatch):
+    from faultline_events import IssueRegressedEvent, IssueRegressedPayload
+
+    fake_session = FakeAsyncSession()
+
+    def mock_session_factory():
+        return fake_session
+
+    workspace_id = uuid4()
+    project_id = uuid4()
+    issue_id = uuid4()
+    now = datetime.now(UTC)
+
+    regressed_event = IssueRegressedEvent(
+        event_id=uuid4(),
+        workspace_id=workspace_id,
+        project_id=project_id,
+        occurred_at=now,
+        payload=IssueRegressedPayload(
+            issue_id=issue_id,
+            title="ZeroDivisionError: division by zero",
+            level="error",
+            environment="production",
+            resolved_in_release="v1.0.0",
+            regressed_in_release="v1.1.0",
+            regressed_at=now,
+        ),
+    )
+
+    fake_rule = AlertRule(
+        id=uuid4(),
+        workspace_id=workspace_id,
+        project_id=project_id,
+        name="New Issue Alert",
+        rule_type="new_issue",
+        environment="production",
+        severity="error",
+        enabled=True,
+        conditions={},
+        channel_associations=[],
+    )
+
+    mock_eval_repo = AsyncMock()
+    mock_eval_repo.record_processed_event.return_value = True
+    mock_eval_repo.get_or_create_alert_state.return_value = MagicMock(id=uuid4())
+    mock_eval_repo.create_alert.return_value = MagicMock(id=uuid4())
+    mock_eval_repo.create_delivery_jobs.return_value = []
+
+    mock_rule_repo = AsyncMock()
+    mock_rule_repo.list_enabled_by_project.return_value = [fake_rule]
+
+    monkeypatch.setattr(
+        "app.alerts.evaluation_service.AlertEvaluationRepository", lambda s: mock_eval_repo
+    )
+    monkeypatch.setattr(
+        "app.alerts.evaluation_service.AlertRuleRepository", lambda s: mock_rule_repo
+    )
+
+    service = AlertEvaluationService(mock_session_factory)
+    processed = await service.handle_issue_regressed(regressed_event)
+
+    assert processed is True
+    mock_eval_repo.record_processed_event.assert_awaited_once_with(
+        event_id=regressed_event.event_id,
+        project_id=project_id,
+        event_type="issue.regressed",
+    )
+    mock_eval_repo.create_alert.assert_awaited_once()
+    call_kwargs = mock_eval_repo.create_alert.await_args.kwargs
+    assert call_kwargs["title"] == "Issue regressed: ZeroDivisionError: division by zero"
+    assert call_kwargs["details"]["resolved_in_release"] == "v1.0.0"
+    assert call_kwargs["details"]["regressed_in_release"] == "v1.1.0"
+    mock_eval_repo.create_delivery_jobs.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_consumer_routes_issue_regressed_event():
+    from faultline_events import IssueRegressedEvent, IssueRegressedPayload
+
+    mock_service = AsyncMock()
+    handler = build_alerts_consumer_handler(mock_service)
+
+    now = datetime.now(UTC)
+    event = IssueRegressedEvent(
+        event_id=uuid4(),
+        workspace_id=uuid4(),
+        project_id=uuid4(),
+        occurred_at=now,
+        payload=IssueRegressedPayload(
+            issue_id=uuid4(),
+            title="KeyError: 'id'",
+            level="error",
+            environment="production",
+            resolved_in_release="v1.0.0",
+            regressed_in_release="v1.0.1",
+            regressed_at=now,
+        ),
+    )
+
+    await handler(event.model_dump_json().encode("utf-8"), "issue-events", 0, 10)
+    mock_service.handle_issue_regressed.assert_awaited_once()
+    mock_service.handle_issue_created.assert_not_awaited()
+
 
 @pytest.mark.asyncio
 async def test_transient_db_error_propagates_without_permanent_error(sample_issue_created_event):
