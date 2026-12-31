@@ -13,7 +13,7 @@ The official Python client library for the Faultline Error Tracking & Incident R
 ## Installation
 
 ```bash
-pip install faultline-sdk
+pip install faultline-client
 ```
 
 For local development inside the monorepo:
