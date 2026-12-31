@@ -1,8 +1,9 @@
 name: Backend CI
 
 on:
+  workflow_call:
   push:
-    branches: [dev, main]
+    branches: [dev]
     paths:
       - "services/**"
       - "libs/**"
@@ -23,7 +24,7 @@ on:
       - "!**/*.md"
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: backend-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

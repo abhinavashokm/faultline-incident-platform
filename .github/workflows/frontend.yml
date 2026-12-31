@@ -1,8 +1,9 @@
 name: Frontend CI
 
 on:
+  workflow_call:
   push:
-    branches: [dev, main]
+    branches: [dev]
     paths:
       - "frontend/**"
       - ".github/workflows/frontend.yml"
@@ -15,7 +16,7 @@ on:
       - "!**/*.md"
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: frontend-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
