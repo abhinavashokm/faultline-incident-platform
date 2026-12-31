@@ -1,8 +1,8 @@
 # Faultline
 
-Faultline is a multi-tenant error tracking and alerting platform. A Python SDK sends application exceptions and endpoint telemetry to an ingestion API. Kafka workers group related exceptions into issues and aggregate performance metrics for a Next.js dashboard. Alerting evaluates newly created issues against project rules and queues notifications.
+Faultline is a multi-tenant error tracking, alerting, and incident response platform. A Python SDK sends application exceptions and endpoint telemetry to an ingestion API. Kafka workers group related exceptions into issues and aggregate performance metrics for a Next.js dashboard. Alerting evaluates newly created issues against project rules and queues notifications.
 
-The repository contains the SDK, gateway, Control Plane, ingestion, processing, and alerting. Incident management, investigation, and human-approved remediation are planned.
+The repository includes the Python SDK, API Gateway, Control Plane, Ingestion, Processing, Alerting, Incident, and Investigation services. Automated remediation (GitHub rollback triggers, human-approved action execution), `regression-events` streaming, and external MCP integrations (Grafana Loki, Prometheus, GitHub) are not implemented yet.
 
 ## System Architecture
 
@@ -11,7 +11,7 @@ flowchart LR
     subgraph Clients["Clients"]
         direction TB
         Frontend["Next.js Frontend"]
-        SDK["Python SDK (faultline-sdk)"]
+        SDK["Python SDK (faultline-client)"]
     end
 
     subgraph EdgeInfra["Edge & Shared Infrastructure"]
@@ -28,7 +28,7 @@ flowchart LR
         Processing["Processing Service (Errors & Perf)"]
         Alerting["Alerting & Notification Service"]
         Incident["Incident Service"]
-        Investigation["Investigation / AI Service [Upcoming]"]
+        Investigation["Investigation / AI Service"]
     end
 
     subgraph Databases["Service Databases"]
@@ -37,57 +37,56 @@ flowchart LR
         ProcessingDB[("Processing DB")]
         AlertingDB[("Alerting DB + Outbox")]
         IncidentDB[("Incident DB")]
-        InvestigationDB[("Investigation DB + Vector DB")]
+        InvestigationDB[("Investigation DB (pgvector)")]
     end
 
     subgraph External["External Systems"]
         direction TB
-        Notify["Slack / Email / Webhooks"]
-        GitHub["GitHub & GitHub Actions"]
-        Obs["Grafana Loki & Prometheus"]
-        LLM["LLM Provider"]
+        Notify["Email / Webhooks"]
+        GitHub["GitHub & GitHub Actions [Not Implemented]"]
+        Obs["Grafana Loki & Prometheus [Not Implemented]"]
+        LLM["LLM & Embedding Provider (OpenAI)"]
     end
 
     %% Client & Edge Flows
     Frontend -->|HTTP/REST| Gateway
     Gateway --> Redis
     Gateway -->|HTTP/REST| ControlPlane
+    Gateway -->|HTTP/REST| Ingestion
     Gateway -->|HTTP/REST| Processing
     Gateway -->|HTTP/REST| Alerting
     Gateway -->|HTTP/REST| Incident
-    Gateway -.->|HTTP/REST| Investigation
+    Gateway -->|HTTP/REST| Investigation
 
     SDK -->|Telemetry + DSN| Ingestion
     Ingestion --> Redis
+    Ingestion -->|Resolve project key| ControlPlane
 
     %% Kafka Async Event Flows
     Ingestion -->|Publish: error-events, performance-metrics| Kafka
     Kafka -->|Consume: error-events, performance-metrics| Processing
-    Processing -->|Publish: issue-events, regression-events| Kafka
-    Kafka -->|Consume: issue-events, regression-events| Alerting
+    Processing -->|Publish: issue-events| Kafka
+    Kafka -->|Consume: issue-events| Alerting
 
     %% Service-to-DB
     ControlPlane <-->|Read/Write| ControlPlaneDB
     Processing <-->|Read/Write| ProcessingDB
     Alerting <-->|Read/Write| AlertingDB
     Incident <-->|Read/Write| IncidentDB
-    Investigation <-.->|Read/Write| InvestigationDB
+    Investigation <-->|Read/Write| InvestigationDB
 
     %% Service & External Integrations
     Alerting -->|Deliver| Notify
+    Incident -->|HTTP/REST| ControlPlane
     Incident -->|HTTP/REST| Processing
-    Incident -->|HTTP/REST| Alerting
-    Incident -->|Trigger Rollback| GitHub
-    Incident -.->|Start Investigation| Investigation
+    Incident -.->|Trigger Rollback [Not Implemented]| GitHub
+    Investigation -->|HTTP/REST| Processing
+    Investigation -.->|MCP: Logs & Metrics [Not Implemented]| Obs
+    Investigation -.->|MCP: Commits & Diffs [Not Implemented]| GitHub
+    Investigation -->|Analysis & Embeddings| LLM
 
-    Investigation -.->|HTTP/REST| Processing
-    Investigation -.->|HTTP/REST| ControlPlane
-    Investigation -.->|MCP: Logs & Metrics| Obs
-    Investigation -.->|MCP: Commits & Diffs| GitHub
-    Investigation -.->|Analysis| LLM
-
-    style Investigation stroke-dasharray: 5 5
-    style InvestigationDB stroke-dasharray: 5 5
+    style GitHub stroke-dasharray: 5 5
+    style Obs stroke-dasharray: 5 5
 ```
 
 ## Try the SDK-to-issue flow

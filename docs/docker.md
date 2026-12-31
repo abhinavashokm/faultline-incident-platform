@@ -39,7 +39,10 @@ cp services/ingestion/.env.example      services/ingestion/.env
 cp services/processing/.env.example     services/processing/.env
 cp services/gateway/.env.example        services/gateway/.env
 cp services/alerting/.env.example       services/alerting/.env
+cp services/investigation/.env.example  services/investigation/.env
 ```
+
+*(The `incident` service uses explicit environment variables in `docker-compose.yml` and does not require a `.env` file.)*
 
 > **Important:** In the service `.env` files the `localhost` references are only used for local (non-Docker) development. When running via compose, the `environment:` block in `docker-compose.yml` overrides those values with the correct container hostnames automatically.
 
@@ -50,6 +53,10 @@ Secrets that **must** be changed before first run:
 | `CONTROL_PLANE_INTERNAL_SERVICE_SECRET` | `services/control-plane/.env` | `openssl rand -hex 32` |
 | `CONTROL_PLANE_SERVICE_TOKEN` | `services/ingestion/.env` | Same value as above |
 | `CONTROL_PLANE_OTP_HMAC_SECRET` | `services/control-plane/.env` | `openssl rand -hex 32` |
+| `ALERTING_WEBHOOK_ENCRYPTION_KEY` | `services/alerting/.env` | Fernet key |
+| `INTERNAL_SERVICE_SECRET` | `services/processing/.env` | `openssl rand -hex 32` |
+| `PROCESSING_INTERNAL_SERVICE_SECRET` | `services/investigation/.env` | Same value as `INTERNAL_SERVICE_SECRET` |
+| `INVESTIGATION_OPENAI_API_KEY` | `services/investigation/.env` | Required for knowledge seeding and LLM investigations |
 
 ---
 
@@ -79,6 +86,8 @@ Services and their ports once healthy:
 | Ingestion API | http://localhost:8001 |
 | Processing API | http://localhost:8002 |
 | Alerting API | http://localhost:8003 |
+| Incident API | Internal only (`http://incident:8004`, routed via Gateway) |
+| Investigation API | Internal only (`http://investigation:8005`, routed via Gateway) |
 | Frontend (Next.js) | http://localhost:3000 |
 | Mailpit UI (email) | http://localhost:8025 |
 | Postgres | localhost:5432 |
@@ -95,8 +104,8 @@ Services are grouped by profile so you can start only what you need:
 
 | Profile | Services started |
 |---|---|
-| *(none)* | postgres, kafka, mailpit, redis (infra always) |
-| `backend` | + migrate, gateway, control-plane, ingestion, Processing API and workers, Alerting API and workers, Incident API |
+| *(none)* | postgres, kafka, kafka-init, mailpit, redis (infra always) |
+| `backend` | + migrate, gateway, control-plane, ingestion, Processing API and workers, Alerting API and workers, Incident API, Investigation API (with in-process worker) |
 | `frontend` | + frontend |
 
 The root `.env` sets `COMPOSE_PROFILES=backend,frontend` by default, so `docker compose up -d` starts everything.
@@ -116,7 +125,7 @@ COMPOSE_PROFILES=backend,frontend docker compose up -d
 
 ## Startup Order
 
-Compose waits for PostgreSQL before running the migration job for Control Plane, Processing, Alerting, and Incident. Kafka initialization creates the topics used by the workers. The gateway waits for its upstream services to become healthy. Use `make ps` and `make logs` to diagnose startup failures.
+Compose waits for PostgreSQL before running the migration job for Control Plane, Processing, Alerting, Incident, and Investigation. Kafka initialization creates the topics used by the workers (including DLQ topics). The gateway waits for its upstream services to become healthy. Use `make ps` and `make logs` to diagnose startup failures.
 
 ---
 
@@ -146,7 +155,7 @@ The frontend runs `npm run dev` (Next.js dev server) with `WATCHPACK_POLLING=tru
 
 ## Running Migrations Manually
 
-Migrations for Control Plane, Processing, Alerting, and Incident run automatically in the `migrate` container at startup. To run them again manually:
+Migrations for Control Plane, Processing, Alerting, Incident, and Investigation run automatically in the `migrate` container at startup. To run them again manually:
 
 ```bash
 make migrate
@@ -205,5 +214,5 @@ When an email notification channel is created:
 
 ## Known Gaps
 
-- **Incident and investigation** are planned and have no Compose entries.
-- **Dead-letter queue** for Kafka consumer permanent failures is planned but not yet implemented.
+- **External MCP integrations** (Loki, Prometheus, GitHub) and **human-approved remediation / rollback execution** are not implemented yet.
+- **`regression-events`** Kafka topic is configured as a default in Alerting settings but is not yet produced or consumed.

@@ -1,6 +1,6 @@
 # User Authentication
 
-> **Status:** design decided, implementation not verified. See [Status](#status). For SDK authentication, see [sdk-auth.md](sdk-auth.md).
+> **Status:** core implementation complete; see [Status](#status) for unimplemented items. For SDK authentication, see [ingestion-auth.md](ingestion-auth.md).
 
 ## Overview
 
@@ -98,8 +98,11 @@ All services using `faultline-auth` adhere to a consistent error policy and neve
 | Endpoint | Purpose |
 |---|---|
 | `POST /api/v1/auth/signup` | Create user, workspace, owner membership |
+| `POST /api/v1/auth/verify-email` | Verify email with OTP code |
+| `POST /api/v1/auth/resend-verification` | Resend email verification OTP code |
 | `POST /api/v1/auth/login` | Return tokens and active workspace |
 | `GET /api/v1/auth/me` | Profile, workspace, memberships |
+| `PATCH /api/v1/auth/me` | Update current user profile |
 | `POST /api/v1/auth/refresh` | Renew credentials |
 | `POST /api/v1/auth/logout` | Revoke the refresh session |
 | `GET /api/v1/workspaces` | List the user's workspaces |
@@ -113,7 +116,7 @@ Exact schemas are in OpenAPI and the Postman collection (not yet verified agains
 - Logout does not invalidate an issued access token. It stays valid until `exp`.
 - Role or membership changes do not affect tokens already issued.
 - **Planned denylist:** Redis entry `revoked_sid:<sid>`, TTL equal to the access-token lifetime, written by the Control Plane on logout, ban, or password change, and checked by `faultline-auth` after signature verification. Behavior when Redis is down (fail open or closed) is undecided / planned.
-- Workspace switching is out of scope (future work).
+- Workspace switching (`POST /api/v1/auth/switch-workspace`) is not implemented yet.
 
 ## Open decisions
 
@@ -131,7 +134,8 @@ Exact schemas are in OpenAPI and the Postman collection (not yet verified agains
 |---|---|
 | Token issuance, JWKS, refresh sessions, logout | Implemented in Control Plane |
 | `libs/faultline-auth` | Implemented; includes shared factory, `get_principal`, and standardized error policy |
-| Redis `sid` denylist | Planned / undecided |
-| Refresh rotation | Planned / undecided |
-| Service-to-service identity | Planned / undecided |
+| Redis `sid` denylist | Not implemented yet |
+| Refresh rotation | Not implemented yet |
+| Workspace switching (`POST /api/v1/auth/switch-workspace`) | Not implemented yet |
+| Service-to-service identity (shared secret for internal endpoints) | Implemented via shared secrets (`CONTROL_PLANE_INTERNAL_SERVICE_SECRET`, `INTERNAL_SERVICE_SECRET`) |
 | Postman collection | Generated, not tested against the API |

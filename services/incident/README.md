@@ -6,6 +6,8 @@
   `assignee_id`, and `started_at`.
 - `POST /api/v1/projects/{project_id}/incidents` creates an incident in the
   active workspace and returns its ID, title, severity, and status.
+- `GET /api/v1/projects/{project_id}/incidents/{incident_id}` returns the
+  incident detail, linked issues, and timeline entries.
 - `PATCH /api/v1/projects/{project_id}/incidents/{incident_id}/details` updates
   the incident's title, severity, and description. Send all three fields and
   use `null` to clear the description. Optionally send `related_issue_ids` to

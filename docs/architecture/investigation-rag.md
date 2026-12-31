@@ -7,7 +7,7 @@ The `investigation` service (`services/investigation/`) combines live issue evid
 | Role | Provider / Model | Configuration |
 |---|---|---|
 | **Embeddings** | OpenAI `text-embedding-3-small` (`1536` dimensions) | `INVESTIGATION_EMBEDDING_MODEL`, `INVESTIGATION_EMBEDDING_DIMENSIONS` |
-| **LLM Analysis** | OpenAI `gpt-4o-mini` (default in `.env.example`) | `INVESTIGATION_LLM_MODEL` (via `client.chat.completions.parse` structured output) |
+| **LLM Analysis** | OpenAI `gpt-4o-mini` (set in `.env.example`; empty string default in `config.py`) | `INVESTIGATION_LLM_MODEL` (via `client.chat.completions.parse` structured output) |
 
 Both clients use `INVESTIGATION_OPENAI_API_KEY` (or `OPENAI_API_KEY`) with a `30.0s` default timeout. `OpenAILLMClient` disables SDK retries (`max_retries=0`) so failure handling stays in one place.
 
@@ -38,4 +38,4 @@ Both clients use `INVESTIGATION_OPENAI_API_KEY` (or `OPENAI_API_KEY`) with a `30
 5. **Read Results (`GET /api/v1/projects/{project_id}/incidents/{incident_id}/investigations/latest`)**:
    - Returns the investigation summary, likely cause, confidence, model name, evidence items (with `cited_by_llm`), and proposed recommendations.
 
-> **Note:** External MCP tool integrations (Loki, Prometheus, GitHub) are planned and not yet wired into the collector.
+> **Note:** A local stdio MCP server (`services/investigation/app/mcp_server/server.py`) is implemented with `list_issues` and `get_issue_details` tools backed by `processing`. External MCP tool integrations (Loki, Prometheus, GitHub) are not implemented yet and are not wired into the collector.

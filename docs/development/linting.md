@@ -23,7 +23,8 @@ make typecheck
 
 `make setup-dev` creates a **single `.venv` at the repository root** for local linting, type checking, and IDE diagnostics rather than separate per-service virtual environments:
 
-- **Runtime & CI remain isolated per service:** Docker Compose builds each service in its own container, and `.github/workflows/lint.yml` runs Pyright in an isolated matrix job per service.
+- **Runtime & CI remain isolated per service:** Docker Compose builds each service in its own container, and `.github/workflows/backend.yml` / `.github/workflows/frontend.yml` run CI checks.
+- **Note:** `services/investigation` is not yet included in `make setup-dev` or `make typecheck` in `Makefile`.
 - **Compatible dependencies:** All services currently share compatible dependency bounds (e.g., `fastapi>=0.115`, `sqlalchemy[asyncio]>=2.0`, `pydantic>=2.0`), so one root `.venv` avoids 7 separate local setups on every fresh clone.
 - **Per-service resolution:** `make typecheck` `cd`s into each service directory before running `pyright`, so each service's `pyproject.toml` (`[tool.pyright]`) and `app/` package resolve cleanly.
 - **When to split:** If two services ever require conflicting versions of the same dependency, switch to per-service `.venv`s (e.g., `services/<name>/.venv`).

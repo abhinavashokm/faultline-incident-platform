@@ -1,6 +1,6 @@
 # SDK Authentication
 
-> **Status:** design decided, implementation not verified. See [Status](#status). For dashboard users, see [user-auth.md](user-auth.md).
+> **Status:** core implementation complete; see [Status](#status) for unimplemented items. For dashboard users, see [user-auth.md](user-auth.md).
 
 ## Overview
 
@@ -99,12 +99,11 @@ Created at project creation (hash stored, raw value shown once). Revoked in the 
 
 ## Status
 
-Snapshot from the 2026-10-29 handoff, not a code audit.
-
 | Item | Status |
 |---|---|
-| `project_api_keys` and key creation (Control Plane) | Planned, check repo. A test fixture error about this table was reported |
-| Key validation endpoint | Planned |
-| Ingestion verification, Redis cache, rate limiting | Planned |
-| SDK DSN parsing | Planned |
-| Invalidate-on-revoke | Planned, later |
+| `project_api_keys` and key creation (Control Plane) | Implemented |
+| Key validation endpoint (`GET /internal/project-keys/{public_key}`) | Implemented (authenticated with shared `CONTROL_PLANE_INTERNAL_SERVICE_SECRET`) |
+| Ingestion verification, Redis cache, rate limiting (`key_resolver.py`, `redis_limiter.py`) | Implemented |
+| SDK DSN parsing | Implemented |
+| Ingest endpoints (`/api/v1/ingest/errors`, `/api/v1/ingest/performance`, `/api/v1/ingest/heartbeat`) | Implemented |
+| Invalidate-on-revoke | Not implemented yet |

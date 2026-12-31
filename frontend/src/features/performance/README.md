@@ -9,7 +9,7 @@ This module implements the **Performance Overview** screen according to the Stit
   - `PerformanceSummary` (`GET /summary`)
   - `PerformanceTimeseries` (`GET /timeseries`)
   - `PerformanceEndpointsResponse` (`GET /endpoints`)
-  - `EndpointDetailResponse` (`GET /endpoint?route=...&method=...`)
+  - `EndpointDetailResponse` (`GET /endpoint-detail?route=...&method=...`)
 - **`api.ts`**: The single API module encapsulating the 5 API functions:
   - `getFilters(projectId)`
   - `getSummary(projectId, params)`

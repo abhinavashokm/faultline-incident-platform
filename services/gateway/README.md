@@ -34,14 +34,23 @@ Routing uses longest-prefix matching. If no route matches, the Gateway returns `
 | Path Prefix | Target Upstream | Default Base URL | Description |
 |---|---|---|---|
 | `/.well-known/jwks.json` | `control-plane` | `http://control-plane:8000` | Public JWKS keys for JWT verification |
-| `/api/v1/auth` | `control-plane` | `http://control-plane:8000` | Signup, login, refresh, logout, user profile |
+| `/api/v1/auth` | `control-plane` | `http://control-plane:8000` | Signup, email verification, login, refresh, logout, user profile |
 | `/api/v1/workspaces` | `control-plane` | `http://control-plane:8000` | Workspace management |
 | `/api/v1/projects/{project_id}/issues` | `processing` | `http://processing-api:8002` | Issue lists, details, events, status updates |
-| `/api/v1/projects` | `control-plane` | `http://control-plane:8000` | Project CRUD, API keys, and project settings |
-| `/api/v1/events` | `ingestion` | `http://ingestion:8001` | SDK error event intake |
-| `/api/v1/projects/{project_id}/alerts` | `alerting` | `http://alerting:8003` | *Disabled* (Service not yet implemented) |
-| `/api/v1/projects/{project_id}/incidents` | `incident` | `http://incident:8004` | List (`GET`) and create (`POST`) incidents. Enabled in Compose with `GATEWAY_ENABLE_INCIDENT`. |
-| `/api/v1/projects/{project_id}/investigations` | `investigation` | `http://investigation:8005` | *Disabled* (Service not yet implemented) |
+| `/api/v1/projects/{project_id}/performance` | `processing` | `http://processing-api:8002` | Performance filters, summary, timeseries, endpoints, endpoint detail |
+| `/api/v1/projects/{project_id}/telemetry` | `processing` | `http://processing-api:8002` | Telemetry status |
+| `/api/v1/projects/{project_id}/sdk-health` | `ingestion` | `http://ingestion:8001` | SDK heartbeat health read endpoint |
+| `/api/v1/projects/{project_id}/notification-channels` | `alerting` | `http://alerting:8003` | Notification channel CRUD and test send |
+| `/api/v1/projects/{project_id}/notification-deliveries` | `alerting` | `http://alerting:8003` | Notification delivery history and retry |
+| `/api/v1/projects/{project_id}/alert-rules` | `alerting` | `http://alerting:8003` | Alert rule CRUD |
+| `/api/v1/projects/{project_id}/alerts` | `alerting` | `http://alerting:8003` | Alert list and detail |
+| `/api/v1/projects` | `control-plane` | `http://control-plane:8000` | Project CRUD, API keys, release keys, releases, and settings |
+| `/api/v1/ingest` | `ingestion` | `http://ingestion:8001` | SDK error events, performance batches, and heartbeat intake |
+| `/api/v1/projects/{project_id}/incidents` | `incident` | `http://incident:8004` | Incident CRUD and linked issues (gated by `GATEWAY_ENABLE_INCIDENT`, enabled in Compose) |
+| `/api/v1/incidents/{incident_id}/status` | `incident` | `http://incident:8004` | Incident status transitions (gated by `GATEWAY_ENABLE_INCIDENT`, enabled in Compose) |
+| `/api/v1/projects/{project_id}/incidents/{incident_id}/investigations` | `investigation` | `http://investigation:8005` | Trigger/read incident investigations and solutions (gated by `GATEWAY_ENABLE_INVESTIGATION`, enabled in Compose) |
+| `/api/v1/projects/{project_id}/investigations` | `investigation` | `http://investigation:8005` | Investigation routes (gated by `GATEWAY_ENABLE_INVESTIGATION`, enabled in Compose) |
+| `/api/v1/projects/{project_id}/runbooks` | `investigation` | `http://investigation:8005` | Project runbook CRUD and indexing (gated by `GATEWAY_ENABLE_INVESTIGATION`, enabled in Compose) |
 
 ---
 
@@ -72,14 +81,21 @@ All settings use the `GATEWAY_` prefix:
 | `GATEWAY_UPSTREAM_CONTROL_PLANE_URL` | `http://control-plane:8000` | Control plane base URL |
 | `GATEWAY_UPSTREAM_INGESTION_URL` | `http://ingestion:8001` | Ingestion base URL |
 | `GATEWAY_UPSTREAM_PROCESSING_URL` | `http://processing-api:8002` | Processing base URL |
+| `GATEWAY_UPSTREAM_ALERTING_URL` | `http://alerting:8003` | Alerting base URL |
+| `GATEWAY_UPSTREAM_INCIDENT_URL` | `http://incident:8004` | Incident base URL |
+| `GATEWAY_UPSTREAM_INVESTIGATION_URL` | `http://investigation:8005` | Investigation base URL |
+| `GATEWAY_ENABLE_INCIDENT` | `false` | Enable Incident service routes (`true` in Compose) |
+| `GATEWAY_ENABLE_INVESTIGATION` | `false` | Enable Investigation service routes (`true` in Compose) |
 | `GATEWAY_CORS_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Allowed CORS origins |
 | `GATEWAY_RATE_LIMIT_REQUESTS` | `120` | Max requests per IP in window |
 | `GATEWAY_RATE_LIMIT_WINDOW_SECONDS` | `60` | Rate limit window duration |
 | `GATEWAY_RATE_LIMIT_STRATEGY` | `auto` | Rate limit backend: `auto`, `redis`, or `memory` |
 | `GATEWAY_REDIS_URL` | `redis://redis:6379/0` | Redis connection URL |
+| `GATEWAY_REDIS_TIMEOUT_SECONDS` | `2.0` | Redis socket/command timeout |
 | `GATEWAY_CONNECT_TIMEOUT_SECONDS` | `3.0` | Upstream connection timeout |
 | `GATEWAY_READ_TIMEOUT_SECONDS` | `30.0` | Default upstream read timeout |
 | `GATEWAY_INGESTION_READ_TIMEOUT_SECONDS` | `30.0` | Ingestion-specific read timeout |
+| `GATEWAY_HEALTH_PROBE_TIMEOUT_SECONDS` | `1.5` | Upstream health probe timeout |
 | `GATEWAY_MAX_REQUEST_BODY_BYTES` | `5242880` (5 MB) | Max request payload size |
 | `GATEWAY_TRUST_FORWARDED_FOR` | `false` | Whether to trust incoming `X-Forwarded-For` |
 | `GATEWAY_POOL_MAX_CONNECTIONS` | `100` | Max client connection pool size |
