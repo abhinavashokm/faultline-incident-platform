@@ -1,0 +1,111 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**/*.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    uses: ./.github/workflows/backend.yml
+
+  frontend:
+    uses: ./.github/workflows/frontend.yml
+
+  build:
+    needs: [backend, frontend]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        name: [migrate, gateway, control-plane, ingestion, processing, alerting, incident, investigation, frontend]
+        include:
+          - { name: migrate, dockerfile: deploy/migrate/Dockerfile }
+          - { name: gateway, dockerfile: services/gateway/Dockerfile }
+          - { name: control-plane, dockerfile: services/control-plane/Dockerfile }
+          - { name: ingestion, dockerfile: services/ingestion/Dockerfile }
+          - { name: processing, dockerfile: services/processing/Dockerfile }
+          - { name: alerting, dockerfile: services/alerting/Dockerfile }
+          - { name: incident, dockerfile: services/incident/Dockerfile }
+          - { name: investigation, dockerfile: services/investigation/Dockerfile }
+          - { name: frontend, dockerfile: frontend/Dockerfile, context: frontend }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set registry name (must be lowercase)
+        run: echo "REG=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context || '.' }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ env.REG }}/faultline-${{ matrix.name }}:${{ github.sha }}
+          build-args: |
+            NEXT_PUBLIC_API_URL=https://faultline.abhinavashokm.online
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      VM: ubuntu@129.203.103.194
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Render manifests
+        run: |
+          REG="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          kubectl kustomize deploy/k8s/overlays/prod > app.yaml
+          cp deploy/k8s/jobs/migrate-job.yaml migrate.yaml
+          sed -i -E \
+            -e "s#image: faultline/gateway:0\.1#image: $REG/faultline-gateway:$GITHUB_SHA#" \
+            -e "s#image: faultline-([a-z-]+):dev#image: $REG/faultline-\1:$GITHUB_SHA#" \
+            -e "s#imagePullPolicy: Never#imagePullPolicy: IfNotPresent#" \
+            app.yaml migrate.yaml
+          if grep -nE 'image: .?faultline[-/][a-z-]+:(dev|0\.1)' app.yaml migrate.yaml; then
+            echo "A local image name was not replaced" && exit 1
+          fi
+
+      - name: Set up SSH
+        env:
+          KEY: ${{ secrets.VM_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          install -m 600 /dev/null ~/.ssh/id_ed25519
+          echo "$KEY" > ~/.ssh/id_ed25519
+          echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Run migrations
+        run: |
+          K="sudo k3s kubectl -n faultline"
+          ssh $VM "$K delete job faultline-migrate --ignore-not-found --wait=true"
+          ssh $VM "$K apply -f -" < migrate.yaml
+          ssh $VM "$K wait --for=condition=complete job/faultline-migrate --timeout=300s"
+
+      - name: Deploy and wait
+        run: |
+          K="sudo k3s kubectl -n faultline"
+          ssh $VM "$K apply -f -" < app.yaml
+          for d in control-plane ingestion processing-api processing-worker-errors \
+            processing-worker-perf alerting alerting-worker-alerts alerting-worker-delivery \
+            incident investigation frontend gateway; do
+            ssh $VM "$K rollout status deploy/$d --timeout=300s"
+          done
