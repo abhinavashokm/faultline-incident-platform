@@ -2,12 +2,6 @@ name: Frontend CI
 
 on:
   workflow_call:
-  push:
-    branches: [dev]
-    paths:
-      - "frontend/**"
-      - ".github/workflows/frontend.yml"
-      - "!**/*.md"
   pull_request:
     branches: [dev, main]
     paths:
