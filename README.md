@@ -79,10 +79,10 @@ flowchart LR
     Alerting -->|Deliver| Notify
     Incident -->|HTTP/REST| ControlPlane
     Incident -->|HTTP/REST| Processing
-    Incident -.->|Trigger Rollback [Not Implemented]| GitHub
+    Incident -.->|"Trigger Rollback (Not Implemented)"| GitHub
     Investigation -->|HTTP/REST| Processing
-    Investigation -.->|MCP: Logs & Metrics [Not Implemented]| Obs
-    Investigation -.->|MCP: Commits & Diffs [Not Implemented]| GitHub
+    Investigation -.->|"MCP: Logs & Metrics (Not Implemented)"| Obs
+    Investigation -.->|"MCP: Commits & Diffs (Not Implemented)"| GitHub
     Investigation -->|Analysis & Embeddings| LLM
 
     style GitHub stroke-dasharray: 5 5
