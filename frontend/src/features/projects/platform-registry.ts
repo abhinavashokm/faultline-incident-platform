@@ -22,12 +22,12 @@ export const PLATFORM_REGISTRY: Record<string, PlatformConfig> = {
     label: "FastAPI",
     subtitle: "Python · ASGI",
     badge: "Supported",
-    installCommand: "pip install faultline-python[fastapi]",
+    installCommand: "pip install faultline-client",
     steps: [
       {
         title: "1. Install the Faultline SDK",
         description: "Install the SDK with FastAPI and ASGI framework instrumentation.",
-        code: "pip install faultline-python[fastapi]",
+        code: "pip install faultline-client",
         language: "bash",
       },
       {
