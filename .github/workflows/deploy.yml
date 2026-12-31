@@ -2,7 +2,7 @@ name: Deploy
 
 on:
   push:
-    branches: [main, infra/cd-setup]
+    branches: [main]
     paths-ignore: ["**/*.md"]
   workflow_dispatch:
 
@@ -14,7 +14,15 @@ permissions:
   contents: read
 
 jobs:
+  backend:
+    uses: ./.github/workflows/backend.yml
+
+  frontend:
+    uses: ./.github/workflows/frontend.yml
+
   build:
+    needs: [backend, frontend]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
