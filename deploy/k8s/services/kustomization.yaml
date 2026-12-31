@@ -1,0 +1,9 @@
+resources:
+  - control-plane.yaml
+  - ingestion.yaml
+  - processing.yaml
+  - alerting.yaml
+  - incident.yaml
+  - investigation.yaml
+  - frontend.yaml
+  - gateway.yaml

@@ -1,0 +1,11 @@
+# Production settings only. The files in ../../services stay local.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../services
+  - redirect-https.yaml
+patches:
+  - path: control-plane.yaml
+  - path: alerting.yaml
+  - path: alerting-delivery.yaml
+  - path: ingress.yaml

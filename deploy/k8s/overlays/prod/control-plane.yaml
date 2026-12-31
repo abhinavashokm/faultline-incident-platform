@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: control-plane
+  namespace: faultline
+spec:
+  template:
+    spec:
+      containers:
+        - name: control-plane
+          env:
+            - name: CONTROL_PLANE_SMTP_HOST
+              value: "smtp.resend.com"
+            - name: CONTROL_PLANE_SMTP_PORT
+              value: "587"
+            - name: CONTROL_PLANE_DSN_SCHEME
+              value: "https"
+            - name: CONTROL_PLANE_DSN_HOST
+              value: "faultline.abhinavashokm.online"

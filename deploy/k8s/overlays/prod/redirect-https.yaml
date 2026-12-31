@@ -1,0 +1,10 @@
+# Sends HTTP to HTTPS
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: redirect-https
+  namespace: faultline
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true
